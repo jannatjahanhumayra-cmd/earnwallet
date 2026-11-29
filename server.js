@@ -232,12 +232,55 @@ async function telegramAuth(req, res, next) {
   next();
 }
 
+// ==========================================
+// ADMIN AUTH (DUAL-MODE)
+// Telegram InitData (পুরোনো Mini App Admin) + Firebase ID Token (নতুন Browser Admin)
+// ==========================================
+
 async function adminAuth(req, res, next) {
-  const user = verifyInitData(readInitData(req), ADMIN_BOT_TOKEN);
-  if (!user?.id) return res.status(401).json({ success: false, error: 'Invalid Admin Bot InitData' });
-  if (!ADMIN_ID || String(user.id) !== ADMIN_ID) return res.status(403).json({ success: false, error: 'Access denied' });
-  req.adminUser = user;
-  next();
+  const authHeader = req.headers.authorization || '';
+
+  // MODE 1: পুরোনো Telegram InitData (backward compatibility)
+  if (authHeader.startsWith('tma ')) {
+    const user = verifyInitData(authHeader.slice(4), ADMIN_BOT_TOKEN);
+    if (!user?.id) {
+      return res.status(401).json({ success: false, error: 'Invalid Admin Bot InitData' });
+    }
+    if (!ADMIN_ID || String(user.id) !== ADMIN_ID) {
+      return res.status(403).json({ success: false, error: 'Access denied' });
+    }
+    req.adminUser = { type: 'telegram', id: user.id };
+    return next();
+  }
+
+  // MODE 2: Firebase ID Token (Browser Admin Dashboard)
+  if (authHeader.startsWith('Bearer ')) {
+    try {
+      const idToken = authHeader.slice(7).trim();
+      if (!idToken) {
+        return res.status(401).json({ success: false, error: 'Missing ID token' });
+      }
+      const decoded = await getAuth().verifyIdToken(idToken);
+
+      // admins collection allowlist check
+      const adminDoc = await getDb().collection('admins').doc(decoded.uid).get();
+      if (!adminDoc.exists || adminDoc.data().active !== true) {
+        return res.status(403).json({ success: false, error: 'Not an authorized admin' });
+      }
+
+      req.adminUser = {
+        type: 'firebase',
+        uid: decoded.uid,
+        email: decoded.email || null
+      };
+      return next();
+    } catch (err) {
+      console.error('Admin token verify failed:', err.message);
+      return res.status(401).json({ success: false, error: 'Invalid or expired token' });
+    }
+  }
+
+  return res.status(401).json({ success: false, error: 'Authentication required' });
 }
 
 // ==========================================
@@ -436,7 +479,7 @@ app.get('/api/app-config', telegramAuth, async (req, res) => {
 });
 
 // ==========================================
-// CHANNEL VERIFICATION (FIXED)
+// CHANNEL VERIFICATION
 // ==========================================
 
 app.post('/api/verify-channel', telegramAuth, async (req, res) => {
@@ -444,72 +487,63 @@ app.post('/api/verify-channel', telegramAuth, async (req, res) => {
     const uid = req.telegramUser.id;
     const db = getDb();
     const settingsSnap = await db.collection('appConfig').doc('settings').get();
-    
-    // ডিফল্ট চ্যানেল লিস্ট
+
     let channels = ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'];
-    
+
     if (settingsSnap.exists && Array.isArray(settingsSnap.data().channels)) {
       channels = settingsSnap.data().channels;
     }
 
-    // ডুপ্লিকেট চ্যানেল বাদ দেওয়া
     const uniqueChannels = [...new Set(channels)];
 
     for (const ch of uniqueChannels) {
       if (!ch) continue;
 
-      // লিংক থেকে শুধু ইউজারনেম বের করা (যেকোনো বাড়তি অক্ষর বাদ দিয়ে)
       let username = String(ch).trim();
       if (username.includes('t.me/')) {
         username = username.split('t.me/')[1];
       }
-      // ? , / @ ) ইত্যাদি সব বাদ দিয়ে শুধু নাম রাখা
-      username = username.replace(/[^a-zA-Z0-9_]/g, ''); 
+      username = username.replace(/[^a-zA-Z0-9_]/g, '');
 
-      // যদি ইউজারনেম খালি থাকে, স্কিপ করুন
       if (!username) continue;
 
       try {
-        // 🟢 FIX 1: user_id অবশ্যই Number হতে হবে
-        const result = await telegramApi('getChatMember', { 
-          chat_id: `@${username}`, 
-          user_id: Number(uid) 
+        const result = await telegramApi('getChatMember', {
+          chat_id: `@${username}`,
+          user_id: Number(uid)
         });
 
         const status = result.status;
-        // ইউজার চ্যানেলে না থাকলে
         if (!['creator', 'administrator', 'member'].includes(status)) {
-          return res.json({ 
-            success: false, 
-            joined: false, 
-            error: `Please join our channel: @${username}` 
+          return res.json({
+            success: false,
+            joined: false,
+            error: `Please join our channel: @${username}`
           });
         }
       } catch (err) {
         console.error(`Telegram API Error for @${username}:`, err.message);
-        
-        // 🟢 FIX 2: বট অ্যাডমিন না থাকলে সুন্দর মেসেজ
+
         if (err.message.includes('member list is inaccessible') || err.message.includes('chat not found') || err.message.includes('user not found')) {
-          return res.json({ 
-            success: false, 
-            joined: false, 
-            error: `Admin Error: Make sure bot is Admin in @${username}` 
+          return res.json({
+            success: false,
+            joined: false,
+            error: `Admin Error: Make sure bot is Admin in @${username}`
           });
         }
-        
-        return res.json({ 
-          success: false, 
-          joined: false, 
-          error: `Could not verify @${username}. Error: ${err.message}` 
+
+        return res.json({
+          success: false,
+          joined: false,
+          error: `Could not verify @${username}. Error: ${err.message}`
         });
       }
     }
 
-    // সব ঠিক থাকলে
     res.json({ success: true, joined: true, message: 'Verified successfully' });
-    
-  } catch (error) { 
-    sendError(res, error, 'Could not verify channel.'); 
+
+  } catch (error) {
+    sendError(res, error, 'Could not verify channel.');
   }
 });
 
@@ -729,7 +763,7 @@ app.post('/api/withdraw', telegramAuth, async (req, res) => {
     const reqRef = settingsSnap.exists && settingsSnap.data().requiredReferrals !== undefined ? Number(settingsSnap.data().requiredReferrals) : 10;
     const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
     const paymentKey = method === 'bKash' ? 'bKash' : method === 'Nagad' ? 'Nagad' : method === 'USDT' ? 'USDT' : method === 'LTC' ? 'LTC' : method === 'ETH' ? 'ETH' : null;
-    
+
     if (!paymentKey || payments[paymentKey]?.enabled !== true) return res.status(400).json({ success: false, error: 'This payment method is currently unavailable.' });
     if (!Number.isFinite(amount) || amount < currentMin) return res.status(400).json({ success: false, error: `Minimum withdrawal is ${currentMin}.` });
     if (amount > 10000000) return res.status(400).json({ success: false, error: 'Withdrawal amount is too high.' });
