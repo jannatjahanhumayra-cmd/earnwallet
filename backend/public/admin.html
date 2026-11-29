@@ -5,11 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EarnWallet Admin</title>
   <style>
-    /* ================= CSS ================= */
     *, *::before, *::after { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #000; color: #fff; -webkit-font-smoothing: antialiased; }
-    
-    /* Login Page */
     .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 50% 0%, #151515 0%, #000 70%); }
     .login-card { width: 100%; max-width: 400px; background: #0a0a0a; border: 1px solid #1e1e1e; border-radius: 16px; padding: 40px 32px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
     .login-brand { text-align: center; margin-bottom: 32px; }
@@ -21,12 +18,9 @@
     .login-form input { background: #000; border: 1px solid #2a2a2a; color: #fff; border-radius: 8px; padding: 13px 14px; font-size: 15px; font-family: inherit; transition: border-color 0.15s; }
     .login-form input:focus { outline: none; border-color: #fff; }
     .login-error { color: #ff4444; background: rgba(255, 68, 68, 0.08); border: 1px solid rgba(255, 68, 68, 0.25); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 12px; display: none; }
-    .btn-primary { width: 100%; background: #fff; color: #000; border: none; border-radius: 8px; padding: 14px 18px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.15s, transform 0.1s; margin-top: 22px; }
+    .btn-primary { width: 100%; background: #fff; color: #000; border: none; border-radius: 8px; padding: 14px 18px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; margin-top: 22px; }
     .btn-primary:hover:not(:disabled) { opacity: 0.88; }
-    .btn-primary:active:not(:disabled) { transform: scale(0.985); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    
-    /* Dashboard Placeholder (Phase 2) */
     .dash-page { display: none; min-height: 100vh; background: #000; }
     .dash-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #1e1e1e; background: #0a0a0a; }
     .dash-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
@@ -36,22 +30,14 @@
     .btn-logout { background: transparent; color: #fff; border: 1px solid #2a2a2a; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; }
     .btn-logout:hover { background: #1a1a1a; }
     .dash-body { padding: 40px 24px; max-width: 900px; margin: 0 auto; text-align: center; }
-    .dash-body h1 { margin-top: 0; }
-    .muted { color: #888; font-size: 14px; }
-
-    /* Loader */
     .loader-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; z-index: 999; }
     .loader-spinner { width: 36px; height: 36px; border: 3px solid #222; border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
-  <!-- LOADER -->
-  <div id="loader" class="loader-screen" style="display: none;">
-    <div class="loader-spinner"></div>
-  </div>
+  <div id="loader" class="loader-screen" style="display: none;"><div class="loader-spinner"></div></div>
 
-  <!-- LOGIN SCREEN -->
   <div id="loginScreen" class="login-page">
     <div class="login-card">
       <div class="login-brand">
@@ -59,7 +45,6 @@
         <h1>EarnWallet Admin</h1>
         <p>Sign in to continue</p>
       </div>
-
       <form id="loginForm" class="login-form">
         <label for="email">Email</label>
         <input id="email" type="email" placeholder="admin@example.com" required autocomplete="email" />
@@ -71,13 +56,9 @@
     </div>
   </div>
 
-  <!-- DASHBOARD SCREEN (Placeholder) -->
   <div id="dashScreen" class="dash-page">
     <div class="dash-header">
-      <div class="dash-brand">
-        <div class="dash-logo">EW</div>
-        <span>EarnWallet Admin</span>
-      </div>
+      <div class="dash-brand"><div class="dash-logo">EW</div><span>EarnWallet Admin</span></div>
       <div class="dash-user">
         <span id="userEmail" class="dash-email"></span>
         <button id="logoutBtn" class="btn-logout">Logout</button>
@@ -85,16 +66,14 @@
     </div>
     <div class="dash-body">
       <h1>Dashboard</h1>
-      <p class="muted">You are logged in successfully!</p>
-      <p class="muted">Phase 2 (Sidebar + Full Dashboard) will be added next.</p>
+      <p style="color: #888;">You are logged in successfully!</p>
+      <p style="color: #888;">Phase 2 (Sidebar + Full Dashboard) will be added next.</p>
     </div>
   </div>
 
-  <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
 
-  <!-- ================= JAVASCRIPT ================= -->
   <script>
     // 🔴 এখানে আপনার Firebase Config বসান
     const firebaseConfig = {
@@ -106,14 +85,11 @@
       appId: "1:123456789:web:abcdef"                 
     };
 
-    // 🔴 যেহেতু আমরা same server থেকে চালাচ্ছি, তাই API_BASE খালি থাকবে
     const API_BASE = ""; 
 
-    // Init Firebase
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
 
-    // DOM Elements
     const $ = (id) => document.getElementById(id);
     const loginScreen = $('loginScreen');
     const dashScreen = $('dashScreen');
@@ -127,35 +103,22 @@
     function showError(msg) { loginError.textContent = msg; loginError.style.display = 'block'; }
     function clearError() { loginError.textContent = ''; loginError.style.display = 'none'; }
 
-    // Login Submit
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearError();
-      const email = $('email').value.trim();
-      const password = $('password').value;
-
       loginBtn.disabled = true;
       loginBtn.textContent = 'Signing in...';
 
       try {
-        await auth.signInWithEmailAndPassword(email, password);
-        // onAuthStateChanged will handle the rest
+        await auth.signInWithEmailAndPassword($('email').value.trim(), $('password').value);
       } catch (err) {
-        const code = err.code || '';
-        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-          showError('Invalid email or password.');
-        } else if (code === 'auth/too-many-requests') {
-          showError('Too many failed attempts. Try again later.');
-        } else {
-          showError('Login failed. ' + (err.message || 'Try again.'));
-        }
+        showError(err.message);
       } finally {
         loginBtn.disabled = false;
         loginBtn.textContent = 'Sign In';
       }
     });
 
-    // Check Auth State
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
         loginScreen.style.display = 'flex';
@@ -166,23 +129,22 @@
       showLoader();
       try {
         const token = await user.getIdToken();
-        // Verify admin access with backend
         const res = await fetch(`${API_BASE}/api/admin/stats`, {
           headers: { Authorization: `Bearer ${token}` }
         });
 
         if (res.status === 401 || res.status === 403) {
           await auth.signOut();
-          showError('This account is not authorized as admin.');
+          showError('Access Denied: You are not an authorized admin.');
           return;
         }
+        
+        if (!res.ok) throw new Error("Server Error");
 
-        // Success
         $('userEmail').textContent = user.email;
         loginScreen.style.display = 'none';
         dashScreen.style.display = 'block';
       } catch (err) {
-        console.error(err);
         showError('Could not verify admin access. Check your connection.');
         await auth.signOut();
       } finally {
@@ -190,36 +152,7 @@
       }
     });
 
-    // Logout
-    $('logoutBtn').addEventListener('click', async () => {
-      showLoader();
-      try {
-        await auth.signOut();
-        $('email').value = '';
-        $('password').value = '';
-        clearError();
-      } finally {
-        hideLoader();
-      }
-    });
-
-    // Global API helper (for Phase 2)
-    window.adminApi = async function(path, options = {}) {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Not logged in');
-      const token = await user.getIdToken();
-      const res = await fetch(`${API_BASE}${path}`, {
-        ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          ...(options.headers || {})
-        }
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      return data;
-    };
+    $('logoutBtn').addEventListener('click', () => auth.signOut());
   </script>
 </body>
 </html>
