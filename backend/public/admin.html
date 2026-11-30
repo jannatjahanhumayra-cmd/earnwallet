@@ -235,16 +235,18 @@
             <div class="flex-between mb-12">
                 <h2>Task Management</h2>
             </div>
-            <div class="card">
-                <div class="card-title">Create New Task</div>
+            <div class="card" id="taskFormCard">
+                <div class="card-title" id="taskFormTitle">Create New Task</div>
                 <form id="taskForm">
+                    <input type="hidden" id="tEditId" />
                     <div class="form-group"><label>Task Title</label><input type="text" id="tTitle" required /></div>
                     <div class="form-group"><label>Instruction / Description</label><textarea id="tInstr" rows="2"></textarea></div>
                     <div class="form-group"><label>URL (Optional)</label><input type="url" id="tUrl" placeholder="https://" /></div>
                     <div class="form-group"><label>Logo URL (Optional)</label><input type="url" id="tLogo" /></div>
                     <div class="form-group"><label>Reward ($)</label><input type="number" id="tReward" step="0.01" required /></div>
                     <div class="form-group"><label><input type="checkbox" id="tProof" /> Requires Proof Submission</label></div>
-                    <button type="submit" class="btn btn-primary">Create Task</button>
+                    <button type="submit" class="btn btn-primary" id="taskSubmitBtn">Create Task</button>
+                    <button type="button" class="btn btn-danger hidden" id="taskCancelBtn" onclick="resetTaskForm()">Cancel Edit</button>
                 </form>
             </div>
             <div class="card">
@@ -332,6 +334,10 @@
                     <div class="form-group" id="targetIdRow" style="display:none;"><label>Telegram ID</label><input type="text" id="nTargetId" /></div>
                     <button type="submit" class="btn btn-primary">Send Notification</button>
                 </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Recent Notifications</div>
+                <div id="notificationsHistory">Loading...</div>
             </div>
         </div>
 
@@ -486,6 +492,7 @@
                 if (pageId === 'pageAds') await loadAds();
                 if (pageId === 'pagePlacements') await loadPlacements();
                 if (pageId === 'pageLiveW') await loadLiveW();
+                if (pageId === 'pageNotifications') await loadNotifications();
                 if (pageId === 'pagePayments') await loadPaymentSettings();
                 if (pageId === 'pageSettings') await loadSettings();
             } catch (err) {
@@ -552,7 +559,7 @@
             } catch(e) { showToast(e.message, true); }
         }
 
-        // ----- TASKS -----
+        // ----- TASKS (With Edit Feature) -----
         async function loadTasks() {
             const { data } = await api("/api/admin/tasks");
             cachedTasks = data;
@@ -563,30 +570,65 @@
                         <br><span class="text-muted">Status: ${t.status} | Proof: ${t.requiresProof ? 'Yes' : 'No'}</span>
                     </div>
                     <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Delete</button>
+                        <button class="btn btn-warning btn-sm" onclick="editTask('${t.id}')"><i class="fas fa-edit"></i> Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')"><i class="fas fa-trash"></i> Delete</button>
                     </div>
                 </div>
             `).join('') || '<p class="text-muted text-center">No tasks available.</p>';
         }
+
         $('taskForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const editId = $('tEditId').value;
+            const payload = {
+                title: $('tTitle').value,
+                instruction: $('tInstr').value,
+                url: $('tUrl').value,
+                logoUrl: $('tLogo').value,
+                reward: Number($('tReward').value),
+                requiresProof: $('tProof').checked
+            };
+
             try {
-                await api("/api/admin/tasks", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        title: $('tTitle').value,
-                        instruction: $('tInstr').value,
-                        url: $('tUrl').value,
-                        logoUrl: $('tLogo').value,
-                        reward: Number($('tReward').value),
-                        requiresProof: $('tProof').checked
-                    })
-                });
-                showToast("Task created");
-                e.target.reset();
+                if (editId) {
+                    await api(`/api/admin/tasks/${editId}`, { method: "PATCH", body: JSON.stringify(payload) });
+                    showToast("Task updated successfully");
+                } else {
+                    await api("/api/admin/tasks", { method: "POST", body: JSON.stringify(payload) });
+                    showToast("Task created");
+                }
+                resetTaskForm();
                 loadTasks();
             } catch(err) { showToast(err.message, true); }
         });
+
+        function editTask(id) {
+            const task = cachedTasks.find(t => t.id === id);
+            if (!task) return;
+
+            $('tEditId').value = task.id;
+            $('tTitle').value = task.title || '';
+            $('tInstr').value = task.instruction || '';
+            $('tUrl').value = task.url || '';
+            $('tLogo').value = task.logoUrl || '';
+            $('tReward').value = task.reward || '';
+            $('tProof').checked = task.requiresProof || false;
+
+            $('taskFormTitle').textContent = "Edit Task";
+            $('taskSubmitBtn').textContent = "Update Task";
+            $('taskCancelBtn').classList.remove('hidden');
+
+            $('taskFormCard').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetTaskForm() {
+            $('taskForm').reset();
+            $('tEditId').value = '';
+            $('taskFormTitle').textContent = "Create New Task";
+            $('taskSubmitBtn').textContent = "Create Task";
+            $('taskCancelBtn').classList.add('hidden');
+        }
+
         async function deleteTask(id) {
             if(!confirm("Delete task?")) return;
             try {
@@ -699,7 +741,7 @@
             $('placementsContainer').innerHTML = slots.map(slot => {
                 const p = data[slot] || { label: 'Advertisement', html: '', enabled: false };
                 return `
-                    <div class="card" style="box-shadow:none; border:1px solid var(--border);">
+                    <div class="card" style="box-shadow:none; border:1px solid var(--border); margin-bottom:16px;">
                         <h3 style="text-transform:capitalize;margin-bottom:10px;">${slot} Slot</h3>
                         <form onsubmit="savePlacement(event, '${slot}')">
                             <div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}" /></div>
@@ -739,7 +781,28 @@
 
         // ----- LIVE WITHDRAWS -----
         async function loadLiveW() {
-            $('liveWList').innerHTML = '<p class="text-muted text-center">API endpoint for fetching list is not available. (Add if needed)</p>';
+            try {
+                const { data } = await api("/api/admin/live-withdrawals");
+                $('liveWList').innerHTML = data.map(w => `
+                    <div class="list-item">
+                        <div>
+                            <strong>${w.name}</strong> - $${w.amount}
+                            <br><span class="text-muted">${w.method} | ${new Date(w.createdAt).toLocaleString()}</span>
+                        </div>
+                        <div class="actions">
+                            <button class="btn btn-danger btn-sm" onclick="deleteLiveW('${w.id}')">Delete</button>
+                        </div>
+                    </div>
+                `).join('') || '<p class="text-muted text-center">No entries found.</p>';
+            } catch(e) { showToast(e.message, true); }
+        }
+        async function deleteLiveW(id) {
+            if(!confirm("Delete this entry?")) return;
+            try {
+                await api(`/api/admin/live-withdrawals/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadLiveW();
+            } catch(e) { showToast(e.message, true); }
         }
         $('liveWForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -754,10 +817,23 @@
                 });
                 showToast("Entry added to feed");
                 e.target.reset();
+                loadLiveW();
             } catch(err) { showToast(err.message, true); }
         });
 
         // ----- NOTIFICATIONS -----
+        async function loadNotifications() {
+            const { data } = await api("/api/admin/notifications");
+            $('notificationsHistory').innerHTML = data.map(n => `
+                <div class="list-item">
+                    <div>
+                        <strong>${n.title}</strong> (To: ${n.target})
+                        <br><span class="text-muted">${n.message}</span>
+                        <br><small class="text-muted">${new Date(n.createdAt).toLocaleString()}</small>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No notifications sent yet.</p>';
+        }
         function toggleNotifTarget() {
             $('targetIdRow').style.display = $('nTarget').value === 'user' ? 'block' : 'none';
         }
@@ -778,6 +854,7 @@
                 showToast("Notification sent");
                 e.target.reset();
                 toggleNotifTarget();
+                loadNotifications();
             } catch(err) { showToast(err.message, true); }
         });
 
@@ -824,6 +901,9 @@
                         <option value="true" ${data.maintenance ? 'selected' : ''}>On</option>
                     </select>
                 </div>
+                <div class="form-group"><label>Maintenance Message</label><textarea id="setMaintMsg" rows="2">${data.maintenanceMessage || ''}</textarea></div>
+                <div class="form-group"><label>Support URL (Telegram/WhatsApp)</label><input type="url" id="setSupportUrl" value="${data.supportUrl || ''}" /></div>
+                <div class="form-group"><label>Telegram Channels (One URL per line)</label><textarea id="setChannels" rows="3">${(data.channels || []).join('\n')}</textarea></div>
                 <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
                 <div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals || 10}" /></div>
                 <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
@@ -836,6 +916,9 @@
                     body: JSON.stringify({
                         appName: $('setAppName').value,
                         maintenance: $('setMaintenance').value === 'true',
+                        maintenanceMessage: $('setMaintMsg').value,
+                        supportUrl: $('setSupportUrl').value,
+                        channels: $('setChannels').value.split('\n').map(c=>c.trim()).filter(Boolean),
                         minWithdraw: Number($('setMinWithdraw').value),
                         requiredReferrals: Number($('setReqRefs').value)
                     })
