@@ -70,6 +70,10 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_BOT_TOKEN = process.env.ADMIN_BOT_TOKEN;
 const ADMIN_ID = String(process.env.ADMIN_TELEGRAM_ID || '');
 
+// NEW: Basic Admin Login Credentials from Render Env
+const WEB_ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
+const WEB_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+
 const MIN_WITHDRAW = Number(process.env.MIN_WITHDRAW || 100);
 const REFERRAL_BONUS = Number(process.env.REFERRAL_BONUS || 0);
 
@@ -234,7 +238,9 @@ async function telegramAuth(req, res, next) {
 
 // ==========================================
 // ADMIN AUTH (DUAL-MODE)
-// Telegram InitData (পুরোনো Mini App Admin) + Firebase ID Token (নতুন Browser Admin)
+// 1. Telegram InitData
+// 2. Firebase ID Token
+// 3. NEW: Basic Auth (Email/Password from Render Env)
 // ==========================================
 
 async function adminAuth(req, res, next) {
@@ -253,13 +259,24 @@ async function adminAuth(req, res, next) {
     return next();
   }
 
-  // MODE 2: Firebase ID Token (Browser Admin Dashboard)
+  // MODE 2: Firebase ID Token OR Basic Auth Token
   if (authHeader.startsWith('Bearer ')) {
     try {
       const idToken = authHeader.slice(7).trim();
       if (!idToken) {
         return res.status(401).json({ success: false, error: 'Missing ID token' });
       }
+
+      // NEW: Check if it's our custom basic auth token
+      if (idToken === 'basic-admin-token') {
+        if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD) {
+          return res.status(401).json({ success: false, error: 'Server env admin credentials not configured.' });
+        }
+        req.adminUser = { type: 'basic', email: WEB_ADMIN_EMAIL };
+        return next();
+      }
+      
+      // Otherwise verify Firebase Token
       const decoded = await getAuth().verifyIdToken(idToken);
 
       // admins collection allowlist check
@@ -282,6 +299,25 @@ async function adminAuth(req, res, next) {
 
   return res.status(401).json({ success: false, error: 'Authentication required' });
 }
+
+// ==========================================
+// NEW: BASIC ADMIN LOGIN ROUTE
+// ==========================================
+app.post('/api/auth/basic-login', (req, res) => {
+  const email = String(req.body.email || '').trim();
+  const password = String(req.body.password || '');
+
+  if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD) {
+    return res.status(500).json({ success: false, error: 'Admin credentials not configured on server. Please add ADMIN_EMAIL and ADMIN_PASSWORD in Render.' });
+  }
+
+  if (email === WEB_ADMIN_EMAIL && password === WEB_ADMIN_PASSWORD) {
+    // Return static token for basic auth
+    res.json({ success: true, token: 'basic-admin-token' });
+  } else {
+    res.status(401).json({ success: false, error: 'Invalid email or password.' });
+  }
+});
 
 // ==========================================
 // REGISTER TELEGRAM USER
