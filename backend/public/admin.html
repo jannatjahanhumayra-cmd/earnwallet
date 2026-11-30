@@ -10,10 +10,7 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <!-- Firebase v10 compat SDK (For Login Only) -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-
+    <!-- Chart.js for graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -62,26 +59,29 @@
         /* ========================================= */
         /*              SIDEBAR                      */
         /* ========================================= */
-        .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border); overflow-y: auto; z-index: 1000; padding: 20px 0; }
+        .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border); overflow-y: auto; z-index: 1000; padding: 20px 0; transition: transform 0.3s ease; }
         .sidebar .brand { padding: 0 24px 20px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
         .sidebar .brand i { color: var(--primary); }
-        .sidebar .menu-label { padding: 12px 24px 6px; font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; }
-        .sidebar .nav-item { display: flex; align-items: center; gap: 14px; padding: 10px 24px; color: var(--text-secondary); cursor: pointer; border-left: 3px solid transparent; }
+        .sidebar .menu-label { padding: 12px 24px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); font-weight: 600; }
+        .sidebar .nav-item { display: flex; align-items: center; gap: 14px; padding: 10px 24px; color: var(--text-secondary); cursor: pointer; transition: 0.2s; border-left: 3px solid transparent; }
         .sidebar .nav-item:hover, .sidebar .nav-item.active { background: var(--bg-sidebar-hover); color: var(--text-primary); border-left-color: var(--primary); }
         .sidebar .nav-item i { width: 24px; text-align: center; font-size: 18px; }
-        .sidebar .logout-btn { margin-top: 20px; padding: 10px 24px; color: var(--danger); cursor: pointer; display: flex; align-items: center; gap: 14px; }
+        .sidebar .logout-btn { margin-top: 20px; padding: 10px 24px; color: var(--danger); cursor: pointer; display: flex; align-items: center; gap: 14px; transition: 0.2s; }
         .sidebar .logout-btn:hover { background: rgba(225, 112, 85, 0.1); }
 
         /* ========================================= */
         /*            MAIN CONTENT                    */
         /* ========================================= */
         .main-content { flex: 1; padding: 24px; overflow-x: hidden; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
         .top-bar .page-title { font-size: 24px; font-weight: 600; }
-        .top-bar .actions button { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); }
+        .top-bar .actions { display: flex; gap: 12px; align-items: center; }
+        .top-bar .actions button { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); transition: 0.2s; }
+        .top-bar .actions button:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
         .page { display: none; animation: fadeUp 0.4s ease; }
         .page.active { display: block; }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
         /* ========================================= */
         /*              CARDS & COMPONENTS            */
@@ -90,46 +90,55 @@
         .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
         .stat-card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
-        .stat-card .icon { font-size: 24px; color: var(--primary); margin-bottom: 8px; }
-        .stat-card .num { font-size: 24px; font-weight: 700; }
+        .stat-card .icon { font-size: 28px; color: var(--primary); margin-bottom: 8px; }
+        .stat-card .num { font-size: 28px; font-weight: 700; color: var(--text-primary); }
         .stat-card .label { font-size: 13px; color: var(--text-secondary); }
 
         .form-group { margin-bottom: 14px; }
         .form-group label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 13px; color: var(--text-secondary); }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-body); color: var(--text-primary); font-size: 14px; outline: none; }
-        .form-group input:focus { border-color: var(--primary); }
-        
-        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border: none; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-body); color: var(--text-primary); font-size: 14px; transition: 0.2s; outline: none; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15); }
+
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border: none; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 14px; }
         .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
         .btn-success { background: var(--success); color: #fff; }
         .btn-danger { background: var(--danger); color: #fff; }
         .btn-warning { background: var(--warning); color: #2d3436; }
+        .btn-outline { border: 1px solid var(--border); background: transparent; color: var(--text-primary); }
         .btn-sm { padding: 4px 12px; font-size: 12px; }
 
         .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-body); border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 8px; flex-wrap: wrap; gap: 10px; }
         .list-item .actions { display: flex; gap: 8px; }
         .badge { padding: 2px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-        .badge-completed { background: #55efc4; color: #00b894; }
-        .badge-rejected { background: #fab1a0; color: #c0392b; }
         .badge-pending { background: #ffeaa7; color: #b7950b; }
+        .badge-completed, .badge-active { background: #55efc4; color: #00b894; }
+        .badge-rejected, .badge-banned { background: #fab1a0; color: #c0392b; }
 
-        /* Login */
-        #loginContainer { display: flex; align-items: center; justify-content: center; min-height: 100vh; position: fixed; inset: 0; background: var(--bg-body); z-index: 9999; }
+        /* ========================================= */
+        /*               LOGIN PAGE                   */
+        /* ========================================= */
+        #loginContainer { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; position: fixed; inset: 0; background: var(--bg-body); z-index: 9999; }
         .login-box { background: var(--bg-card); border-radius: var(--radius); padding: 40px; max-width: 420px; width: 100%; border: 1px solid var(--border); box-shadow: var(--shadow); }
         .login-box h2 { text-align: center; margin-bottom: 8px; font-size: 28px; }
         .login-box p { text-align: center; color: var(--text-secondary); margin-bottom: 24px; }
+        .login-box .form-group { margin-bottom: 16px; }
         .login-box .btn { width: 100%; justify-content: center; }
 
-        /* Toast */
-        .toast { position: fixed; top: 24px; right: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 16px 24px; border-radius: var(--radius-sm); box-shadow: var(--shadow); z-index: 99999; display: none; }
-        .toast.show { display: block; animation: slideIn 0.3s ease; }
+        /* ========================================= */
+        /*             TOAST NOTIFICATION             */
+        /* ========================================= */
+        .toast { position: fixed; top: 24px; right: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 16px 24px; border-radius: var(--radius-sm); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15); z-index: 99999; display: none; animation: slideIn 0.3s ease; max-width: 400px; }
+        .toast.show { display: block; }
         @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
         .loader { display: inline-block; width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
+        /* Responsive */
         @media (max-width: 768px) {
             body { padding-left: 0; }
-            .sidebar { transform: translateX(-100%); }
+            .sidebar { transform: translateX(-100%); width: 100%; }
             .sidebar.open { transform: translateX(0); }
             .mobile-toggle { display: flex !important; }
         }
@@ -138,10 +147,13 @@
 </head>
 <body>
 
+    <!-- TOAST -->
     <div class="toast" id="toast"></div>
+
+    <!-- MOBILE TOGGLE -->
     <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
 
-    <!-- LOGIN -->
+    <!-- LOGIN CONTAINER -->
     <div id="loginContainer">
         <div class="login-box">
             <h2><i class="fas fa-crown" style="color:var(--primary);"></i> EarnWallet</h2>
@@ -155,11 +167,11 @@
                     <label>Password</label>
                     <input type="password" id="loginPassword" placeholder="••••••••" required minlength="6" />
                 </div>
+                <div class="form-group" id="loginErr" style="color:var(--danger); font-size:13px; text-align:center; display:none;"></div>
                 <button class="btn btn-primary" type="submit" id="loginBtn">
                     <span id="loginBtnText">Login</span>
                     <span class="loader" id="loginLoader" style="display:none;"></span>
                 </button>
-                <div id="loginErr" style="color:var(--danger); font-size:12px; margin-top:10px; text-align:center;"></div>
             </form>
         </div>
     </div>
@@ -172,14 +184,18 @@
         </div>
         <div class="menu-label">Main</div>
         <div class="nav-item active" data-page="pageDashboard"><i class="fas fa-chart-pie"></i> Dashboard</div>
+        
         <div class="menu-label">Management</div>
         <div class="nav-item" data-page="pageUsers"><i class="fas fa-users"></i> Users</div>
         <div class="nav-item" data-page="pageTasks"><i class="fas fa-tasks"></i> Tasks</div>
         <div class="nav-item" data-page="pageWithdraw"><i class="fas fa-hand-holding-usd"></i> Withdrawals</div>
         <div class="nav-item" data-page="pageAds"><i class="fas fa-ad"></i> Ads</div>
+        
         <div class="menu-label">System</div>
         <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> Settings</div>
-        <div class="logout-btn" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
+        <div class="logout-btn" onclick="handleLogout()">
+            <i class="fas fa-sign-out-alt"></i> Logout
+        </div>
     </aside>
 
     <!-- MAIN CONTENT -->
@@ -188,6 +204,7 @@
             <h1 class="page-title" id="pageTitle">Dashboard</h1>
             <div class="actions">
                 <button onclick="toggleDarkMode()"><i class="fas fa-moon" id="themeIcon"></i></button>
+                <button onclick="refreshCurrentPage()"><i class="fas fa-sync-alt"></i></button>
             </div>
         </div>
 
@@ -197,7 +214,7 @@
                 <div class="stat-card"><div class="icon"><i class="fas fa-users"></i></div><div class="num" id="totalUsers">0</div><div class="label">Total Users</div></div>
                 <div class="stat-card"><div class="icon"><i class="fas fa-user-check"></i></div><div class="num" id="activeUsers">0</div><div class="label">Active Users</div></div>
                 <div class="stat-card"><div class="icon"><i class="fas fa-dollar-sign"></i></div><div class="num" id="totalBalance">$0</div><div class="label">Total Balance</div></div>
-                <div class="stat-card"><div class="icon"><i class="fas fa-clock"></i></div><div class="num" id="pendingWithdraw">0</div><div class="label">Pending Withdraws</div></div>
+                <div class="stat-card"><div class="icon"><i class="fas fa-clock"></i></div><div class="num" id="pendingWithdraw">0</div><div class="label">Pending Withdraw</div></div>
             </div>
         </div>
 
@@ -205,10 +222,7 @@
         <div class="page" id="pageUsers">
             <div class="flex-between mb-12">
                 <h2>User Management</h2>
-                <div>
-                    <input type="text" id="userSearch" placeholder="Search..." style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);" />
-                    <button class="btn btn-primary btn-sm" onclick="renderUsers()"><i class="fas fa-search"></i></button>
-                </div>
+                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);" />
             </div>
             <div id="usersList"></div>
         </div>
@@ -218,89 +232,347 @@
             <div class="flex-between mb-12">
                 <h2>Task Management</h2>
             </div>
-            <div class="card"><div id="tasksList"></div></div>
+            <div class="card">
+                <div class="card-title">All Tasks</div>
+                <div id="tasksList"></div>
+            </div>
         </div>
 
         <!-- WITHDRAWALS -->
         <div class="page" id="pageWithdraw">
             <h2 class="mb-12">Withdrawal Management</h2>
-            <div class="card"><div id="withdrawList"></div></div>
+            <div class="card">
+                <div class="card-title">Pending Requests</div>
+                <div id="withdrawList"></div>
+            </div>
         </div>
 
         <!-- ADS -->
         <div class="page" id="pageAds">
             <h2 class="mb-12">Ad Management</h2>
-            <div class="card"><div id="adsList"></div></div>
+            <div class="card">
+                <div class="card-title">Ads List</div>
+                <div id="adsList"></div>
+            </div>
         </div>
 
         <!-- SETTINGS -->
         <div class="page" id="pageSettings">
             <h2 class="mb-12">App Settings</h2>
-            <div class="card" id="settingsFormContainer"></div>
+            <div class="card" id="settingsFormContainer">
+                Loading settings...
+            </div>
         </div>
     </div>
 
     <script>
         // ==========================================
-        // 1. YOUR FIREBASE CONFIG
+        // 1. STATE & API HELPER
         // ==========================================
-      // admin.html এর <script> ট্যাগের ভেতরে এই অংশটুকু ব্যবহার করুন
-let currentToken = null;
+        let currentToken = null;
+        let cachedUsers = [], cachedTasks = [], cachedWithdrawals = [], cachedAds = [];
+        let currentPage = 'pageDashboard';
 
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim();
-    const pass = document.getElementById('loginPassword').value;
-    const loginBtn = document.getElementById('loginBtn');
-    const loginErr = document.getElementById('loginErr');
-    
-    loginBtn.disabled = true;
-    loginBtn.textContent = "Logging in...";
-    loginErr.textContent = "";
+        const $ = id => document.getElementById(id);
+        const toast = $('toast');
 
-    try {
-        // সার্ভারের নতুন basic-login রুটে রিকোয়েস্ট পাঠানো হচ্ছে
-        const res = await fetch("/api/auth/basic-login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email, password: pass })
-        });
-        
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Invalid credentials");
-        
-        // টোকেন সেভ করা
-        currentToken = data.token;
-        
-        // প্যানেল দেখানো
-        document.getElementById('loginContainer').style.display = 'none';
-        document.getElementById('appContainer').style.display = 'block';
-        
-        // ড্যাশবোর্ড লোড করা
-        loadDashboard(); 
-        
-    } catch (err) {
-        loginErr.textContent = err.message;
-    } finally {
-        loginBtn.disabled = false;
-        loginBtn.textContent = "Login";
-    }
-});
-
-// সার্ভারে রিকোয়েস্ট পাঠানোর হেল্পার ফাংশন
-async function api(path, options = {}) {
-    const res = await fetch(path, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${currentToken}`,
-            ...(options.headers || {})
+        function showToast(msg, isError = false) {
+            toast.textContent = msg;
+            toast.style.color = isError ? 'var(--danger)' : 'var(--text-primary)';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
         }
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    return data;
-}
+
+        async function api(path, options = {}) {
+            if (!currentToken) throw new Error("Not authenticated");
+            const res = await fetch(path, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${currentToken}`,
+                    ...(options.headers || {})
+                }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            return data;
+        }
+
+        // ==========================================
+        // 2. LOGIN & LOGOUT FLOW
+        // ==========================================
+        $('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            $('loginErr').style.display = 'none';
+            $('loginBtnText').style.display = 'none';
+            $('loginLoader').style.display = 'inline-block';
+            $('loginBtn').disabled = true;
+
+            const email = $('loginEmail').value.trim();
+            const pass = $('loginPassword').value;
+
+            try {
+                const res = await fetch("/api/auth/basic-login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: email, password: pass })
+                });
+                
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Invalid credentials");
+                
+                currentToken = data.token;
+                localStorage.setItem('adminToken', currentToken); // Save for reload
+
+                $('loginContainer').style.display = 'none';
+                $('appContainer').style.display = 'block';
+                initAdmin();
+            } catch (err) {
+                $('loginErr').textContent = err.message;
+                $('loginErr').style.display = 'block';
+            } finally {
+                $('loginBtnText').style.display = 'inline';
+                $('loginLoader').style.display = 'none';
+                $('loginBtn').disabled = false;
+            }
+        });
+
+        function handleLogout() {
+            currentToken = null;
+            localStorage.removeItem('adminToken');
+            $('loginContainer').style.display = 'flex';
+            $('appContainer').style.display = 'none';
+            showToast('Logged out');
+        }
+
+        // Auto Login check
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('adminToken');
+            if (saved) {
+                currentToken = saved;
+                $('loginContainer').style.display = 'none';
+                $('appContainer').style.display = 'block';
+                initAdmin();
+            }
+        });
+
+        // ==========================================
+        // 3. NAVIGATION & THEME
+        // ==========================================
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                this.classList.add('active');
+                
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                const pageId = this.dataset.page;
+                currentPage = pageId;
+                if ($(pageId)) $(pageId).classList.add('active');
+                
+                $('pageTitle').textContent = this.textContent.trim();
+                $('sidebar').classList.remove('open');
+                loadPageData(pageId);
+            });
+        });
+
+        $('mobileToggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            $('themeIcon').className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // ==========================================
+        // 4. DATA LOADING & RENDERING
+        // ==========================================
+        function initAdmin() {
+            loadPageData('pageDashboard');
+        }
+
+        function refreshCurrentPage() {
+            loadPageData(currentPage);
+        }
+
+        async function loadPageData(pageId) {
+            try {
+                if (pageId === 'pageDashboard') await loadDashboard();
+                if (pageId === 'pageUsers') await loadUsers();
+                if (pageId === 'pageTasks') await loadTasks();
+                if (pageId === 'pageWithdraw') await loadWithdrawals();
+                if (pageId === 'pageAds') await loadAds();
+                if (pageId === 'pageSettings') await loadSettings();
+            } catch (err) {
+                if (err.message.includes('token') || err.message.includes('auth')) {
+                    handleLogout();
+                } else {
+                    showToast(err.message, true);
+                }
+            }
+        }
+
+        // ----- DASHBOARD -----
+        async function loadDashboard() {
+            const { data } = await api("/api/admin/stats");
+            $('totalUsers').textContent = data.totalUsers;
+            $('activeUsers').textContent = data.activeUsers;
+            $('totalBalance').textContent = '$' + Number(data.totalBalance).toFixed(2);
+            $('pendingWithdraw').textContent = data.pendingWithdraws;
+        }
+
+        // ----- USERS -----
+        async function loadUsers() {
+            const { data } = await api("/api/admin/users");
+            cachedUsers = data;
+            renderUsers();
+        }
+        function renderUsers() {
+            const search = $('userSearch').value.toLowerCase();
+            const filtered = cachedUsers.filter(u => 
+                (u.firstName && u.firstName.toLowerCase().includes(search)) || 
+                (u.telegramId && u.telegramId.includes(search))
+            );
+
+            $('usersList').innerHTML = filtered.map(u => `
+                <div class="list-item">
+                    <div>
+                        <strong>${u.firstName || 'User'} ${u.lastName || ''}</strong> 
+                        <span class="badge badge-${u.status === 'banned' ? 'banned' : 'active'}">${u.status || 'active'}</span>
+                        <br><span class="text-muted">ID: ${u.telegramId} | Balance: $${Number(u.balance||0).toFixed(2)}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-primary btn-sm" onclick="editBalance('${u.telegramId}')">Balance</button>
+                        <button class="btn ${u.status === 'banned' ? 'btn-success' : 'btn-danger'} btn-sm" onclick="toggleBan('${u.telegramId}', '${u.status === 'banned' ? 'active' : 'banned'}')">
+                            ${u.status === 'banned' ? 'Unban' : 'Ban'}
+                        </button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No users found.</p>';
+        }
+        async function toggleBan(id, status) {
+            if(!confirm(`Change status to ${status}?`)) return;
+            try {
+                await api("/api/admin/ban", { method: "POST", body: JSON.stringify({ telegramId: id, status }) });
+                showToast("User status updated");
+                loadUsers();
+            } catch(e) { showToast(e.message, true); }
+        }
+        async function editBalance(id) {
+            const amt = prompt("Enter amount (+ to add, - to deduct):");
+            if (!amt) return;
+            try {
+                await api("/api/admin/update-balance", { method: "POST", body: JSON.stringify({ telegramId: id, amount: Number(amt) }) });
+                showToast("Balance updated");
+                loadUsers();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- TASKS -----
+        async function loadTasks() {
+            const { data } = await api("/api/admin/tasks");
+            cachedTasks = data;
+            $('tasksList').innerHTML = data.map(t => `
+                <div class="list-item">
+                    <div>
+                        <strong>${t.title}</strong> <span class="badge badge-completed">$${t.reward}</span>
+                        <br><span class="text-muted">Status: ${t.status}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No tasks available.</p>';
+        }
+        async function deleteTask(id) {
+            if(!confirm("Delete task?")) return;
+            try {
+                await api(`/api/admin/tasks/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadTasks();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- WITHDRAWALS -----
+        async function loadWithdrawals() {
+            const { data } = await api("/api/admin/withdrawals");
+            cachedWithdrawals = data;
+            const pending = data.filter(w => w.status === 'pending');
+            $('withdrawList').innerHTML = pending.map(w => `
+                <div class="list-item">
+                    <div>
+                        <strong>User: ${w.userId}</strong> - $${w.amount}
+                        <br><span class="text-muted">Method: ${w.method} | Acc: ${w.account}</span>
+                        <br><span class="badge badge-pending">${w.status}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}', 'approved')">Approve</button>
+                        <button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}', 'rejected')">Reject</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No pending withdrawals.</p>';
+        }
+        async function processWithdraw(id, status) {
+            if(!confirm(`Mark as ${status}?`)) return;
+            try {
+                await api(`/api/admin/withdrawals/${id}`, { method: "POST", body: JSON.stringify({ status }) });
+                showToast("Withdrawal " + status);
+                loadWithdrawals();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- ADS -----
+        async function loadAds() {
+            const { data } = await api("/api/admin/ads");
+            cachedAds = data;
+            $('adsList').innerHTML = data.map(a => `
+                <div class="list-item">
+                    <div>
+                        <strong>${a.title}</strong> - $${a.reward}
+                        <br><span class="text-muted">Duration: ${a.duration}s</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No ads found.</p>';
+        }
+        async function deleteAd(id) {
+            if(!confirm("Delete ad?")) return;
+            try {
+                await api(`/api/admin/ads/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadAds();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- SETTINGS -----
+        async function loadSettings() {
+            const { data } = await api("/api/admin/settings");
+            $('settingsFormContainer').innerHTML = `
+                <div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName || 'EarnWallet'}" /></div>
+                <div class="form-group"><label>Maintenance Mode</label>
+                    <select id="setMaintenance">
+                        <option value="false" ${!data.maintenance ? 'selected' : ''}>Off</option>
+                        <option value="true" ${data.maintenance ? 'selected' : ''}>On</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
+                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+            `;
+        }
+        async function saveSettings() {
+            try {
+                await api("/api/admin/settings", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        appName: $('setAppName').value,
+                        maintenance: $('setMaintenance').value === 'true',
+                        minWithdraw: Number($('setMinWithdraw').value)
+                    })
+                });
+                showToast("Settings Saved!");
+            } catch(e) { showToast(e.message, true); }
+        }
     </script>
 </body>
 </html>
