@@ -15,7 +15,69 @@ const $=id=>document.getElementById(id);let auth=null;const api=async(path,optio
 function showLogin(message=''){ $('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden');if(message){$('loginError').textContent=message;$('loginError').classList.remove('hidden');}}
 function showDashboard(user){$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');$('adminEmail').textContent=user.email||'';loadStats();}
 async function loadStats(){ $('loadStatus').textContent='Loading statistics…';$('dashboardError').classList.add('hidden');try{const result=await api('/api/admin/stats');const d=result.data||{};$('totalUsers').textContent=Number(d.totalUsers||0).toLocaleString();$('activeUsers').textContent=Number(d.activeUsers||0).toLocaleString();$('bannedUsers').textContent=Number(d.bannedUsers||0).toLocaleString();$('pendingWithdraws').textContent=Number(d.pendingWithdraws||0).toLocaleString();$('loadStatus').textContent='Connected';}catch(e){$('loadStatus').textContent='Stats unavailable';$('dashboardError').textContent=e.message;$('dashboardError').classList.remove('hidden');}}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').classList.add('hidden');$('loginButton').disabled=true;$('loginButton').textContent='Signing in…';try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);}catch(err){showLogin(err.code==='auth/invalid-credential'?'Email or password is incorrect.':err.message);}finally{$('loginButton').disabled=false;$('loginButton').textContent='Sign in';}});
-$('logoutButton').addEventListener('click',()=>auth.signOut());
-(async()=>{try{const r=await fetch('/api/admin/firebase-config');const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||'Firebase configuration is missing.');firebase.initializeApp(j.data);auth=firebase.auth();auth.onAuthStateChanged(user=>{if(user)showDashboard(user);else showLogin();});}catch(e){showLogin('Setup required: '+e.message);}})();
+$('loginButton').disabled = true;
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  if (!auth) {
+    showLogin('Firebase is not initialized. Please refresh the page.');
+    return;
+  }
+
+  $('loginError').classList.add('hidden');
+  $('loginButton').disabled = true;
+  $('loginButton').textContent = 'Signing in…';
+
+  try {
+    await auth.signInWithEmailAndPassword(
+      $('email').value.trim(),
+      $('password').value
+    );
+  } catch (err) {
+    showLogin(
+      err.code === 'auth/invalid-credential'
+        ? 'Email or password is incorrect.'
+        : err.message
+    );
+  } finally {
+    $('loginButton').disabled = false;
+    $('loginButton').textContent = 'Sign in';
+  }
+});
+
+$('logoutButton').addEventListener('click', () => {
+  if (auth) auth.signOut();
+});
+
+(async () => {
+  try {
+    const response = await fetch('/api/admin/firebase-config');
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Firebase configuration missing.');
+    }
+
+    if (!window.firebase) {
+      throw new Error('Firebase SDK failed to load.');
+    }
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(result.data);
+    }
+
+    auth = firebase.auth();
+
+    auth.onAuthStateChanged(user => {
+      if (user) showDashboard(user);
+      else showLogin();
+    });
+
+    $('loginButton').disabled = false;
+
+  } catch (error) {
+    showLogin('Setup Error: ' + error.message);
+  }
+})();
 </script></body></html>
