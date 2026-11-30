@@ -820,6 +820,7 @@ app.get('/api/admin/notifications', adminAuth, async (req, res) => {
   catch (error) { sendError(res, error, 'Could not load notifications.'); }
 });
 
+// ✅ NEW: Delete notification API added here
 app.delete('/api/admin/notifications/:id', adminAuth, async (req, res) => {
   try { 
     await getDb().collection('notifications').doc(req.params.id).delete(); 
