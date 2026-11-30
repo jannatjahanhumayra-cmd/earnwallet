@@ -10,9 +10,6 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <!-- Chart.js for graphs -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <style>
         /* ========================================= */
         /*          CSS VARIABLES & RESET             */
@@ -112,7 +109,7 @@
         .list-item .actions { display: flex; gap: 8px; }
         .badge { padding: 2px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
         .badge-pending { background: #ffeaa7; color: #b7950b; }
-        .badge-completed, .badge-active { background: #55efc4; color: #00b894; }
+        .badge-completed, .badge-active, .badge-approved { background: #55efc4; color: #00b894; }
         .badge-rejected, .badge-banned { background: #fab1a0; color: #c0392b; }
 
         /* ========================================= */
@@ -188,11 +185,17 @@
         <div class="menu-label">Management</div>
         <div class="nav-item" data-page="pageUsers"><i class="fas fa-users"></i> Users</div>
         <div class="nav-item" data-page="pageTasks"><i class="fas fa-tasks"></i> Tasks</div>
+        <div class="nav-item" data-page="pageSubmissions"><i class="fas fa-check-circle"></i> Submissions</div>
         <div class="nav-item" data-page="pageWithdraw"><i class="fas fa-hand-holding-usd"></i> Withdrawals</div>
         <div class="nav-item" data-page="pageAds"><i class="fas fa-ad"></i> Ads</div>
+        <div class="nav-item" data-page="pagePlacements"><i class="fas fa-th-large"></i> Ad Placements</div>
+        <div class="nav-item" data-page="pageLiveW"><i class="fas fa-bolt"></i> Live Withdraws</div>
         
-        <div class="menu-label">System</div>
-        <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> Settings</div>
+        <div class="menu-label">Communication & System</div>
+        <div class="nav-item" data-page="pageNotifications"><i class="fas fa-bell"></i> Notifications</div>
+        <div class="nav-item" data-page="pagePayments"><i class="fas fa-credit-card"></i> Payment Settings</div>
+        <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> App Settings</div>
+        
         <div class="logout-btn" onclick="handleLogout()">
             <i class="fas fa-sign-out-alt"></i> Logout
         </div>
@@ -233,8 +236,28 @@
                 <h2>Task Management</h2>
             </div>
             <div class="card">
+                <div class="card-title">Create New Task</div>
+                <form id="taskForm">
+                    <div class="form-group"><label>Task Title</label><input type="text" id="tTitle" required /></div>
+                    <div class="form-group"><label>Instruction / Description</label><textarea id="tInstr" rows="2"></textarea></div>
+                    <div class="form-group"><label>URL (Optional)</label><input type="url" id="tUrl" placeholder="https://" /></div>
+                    <div class="form-group"><label>Logo URL (Optional)</label><input type="url" id="tLogo" /></div>
+                    <div class="form-group"><label>Reward ($)</label><input type="number" id="tReward" step="0.01" required /></div>
+                    <div class="form-group"><label><input type="checkbox" id="tProof" /> Requires Proof Submission</label></div>
+                    <button type="submit" class="btn btn-primary">Create Task</button>
+                </form>
+            </div>
+            <div class="card">
                 <div class="card-title">All Tasks</div>
                 <div id="tasksList"></div>
+            </div>
+        </div>
+
+        <!-- SUBMISSIONS -->
+        <div class="page" id="pageSubmissions">
+            <h2 class="mb-12">Pending Task Submissions</h2>
+            <div class="card">
+                <div id="submissionsList"></div>
             </div>
         </div>
 
@@ -249,19 +272,79 @@
 
         <!-- ADS -->
         <div class="page" id="pageAds">
-            <h2 class="mb-12">Ad Management</h2>
+            <div class="flex-between mb-12"><h2>Ad Management</h2></div>
             <div class="card">
-                <div class="card-title">Ads List</div>
+                <div class="card-title">Create New Ad</div>
+                <form id="adForm">
+                    <div class="form-group"><label>Ad Title</label><input type="text" id="aTitle" required /></div>
+                    <div class="form-group"><label>Target URL</label><input type="url" id="aUrl" required /></div>
+                    <div class="form-group"><label>Banner Image URL (Optional)</label><input type="url" id="aBanner" /></div>
+                    <div class="form-group"><label>Reward ($)</label><input type="number" id="aReward" step="0.01" required /></div>
+                    <div class="form-group"><label>Duration (Seconds, 20-300)</label><input type="number" id="aDur" min="20" max="300" value="30" required /></div>
+                    <button type="submit" class="btn btn-primary">Create Ad</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Active Ads</div>
                 <div id="adsList"></div>
             </div>
         </div>
 
-        <!-- SETTINGS -->
+        <!-- AD PLACEMENTS -->
+        <div class="page" id="pagePlacements">
+            <h2 class="mb-12">Ad Placements (HTML/Script)</h2>
+            <div class="card" id="placementsContainer">Loading...</div>
+        </div>
+
+        <!-- LIVE WITHDRAWS -->
+        <div class="page" id="pageLiveW">
+            <div class="flex-between mb-12"><h2>Live Withdrawals Feed</h2></div>
+            <div class="card">
+                <div class="card-title">Add New Entry</div>
+                <form id="liveWForm">
+                    <div class="form-group"><label>User Name</label><input type="text" id="lwName" required /></div>
+                    <div class="form-group"><label>Amount</label><input type="number" id="lwAmt" required /></div>
+                    <div class="form-group"><label>Method</label>
+                        <select id="lwM"><option>bKash</option><option>Nagad</option><option>USDT</option></select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add to Feed</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Recent Entries</div>
+                <div id="liveWList"></div>
+            </div>
+        </div>
+
+        <!-- NOTIFICATIONS -->
+        <div class="page" id="pageNotifications">
+            <h2 class="mb-12">Send Notification</h2>
+            <div class="card">
+                <form id="notifForm">
+                    <div class="form-group"><label>Title</label><input type="text" id="nTitle" required /></div>
+                    <div class="form-group"><label>Message</label><textarea id="nMsg" rows="3" required></textarea></div>
+                    <div class="form-group"><label>Target</label>
+                        <select id="nTarget" onchange="toggleNotifTarget()">
+                            <option value="all">All Users</option>
+                            <option value="user">Specific User ID</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="targetIdRow" style="display:none;"><label>Telegram ID</label><input type="text" id="nTargetId" /></div>
+                    <button type="submit" class="btn btn-primary">Send Notification</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- PAYMENT SETTINGS -->
+        <div class="page" id="pagePayments">
+            <h2 class="mb-12">Payment Methods</h2>
+            <div class="card" id="paymentSettingsContainer">Loading...</div>
+        </div>
+
+        <!-- APP SETTINGS -->
         <div class="page" id="pageSettings">
             <h2 class="mb-12">App Settings</h2>
-            <div class="card" id="settingsFormContainer">
-                Loading settings...
-            </div>
+            <div class="card" id="settingsFormContainer">Loading...</div>
         </div>
     </div>
 
@@ -322,7 +405,7 @@
                 if (!res.ok) throw new Error(data.error || "Invalid credentials");
                 
                 currentToken = data.token;
-                localStorage.setItem('adminToken', currentToken); // Save for reload
+                localStorage.setItem('adminToken', currentToken);
 
                 $('loginContainer').style.display = 'none';
                 $('appContainer').style.display = 'block';
@@ -345,7 +428,6 @@
             showToast('Logged out');
         }
 
-        // Auto Login check
         window.addEventListener('DOMContentLoaded', () => {
             const saved = localStorage.getItem('adminToken');
             if (saved) {
@@ -399,8 +481,12 @@
                 if (pageId === 'pageDashboard') await loadDashboard();
                 if (pageId === 'pageUsers') await loadUsers();
                 if (pageId === 'pageTasks') await loadTasks();
+                if (pageId === 'pageSubmissions') await loadSubmissions();
                 if (pageId === 'pageWithdraw') await loadWithdrawals();
                 if (pageId === 'pageAds') await loadAds();
+                if (pageId === 'pagePlacements') await loadPlacements();
+                if (pageId === 'pageLiveW') await loadLiveW();
+                if (pageId === 'pagePayments') await loadPaymentSettings();
                 if (pageId === 'pageSettings') await loadSettings();
             } catch (err) {
                 if (err.message.includes('token') || err.message.includes('auth')) {
@@ -432,7 +518,6 @@
                 (u.firstName && u.firstName.toLowerCase().includes(search)) || 
                 (u.telegramId && u.telegramId.includes(search))
             );
-
             $('usersList').innerHTML = filtered.map(u => `
                 <div class="list-item">
                     <div>
@@ -475,7 +560,7 @@
                 <div class="list-item">
                     <div>
                         <strong>${t.title}</strong> <span class="badge badge-completed">$${t.reward}</span>
-                        <br><span class="text-muted">Status: ${t.status}</span>
+                        <br><span class="text-muted">Status: ${t.status} | Proof: ${t.requiresProof ? 'Yes' : 'No'}</span>
                     </div>
                     <div class="actions">
                         <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Delete</button>
@@ -483,12 +568,57 @@
                 </div>
             `).join('') || '<p class="text-muted text-center">No tasks available.</p>';
         }
+        $('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/tasks", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        title: $('tTitle').value,
+                        instruction: $('tInstr').value,
+                        url: $('tUrl').value,
+                        logoUrl: $('tLogo').value,
+                        reward: Number($('tReward').value),
+                        requiresProof: $('tProof').checked
+                    })
+                });
+                showToast("Task created");
+                e.target.reset();
+                loadTasks();
+            } catch(err) { showToast(err.message, true); }
+        });
         async function deleteTask(id) {
             if(!confirm("Delete task?")) return;
             try {
                 await api(`/api/admin/tasks/${id}`, { method: "DELETE" });
                 showToast("Deleted");
                 loadTasks();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- SUBMISSIONS -----
+        async function loadSubmissions() {
+            const { data } = await api("/api/admin/task-submissions?status=pending");
+            $('submissionsList').innerHTML = data.map(s => `
+                <div class="list-item">
+                    <div>
+                        <strong>${s.userName}</strong> (ID: ${s.userTelegramId})<br>
+                        <span class="text-muted">Task: ${s.taskTitle} | Reward: $${s.taskReward}</span><br>
+                        <span class="text-muted" style="font-size:12px;">Proof: ${s.proof || 'N/A'}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-success btn-sm" onclick="processSubmission('${s.id}', 'approved')">Approve</button>
+                        <button class="btn btn-danger btn-sm" onclick="processSubmission('${s.id}', 'rejected')">Reject</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No pending submissions.</p>';
+        }
+        async function processSubmission(id, status) {
+            if(!confirm(`Mark as ${status}?`)) return;
+            try {
+                await api(`/api/admin/task-submissions/${id}`, { method: "POST", body: JSON.stringify({ status }) });
+                showToast("Submission " + status);
+                loadSubmissions();
             } catch(e) { showToast(e.message, true); }
         }
 
@@ -502,7 +632,6 @@
                     <div>
                         <strong>User: ${w.userId}</strong> - $${w.amount}
                         <br><span class="text-muted">Method: ${w.method} | Acc: ${w.account}</span>
-                        <br><span class="badge badge-pending">${w.status}</span>
                     </div>
                     <div class="actions">
                         <button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}', 'approved')">Approve</button>
@@ -536,6 +665,24 @@
                 </div>
             `).join('') || '<p class="text-muted text-center">No ads found.</p>';
         }
+        $('adForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/ads", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        title: $('aTitle').value,
+                        url: $('aUrl').value,
+                        bannerUrl: $('aBanner').value,
+                        reward: Number($('aReward').value),
+                        duration: Number($('aDur').value)
+                    })
+                });
+                showToast("Ad created");
+                e.target.reset();
+                loadAds();
+            } catch(err) { showToast(err.message, true); }
+        });
         async function deleteAd(id) {
             if(!confirm("Delete ad?")) return;
             try {
@@ -545,7 +692,128 @@
             } catch(e) { showToast(e.message, true); }
         }
 
-        // ----- SETTINGS -----
+        // ----- AD PLACEMENTS -----
+        async function loadPlacements() {
+            const { data } = await api("/api/admin/ad-placements");
+            const slots = ['top', 'middle', 'bottom', 'gate'];
+            $('placementsContainer').innerHTML = slots.map(slot => {
+                const p = data[slot] || { label: 'Advertisement', html: '', enabled: false };
+                return `
+                    <div class="card" style="box-shadow:none; border:1px solid var(--border);">
+                        <h3 style="text-transform:capitalize;margin-bottom:10px;">${slot} Slot</h3>
+                        <form onsubmit="savePlacement(event, '${slot}')">
+                            <div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}" /></div>
+                            <div class="form-group"><label>HTML / Script</label><textarea name="html" rows="4">${p.html}</textarea></div>
+                            <div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled ? 'checked' : ''} /> Enabled</label></div>
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            ${p.enabled || p.html ? `<button type="button" class="btn btn-danger btn-sm" onclick="clearPlacement('${slot}')">Clear</button>` : ''}
+                        </form>
+                    </div>
+                `;
+            }).join('');
+        }
+        async function savePlacement(e, slot) {
+            e.preventDefault();
+            const form = e.target;
+            try {
+                await api(`/api/admin/ad-placements/${slot}`, {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        label: form.label.value,
+                        html: form.html.value,
+                        enabled: form.enabled.checked
+                    })
+                });
+                showToast("Placement saved");
+                loadPlacements();
+            } catch(err) { showToast(err.message, true); }
+        }
+        async function clearPlacement(slot) {
+            if(!confirm("Clear this slot?")) return;
+            try {
+                await api(`/api/admin/ad-placements/${slot}`, { method: "DELETE" });
+                showToast("Cleared");
+                loadPlacements();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- LIVE WITHDRAWS -----
+        async function loadLiveW() {
+            $('liveWList').innerHTML = '<p class="text-muted text-center">API endpoint for fetching list is not available. (Add if needed)</p>';
+        }
+        $('liveWForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/live-withdrawals", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        name: $('lwName').value,
+                        amount: Number($('lwAmt').value),
+                        method: $('lwM').value
+                    })
+                });
+                showToast("Entry added to feed");
+                e.target.reset();
+            } catch(err) { showToast(err.message, true); }
+        });
+
+        // ----- NOTIFICATIONS -----
+        function toggleNotifTarget() {
+            $('targetIdRow').style.display = $('nTarget').value === 'user' ? 'block' : 'none';
+        }
+        $('notifForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const target = $('nTarget').value === 'user' ? $('nTargetId').value : 'all';
+            if (!target) return showToast("Enter a valid user ID", true);
+
+            try {
+                await api("/api/admin/notifications", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        title: $('nTitle').value,
+                        message: $('nMsg').value,
+                        target: target
+                    })
+                });
+                showToast("Notification sent");
+                e.target.reset();
+                toggleNotifTarget();
+            } catch(err) { showToast(err.message, true); }
+        });
+
+        // ----- PAYMENT SETTINGS -----
+        async function loadPaymentSettings() {
+            const { data } = await api("/api/admin/payment-settings");
+            const methods = ['bKash', 'Nagad', 'USDT', 'LTC', 'ETH'];
+            $('paymentSettingsContainer').innerHTML = `
+                <form onsubmit="savePaymentSettings(event)">
+                    ${methods.map(m => `
+                        <div class="form-group" style="border-bottom:1px solid var(--border); padding-bottom:10px;">
+                            <label style="font-weight:bold; margin-bottom:6px;"><input type="checkbox" name="en_${m}" ${data[m]?.enabled ? 'checked' : ''} style="margin-right:6px;"/> ${m}</label>
+                            <input type="text" name="lbl_${m}" value="${data[m]?.label || m}" placeholder="Label" />
+                        </div>
+                    `).join('')}
+                    <button type="submit" class="btn btn-primary mt-12">Save Settings</button>
+                </form>
+            `;
+        }
+        async function savePaymentSettings(e) {
+            e.preventDefault();
+            const form = e.target;
+            const body = {};
+            ['bKash', 'Nagad', 'USDT', 'LTC', 'ETH'].forEach(m => {
+                body[m] = {
+                    enabled: form[`en_${m}`].checked,
+                    label: form[`lbl_${m}`].value
+                };
+            });
+            try {
+                await api("/api/admin/payment-settings", { method: "PUT", body: JSON.stringify(body) });
+                showToast("Payment settings saved");
+            } catch(err) { showToast(err.message, true); }
+        }
+
+        // ----- APP SETTINGS -----
         async function loadSettings() {
             const { data } = await api("/api/admin/settings");
             $('settingsFormContainer').innerHTML = `
@@ -557,6 +825,7 @@
                     </select>
                 </div>
                 <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
+                <div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals || 10}" /></div>
                 <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
             `;
         }
@@ -567,7 +836,8 @@
                     body: JSON.stringify({
                         appName: $('setAppName').value,
                         maintenance: $('setMaintenance').value === 'true',
-                        minWithdraw: Number($('setMinWithdraw').value)
+                        minWithdraw: Number($('setMinWithdraw').value),
+                        requiredReferrals: Number($('setReqRefs').value)
                     })
                 });
                 showToast("Settings Saved!");
