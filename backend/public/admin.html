@@ -244,309 +244,63 @@
         // ==========================================
         // 1. YOUR FIREBASE CONFIG
         // ==========================================
-        const firebaseConfig = {
-            apiKey: "AIzaSyBhfySTh7nPg0JVMBT9h51d8JFbdVtHYT8",
-            authDomain: "earn-wallet-40b2f.firebaseapp.com",
-            databaseURL: "https://earn-wallet-40b2f-default-rtdb.firebaseio.com",
-            projectId: "earn-wallet-40b2f",
-            storageBucket: "earn-wallet-40b2f.firebasestorage.app",
-            messagingSenderId: "30775388110",
-            appId: "1:30775388110:web:eaeeb9fa639b48f23fed9f"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
+      // admin.html এর <script> ট্যাগের ভেতরে এই অংশটুকু ব্যবহার করুন
+let currentToken = null;
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPassword').value;
+    const loginBtn = document.getElementById('loginBtn');
+    const loginErr = document.getElementById('loginErr');
+    
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Logging in...";
+    loginErr.textContent = "";
+
+    try {
+        // সার্ভারের নতুন basic-login রুটে রিকোয়েস্ট পাঠানো হচ্ছে
+        const res = await fetch("/api/auth/basic-login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email, password: pass })
+        });
         
-        let currentToken = null;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Invalid credentials");
+        
+        // টোকেন সেভ করা
+        currentToken = data.token;
+        
+        // প্যানেল দেখানো
+        document.getElementById('loginContainer').style.display = 'none';
+        document.getElementById('appContainer').style.display = 'block';
+        
+        // ড্যাশবোর্ড লোড করা
+        loadDashboard(); 
+        
+    } catch (err) {
+        loginErr.textContent = err.message;
+    } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+    }
+});
 
-        // UI Elements
-        const $ = id => document.getElementById(id);
-        const toast = $('toast');
-
-        function showToast(msg, type = 'success') {
-            toast.textContent = msg;
-            toast.style.color = type === 'error' ? 'var(--danger)' : 'var(--text-primary)';
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3000);
+// সার্ভারে রিকোয়েস্ট পাঠানোর হেল্পার ফাংশন
+async function api(path, options = {}) {
+    const res = await fetch(path, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentToken}`,
+            ...(options.headers || {})
         }
-
-        // ==========================================
-        // 2. API HELPER (Connects to your server.js)
-        // ==========================================
-        async function api(path, options = {}) {
-            if (!currentToken) throw new Error("Not authenticated");
-            const res = await fetch(path, {
-                ...options,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${currentToken}`,
-                    ...(options.headers || {})
-                }
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-            return data;
-        }
-
-        // ==========================================
-        // 3. LOGIN & AUTH FLOW
-        // ==========================================
-        $('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            $('loginErr').textContent = "";
-            $('loginBtnText').style.display = 'none';
-            $('loginLoader').style.display = 'inline-block';
-            $('loginBtn').disabled = true;
-
-            const email = $('loginEmail').value.trim();
-            const pass = $('loginPassword').value;
-
-            try {
-                // 1. Firebase Login
-                const cred = await auth.signInWithEmailAndPassword(email, pass);
-                // 2. Get Token
-                currentToken = await cred.user.getIdToken();
-                
-                // 3. Verify Admin (Checks admins collection on server)
-                await api("/api/admin/stats");
-                
-                // 4. Show App
-                $('loginContainer').style.display = 'none';
-                $('appContainer').style.display = 'block';
-                initAdmin();
-            } catch (err) {
-                $('loginErr').textContent = err.message;
-                await auth.signOut();
-                currentToken = null;
-            } finally {
-                $('loginBtnText').style.display = 'inline';
-                $('loginLoader').style.display = 'none';
-                $('loginBtn').disabled = false;
-            }
-        });
-
-        function handleLogout() {
-            auth.signOut();
-            currentToken = null;
-            $('loginContainer').style.display = 'flex';
-            $('appContainer').style.display = 'none';
-            showToast('Logged out');
-        }
-
-        // ==========================================
-        // 4. NAVIGATION & THEME
-        // ==========================================
-        document.querySelectorAll('.nav-item').forEach(item => {
-            item.addEventListener('click', function() {
-                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-                this.classList.add('active');
-                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-                const pageId = this.dataset.page;
-                if ($(pageId)) $(pageId).classList.add('active');
-                $('pageTitle').textContent = this.textContent.trim();
-                $('sidebar').classList.remove('open');
-                loadPageData(pageId);
-            });
-        });
-
-        $('mobileToggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
-
-        function toggleDarkMode() {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
-            $('themeIcon').className = isDark ? 'fas fa-moon' : 'fas fa-sun';
-        }
-
-        // ==========================================
-        // 5. DATA FETCHING & RENDERING
-        // ==========================================
-        let cachedUsers = [], cachedTasks = [], cachedWithdrawals = [], cachedAds = [];
-
-        function initAdmin() {
-            loadPageData('pageDashboard');
-        }
-
-        async function loadPageData(pageId) {
-            try {
-                if (pageId === 'pageDashboard') await loadDashboard();
-                if (pageId === 'pageUsers') await loadUsers();
-                if (pageId === 'pageTasks') await loadTasks();
-                if (pageId === 'pageWithdraw') await loadWithdrawals();
-                if (pageId === 'pageAds') await loadAds();
-                if (pageId === 'pageSettings') await loadSettings();
-            } catch (err) {
-                showToast(err.message, 'error');
-            }
-        }
-
-        // DASHBOARD
-        async function loadDashboard() {
-            const { data } = await api("/api/admin/stats");
-            $('totalUsers').textContent = data.totalUsers;
-            $('activeUsers').textContent = data.activeUsers;
-            $('totalBalance').textContent = '$' + Number(data.totalBalance).toFixed(2);
-            $('pendingWithdraw').textContent = data.pendingWithdraws;
-        }
-
-        // USERS
-        async function loadUsers() {
-            const { data } = await api("/api/admin/users");
-            cachedUsers = data;
-            renderUsers();
-        }
-
-        function renderUsers() {
-            const search = $('userSearch').value.toLowerCase();
-            const filtered = cachedUsers.filter(u => 
-                (u.firstName && u.firstName.toLowerCase().includes(search)) || 
-                (u.telegramId && u.telegramId.includes(search))
-            );
-
-            $('usersList').innerHTML = filtered.map(u => `
-                <div class="list-item">
-                    <div>
-                        <strong>${u.firstName || 'User'} ${u.lastName || ''}</strong> 
-                        <span class="badge ${u.status === 'banned' ? 'badge-rejected' : 'badge-completed'}">${u.status || 'active'}</span>
-                        <br><span class="text-muted">ID: ${u.telegramId} | Balance: $${Number(u.balance||0).toFixed(2)}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-primary btn-sm" onclick="editBalance('${u.telegramId}')">Balance</button>
-                        <button class="btn ${u.status === 'banned' ? 'btn-success' : 'btn-danger'} btn-sm" onclick="toggleBan('${u.telegramId}', '${u.status === 'banned' ? 'active' : 'banned'}')">
-                            ${u.status === 'banned' ? 'Unban' : 'Ban'}
-                        </button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No users found.</p>';
-        }
-
-        async function toggleBan(id, status) {
-            if(!confirm(`Change status to ${status}?`)) return;
-            try {
-                await api("/api/admin/ban", { method: "POST", body: JSON.stringify({ telegramId: id, status }) });
-                showToast("User status updated");
-                loadUsers();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-
-        async function editBalance(id) {
-            const amt = prompt("Enter amount (+ to add, - to deduct):");
-            if (!amt) return;
-            try {
-                await api("/api/admin/update-balance", { method: "POST", body: JSON.stringify({ telegramId: id, amount: Number(amt) }) });
-                showToast("Balance updated");
-                loadUsers();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-
-        // TASKS
-        async function loadTasks() {
-            const { data } = await api("/api/admin/tasks");
-            cachedTasks = data;
-            $('tasksList').innerHTML = data.map(t => `
-                <div class="list-item">
-                    <div>
-                        <strong>${t.title}</strong> <span class="badge badge-completed">$${t.reward}</span>
-                        <br><span class="text-muted">Status: ${t.status}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Delete</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No tasks available.</p>';
-        }
-
-        async function deleteTask(id) {
-            if(!confirm("Delete task?")) return;
-            try {
-                await api(`/api/admin/tasks/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadTasks();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-
-        // WITHDRAWALS
-        async function loadWithdrawals() {
-            const { data } = await api("/api/admin/withdrawals");
-            cachedWithdrawals = data;
-            $('withdrawList').innerHTML = data.map(w => `
-                <div class="list-item">
-                    <div>
-                        <strong>User: ${w.userId}</strong> - $${w.amount}
-                        <br><span class="text-muted">Method: ${w.method} | Acc: ${w.account}</span>
-                        <br><span class="badge badge-${w.status}">${w.status}</span>
-                    </div>
-                    ${w.status === 'pending' ? `
-                    <div class="actions">
-                        <button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}', 'approved')">Approve</button>
-                        <button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}', 'rejected')">Reject</button>
-                    </div>` : ''}
-                </div>
-            `).join('') || '<p class="text-muted text-center">No withdrawals found.</p>';
-        }
-
-        async function processWithdraw(id, status) {
-            if(!confirm(`Mark as ${status}?`)) return;
-            try {
-                await api(`/api/admin/withdrawals/${id}`, { method: "POST", body: JSON.stringify({ status }) });
-                showToast("Withdrawal " + status);
-                loadWithdrawals();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-
-        // ADS
-        async function loadAds() {
-            const { data } = await api("/api/admin/ads");
-            cachedAds = data;
-            $('adsList').innerHTML = data.map(a => `
-                <div class="list-item">
-                    <div>
-                        <strong>${a.title}</strong> - $${a.reward}
-                        <br><span class="text-muted">Duration: ${a.duration}s</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No ads found.</p>';
-        }
-
-        async function deleteAd(id) {
-            if(!confirm("Delete ad?")) return;
-            try {
-                await api(`/api/admin/ads/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadAds();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-
-        // SETTINGS
-        async function loadSettings() {
-            const { data } = await api("/api/admin/settings");
-            $('settingsFormContainer').innerHTML = `
-                <div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName || 'EarnWallet'}" /></div>
-                <div class="form-group"><label>Maintenance Mode</label>
-                    <select id="setMaintenance">
-                        <option value="false" ${!data.maintenance ? 'selected' : ''}>Off</option>
-                        <option value="true" ${data.maintenance ? 'selected' : ''}>On</option>
-                    </select>
-                </div>
-                <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
-                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
-            `;
-        }
-
-        async function saveSettings() {
-            try {
-                await api("/api/admin/settings", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                        appName: $('setAppName').value,
-                        maintenance: $('setMaintenance').value === 'true',
-                        minWithdraw: Number($('setMinWithdraw').value)
-                    })
-                });
-                showToast("Settings Saved!");
-            } catch(e) { showToast(e.message, 'error'); }
-        }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+}
     </script>
 </body>
 </html>
