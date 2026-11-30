@@ -1,707 +1,552 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>EarnWallet Admin Panel</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
-  .hidden { display: none !important; }
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EarnWallet Admin Panel</title>
 
-  /* Login */
-  #loginView { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
-  .login-card { background: #1e293b; padding: 32px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-  .login-card h1 { font-size: 22px; margin-bottom: 6px; color: #38bdf8; }
-  .login-card p { font-size: 13px; color: #94a3b8; margin-bottom: 24px; }
-  .login-card input { width: 100%; padding: 11px 14px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 14px; }
-  .login-card input:focus { outline: none; border-color: #38bdf8; }
-  .login-card button { width: 100%; padding: 12px; background: #38bdf8; color: #0f172a; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .login-card button:disabled { opacity: .6; cursor: not-allowed; }
-  .err { color: #f87171; font-size: 13px; margin-top: 12px; min-height: 18px; }
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-  /* App */
-  #appView { display: flex; min-height: 100vh; }
-  aside { width: 220px; background: #1e293b; padding: 20px 0; border-right: 1px solid #334155; flex-shrink: 0; }
-  aside .brand { padding: 0 20px 20px; font-size: 18px; font-weight: 800; color: #38bdf8; border-bottom: 1px solid #334155; margin-bottom: 12px; }
-  aside button.nav { display: block; width: 100%; text-align: left; padding: 11px 20px; background: none; border: none; color: #cbd5e1; font-size: 14px; cursor: pointer; border-left: 3px solid transparent; }
-  aside button.nav:hover { background: #334155; color: #fff; }
-  aside button.nav.active { background: #0f172a; color: #38bdf8; border-left-color: #38bdf8; font-weight: 600; }
-  main { flex: 1; padding: 24px; overflow-y: auto; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-  .topbar h2 { font-size: 20px; }
-  .topbar .user { font-size: 13px; color: #94a3b8; }
-  .topbar .logout-btn { padding: 8px 14px; background: #ef4444; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
-  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
-  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
-  .stat { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; }
-  .stat .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; }
-  .stat .value { font-size: 24px; font-weight: 700; margin-top: 6px; color: #38bdf8; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #334155; }
-  th { color: #94a3b8; font-weight: 600; font-size: 11px; text-transform: uppercase; }
-  tr:hover td { background: #334155; }
-  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-  .badge.active, .badge.approved, .badge.successful { background: #14532d; color: #4ade80; }
-  .badge.banned, .badge.rejected { background: #7f1d1d; color: #fca5a5; }
-  .badge.pending, .badge.in_progress { background: #78350f; color: #fcd34d; }
-  .btn { padding: 7px 12px; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-right: 6px; }
-  .btn-primary { background: #38bdf8; color: #0f172a; }
-  .btn-green { background: #22c55e; color: #fff; }
-  .btn-red { background: #ef4444; color: #fff; }
-  .btn-gray { background: #475569; color: #fff; }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-  .form-row { margin-bottom: 12px; }
-  .form-row label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
-  .form-row input, .form-row textarea, .form-row select { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 13px; font-family: inherit; }
-  .form-row textarea { min-height: 80px; resize: vertical; }
-  .form-row input:focus, .form-row textarea:focus, .form-row select:focus { outline: none; border-color: #38bdf8; }
-  .form-row .hint { font-size: 11px; color: #64748b; margin-top: 4px; }
-  .toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; z-index: 9999; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
-  .toast.success { background: #166534; color: #bbf7d0; }
-  .toast.error { background: #991b1b; color: #fecaca; }
-  .empty { text-align: center; color: #64748b; padding: 40px 20px; font-size: 13px; }
-  .loading { text-align: center; color: #94a3b8; padding: 30px; }
-  .flex-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
-  .flex-between h3 { font-size: 15px; color: #cbd5e1; }
-  @media (max-width: 768px) {
-    #appView { flex-direction: column; }
-    aside { width: 100%; display: flex; overflow-x: auto; padding: 8px; border-right: none; border-bottom: 1px solid #334155; }
-    aside .brand, aside .logout { display: none; }
-    aside button.nav { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; padding: 10px 14px; }
-    aside button.nav.active { border-left: none; border-bottom-color: #38bdf8; }
-    main { padding: 14px; }
-  }
-</style>
+    <!-- Firebase v10 compat SDK (For Login Only) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ========================================= */
+        /*          CSS VARIABLES & RESET             */
+        /* ========================================= */
+        :root {
+            --primary: #6c5ce7;
+            --primary-dark: #5a4bd1;
+            --primary-light: #a29bfe;
+            --success: #00b894;
+            --danger: #e17055;
+            --warning: #fdcb6e;
+            --info: #0984e3;
+            --bg-body: #f0f4f8;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --bg-sidebar-hover: #f0f0f5;
+            --text-primary: #1a1a2e;
+            --text-secondary: #636e72;
+            --border: #e0e0e0;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            --sidebar-width: 260px;
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+        [data-theme="dark"] {
+            --bg-body: #0d1117;
+            --bg-card: #161b22;
+            --bg-sidebar: #161b22;
+            --bg-sidebar-hover: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --border: #30363d;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg-body); color: var(--text-primary); display: flex; min-height: 100vh; padding-left: var(--sidebar-width); }
+        a { text-decoration: none; color: inherit; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .mb-12 { margin-bottom: 12px; }
+        .mt-12 { margin-top: 12px; }
+        .text-muted { color: var(--text-secondary); }
+        .text-center { text-align: center; }
+
+        /* ========================================= */
+        /*              SIDEBAR                      */
+        /* ========================================= */
+        .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border); overflow-y: auto; z-index: 1000; padding: 20px 0; }
+        .sidebar .brand { padding: 0 24px 20px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+        .sidebar .brand i { color: var(--primary); }
+        .sidebar .menu-label { padding: 12px 24px 6px; font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; }
+        .sidebar .nav-item { display: flex; align-items: center; gap: 14px; padding: 10px 24px; color: var(--text-secondary); cursor: pointer; border-left: 3px solid transparent; }
+        .sidebar .nav-item:hover, .sidebar .nav-item.active { background: var(--bg-sidebar-hover); color: var(--text-primary); border-left-color: var(--primary); }
+        .sidebar .nav-item i { width: 24px; text-align: center; font-size: 18px; }
+        .sidebar .logout-btn { margin-top: 20px; padding: 10px 24px; color: var(--danger); cursor: pointer; display: flex; align-items: center; gap: 14px; }
+        .sidebar .logout-btn:hover { background: rgba(225, 112, 85, 0.1); }
+
+        /* ========================================= */
+        /*            MAIN CONTENT                    */
+        /* ========================================= */
+        .main-content { flex: 1; padding: 24px; overflow-x: hidden; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .top-bar .page-title { font-size: 24px; font-weight: 600; }
+        .top-bar .actions button { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); }
+        .page { display: none; animation: fadeUp 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ========================================= */
+        /*              CARDS & COMPONENTS            */
+        /* ========================================= */
+        .card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+        .stat-card .icon { font-size: 24px; color: var(--primary); margin-bottom: 8px; }
+        .stat-card .num { font-size: 24px; font-weight: 700; }
+        .stat-card .label { font-size: 13px; color: var(--text-secondary); }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 13px; color: var(--text-secondary); }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-body); color: var(--text-primary); font-size: 14px; outline: none; }
+        .form-group input:focus { border-color: var(--primary); }
+        
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border: none; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; font-size: 14px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-warning { background: var(--warning); color: #2d3436; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-body); border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 8px; flex-wrap: wrap; gap: 10px; }
+        .list-item .actions { display: flex; gap: 8px; }
+        .badge { padding: 2px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-completed { background: #55efc4; color: #00b894; }
+        .badge-rejected { background: #fab1a0; color: #c0392b; }
+        .badge-pending { background: #ffeaa7; color: #b7950b; }
+
+        /* Login */
+        #loginContainer { display: flex; align-items: center; justify-content: center; min-height: 100vh; position: fixed; inset: 0; background: var(--bg-body); z-index: 9999; }
+        .login-box { background: var(--bg-card); border-radius: var(--radius); padding: 40px; max-width: 420px; width: 100%; border: 1px solid var(--border); box-shadow: var(--shadow); }
+        .login-box h2 { text-align: center; margin-bottom: 8px; font-size: 28px; }
+        .login-box p { text-align: center; color: var(--text-secondary); margin-bottom: 24px; }
+        .login-box .btn { width: 100%; justify-content: center; }
+
+        /* Toast */
+        .toast { position: fixed; top: 24px; right: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 16px 24px; border-radius: var(--radius-sm); box-shadow: var(--shadow); z-index: 99999; display: none; }
+        .toast.show { display: block; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        .loader { display: inline-block; width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            body { padding-left: 0; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-toggle { display: flex !important; }
+        }
+        .mobile-toggle { display: none; position: fixed; top: 16px; left: 16px; z-index: 1100; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); }
+    </style>
 </head>
 <body>
 
-<!-- LOGIN VIEW -->
-<div id="loginView">
-  <form class="login-card" id="loginForm">
-    <h1>EarnWallet Admin</h1>
-    <p>Sign in with your Firebase admin account.</p>
-    <input type="email" id="loginEmail" placeholder="admin@example.com" required autocomplete="username" />
-    <input type="password" id="loginPass" placeholder="Password" required autocomplete="current-password" />
-    <button type="submit" id="loginBtn">Sign In</button>
-    <div class="err" id="loginErr"></div>
-  </form>
-</div>
+    <div class="toast" id="toast"></div>
+    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
 
-<!-- APP VIEW -->
-<div id="appView" class="hidden">
-  <aside>
-    <div class="brand">⚡ EarnWallet</div>
-    <button class="nav active" data-page="dashboard">📊 Dashboard</button>
-    <button class="nav" data-page="users">👥 Users</button>
-    <button class="nav" data-page="withdrawals">💸 Withdrawals</button>
-    <button class="nav" data-page="tasks">📋 Tasks</button>
-    <button class="nav" data-page="submissions">✅ Submissions</button>
-    <button class="nav" data-page="ads">📢 Ads</button>
-    <button class="nav" data-page="placements">🧩 Ad Placements</button>
-    <button class="nav" data-page="notifications">🔔 Notifications</button>
-    <button class="nav" data-page="livew">📣 Live Withdraws</button>
-    <button class="nav" data-page="settings">⚙️ Settings</button>
-    <button class="nav" data-page="payments">💳 Payments</button>
-  </aside>
-  <main>
-    <div class="topbar">
-      <h2 id="pageTitle">Dashboard</h2>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <span class="user" id="adminEmail"></span>
-        <button class="logout-btn" id="logoutBtn">Logout</button>
-      </div>
-    </div>
-    <div id="pageContent"><div class="loading">Loading…</div></div>
-  </main>
-</div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-// ============================================================
-// FIREBASE CLIENT CONFIG
-// ============================================================
-const firebaseConfig = {
-  apiKey: "AIzaSyBhfySTh7nPg0JVMBT9h51d8JFbdVtHYT8",
-  authDomain: "earn-wallet-40b2f.firebaseapp.com",
-  databaseURL: "https://earn-wallet-40b2f-default-rtdb.firebaseio.com",
-  projectId: "earn-wallet-40b2f",
-  storageBucket: "earn-wallet-40b2f.firebasestorage.app",
-  messagingSenderId: "30775388110",
-  appId: "1:30775388110:web:eaeeb9fa639b48f23fed9f",
-  measurementId: "G-6S43RMFMJQ"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
-
-// ============================================================
-// API HELPERS
-// ============================================================
-async function api(path, options = {}) {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Not signed in");
-  const token = await user.getIdToken();
-  const res = await fetch(path, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-      ...(options.headers || {})
-    }
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data;
-}
-
-// ============================================================
-// UI HELPERS
-// ============================================================
-const $ = (id) => document.getElementById(id);
-const loginView = $("loginView"), appView = $("appView"), loginErr = $("loginErr");
-const loginBtn = $("loginBtn"), pageTitle = $("pageTitle"), pageContent = $("pageContent");
-const adminEmailEl = $("adminEmail");
-
-function toast(msg, type = "success") {
-  const el = document.createElement("div");
-  el.className = `toast ${type}`;
-  el.textContent = msg;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
-}
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function badge(status) {
-  return `<span class="badge ${esc(status)}">${esc(status)}</span>`;
-}
-
-// ============================================================
-// AUTH FLOW
-// ============================================================
-$("loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  loginErr.textContent = "";
-  loginBtn.disabled = true;
-  loginBtn.textContent = "Signing in…";
-  try {
-    await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPass").value);
-  } catch (err) {
-    loginErr.textContent = err.message.replace("Firebase: ", "");
-  } finally {
-    loginBtn.disabled = false;
-    loginBtn.textContent = "Sign In";
-  }
-});
-
-$("logoutBtn").addEventListener("click", () => signOut(auth));
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    appView.classList.add("hidden");
-    loginView.classList.remove("hidden");
-    return;
-  }
-  
-  // Verify admin access by hitting an admin endpoint
-  try {
-    await api("/api/admin/stats");
-    adminEmailEl.textContent = user.email || "";
-    loginView.classList.add("hidden");
-    appView.classList.remove("hidden");
-    navigate("dashboard");
-  } catch (err) {
-    toast("Access denied: " + err.message, "error");
-    await signOut(auth);
-    loginErr.textContent = "This account is not an admin. Ask owner to add your UID to admins collection.";
-  }
-});
-
-// ============================================================
-// NAVIGATION
-// ============================================================
-const pages = {
-  dashboard: { title: "Dashboard", render: renderDashboard },
-  users: { title: "Users", render: renderUsers },
-  withdrawals: { title: "Withdrawals", render: renderWithdrawals },
-  tasks: { title: "Tasks", render: renderTasks },
-  submissions: { title: "Task Submissions", render: renderSubmissions },
-  ads: { title: "Advertisements", render: renderAds },
-  placements: { title: "Ad Placements", render: renderPlacements },
-  notifications: { title: "Notifications", render: renderNotifications },
-  livew: { title: "Live Withdrawals", render: renderLiveW },
-  settings: { title: "App Settings", render: renderSettings },
-  payments: { title: "Payment Settings", render: renderPayments }
-};
-
-function navigate(page) {
-  document.querySelectorAll("aside .nav").forEach(b => b.classList.toggle("active", b.dataset.page === page));
-  pageTitle.textContent = pages[page].title;
-  pageContent.innerHTML = `<div class="loading">Loading…</div>`;
-  pages[page].render().catch(err => {
-    pageContent.innerHTML = `<div class="card" style="color:#f87171">Error: ${esc(err.message)}</div>`;
-  });
-}
-document.querySelectorAll("aside .nav").forEach(btn => btn.addEventListener("click", () => navigate(btn.dataset.page)));
-
-// ============================================================
-// PAGE: DASHBOARD
-// ============================================================
-async function renderDashboard() {
-  const { data } = await api("/api/admin/stats");
-  pageContent.innerHTML = `
-    <div class="stats-grid">
-      <div class="stat"><div class="label">Total Users</div><div class="value">${data.totalUsers}</div></div>
-      <div class="stat"><div class="label">Active</div><div class="value">${data.activeUsers}</div></div>
-      <div class="stat"><div class="label">Banned</div><div class="value">${data.bannedUsers}</div></div>
-      <div class="stat"><div class="label">Total Balance</div><div class="value">${Number(data.totalBalance).toFixed(2)}</div></div>
-      <div class="stat"><div class="label">Pending Withdraws</div><div class="value">${data.pendingWithdraws}</div></div>
-    </div>
-  `;
-}
-
-// ============================================================
-// PAGE: USERS
-// ============================================================
-async function renderUsers() {
-  const { data } = await api("/api/admin/users");
-  const rows = data.map(u => `
-    <tr>
-      <td>${esc(u.telegramId || u.id)}</td>
-      <td>${esc(u.firstName || "")} ${esc(u.lastName || "")}</td>
-      <td>${esc(u.username || "—")}</td>
-      <td>${Number(u.balance || 0).toFixed(2)}</td>
-      <td>${Number(u.totalEarnings || 0).toFixed(2)}</td>
-      <td>${badge(u.status || "active")}</td>
-      <td>
-        <button class="btn btn-gray" data-act="bal" data-id="${esc(u.id)}">Balance</button>
-        <button class="btn ${u.status === 'banned' ? 'btn-green' : 'btn-red'}" data-act="ban" data-id="${esc(u.id)}" data-status="${u.status === 'banned' ? 'active' : 'banned'}">
-          ${u.status === 'banned' ? 'Unban' : 'Ban'}
-        </button>
-      </td>
-    </tr>`).join("");
-  pageContent.innerHTML = `
-    <div class="card">
-      <div class="flex-between"><h3>All Users (${data.length})</h3>
-        <input id="userSearch" placeholder="Search…" style="padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:13px;width:220px;" />
-      </div>
-      <div style="overflow-x:auto;">
-      <table id="userTable">
-        <thead><tr><th>Telegram ID</th><th>Name</th><th>Username</th><th>Balance</th><th>Earnings</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="7" class="empty">No users</td></tr>'}</tbody>
-      </table>
-      </div>
-    </div>`;
-  $("userSearch").addEventListener("input", (e) => {
-    const q = e.target.value.toLowerCase();
-    document.querySelectorAll("#userTable tbody tr").forEach(tr => {
-      tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
-    });
-  });
-  pageContent.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", async () => {
-    const id = b.dataset.id;
-    try {
-      if (b.dataset.act === "ban") {
-        if (!confirm(`Change status of ${id}?`)) return;
-        await api("/api/admin/ban", { method: "POST", body: JSON.stringify({ telegramId: id, status: b.dataset.status }) });
-        toast("User status updated");
-        navigate("users");
-      } else if (b.dataset.act === "bal") {
-        const amt = prompt("Amount (+ to add, - to deduct):");
-        if (amt === null || amt === "") return;
-        await api("/api/admin/update-balance", { method: "POST", body: JSON.stringify({ telegramId: id, amount: Number(amt) }) });
-        toast("Balance updated");
-        navigate("users");
-      }
-    } catch (err) { toast(err.message, "error"); }
-  }));
-}
-
-// ============================================================
-// PAGE: WITHDRAWALS
-// ============================================================
-async function renderWithdrawals() {
-  const { data } = await api("/api/admin/withdrawals");
-  const rows = data.map(w => `
-    <tr>
-      <td>${esc(w.telegramId || w.userId)}</td>
-      <td>${Number(w.amount || 0).toFixed(2)}</td>
-      <td>${esc(w.method)}</td>
-      <td>${esc(w.account)}</td>
-      <td>${badge(w.status)}</td>
-      <td>${esc((w.createdAt || "").slice(0, 19).replace("T", " "))}</td>
-      <td>
-        ${w.status === "pending" ? `
-          <button class="btn btn-green" data-id="${esc(w.id)}" data-status="approved">Approve</button>
-          <button class="btn btn-red" data-id="${esc(w.id)}" data-status="rejected">Reject</button>
-        ` : "—"}
-      </td>
-    </tr>`).join("");
-  pageContent.innerHTML = `
-    <div class="card">
-      <div class="flex-between"><h3>Withdrawals (${data.length})</h3></div>
-      <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>User</th><th>Amount</th><th>Method</th><th>Account</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="7" class="empty">No withdrawals</td></tr>'}</tbody>
-      </table>
-      </div>
-    </div>`;
-  pageContent.querySelectorAll("button[data-status]").forEach(b => b.addEventListener("click", async () => {
-    if (!confirm(`Mark as ${b.dataset.status}?`)) return;
-    try {
-      await api(`/api/admin/withdrawals/${b.dataset.id}`, { method: "POST", body: JSON.stringify({ status: b.dataset.status }) });
-      toast("Withdrawal " + b.dataset.status);
-      navigate("withdrawals");
-    } catch (err) { toast(err.message, "error"); }
-  }));
-}
-
-// ============================================================
-// PAGE: TASKS
-// ============================================================
-async function renderTasks() {
-  const { data } = await api("/api/admin/tasks");
-  const rows = data.map(t => `
-    <tr>
-      <td>${esc(t.title)}</td>
-      <td>${Number(t.reward || 0)}</td>
-      <td>${t.requiresProof ? "Yes" : "No"}</td>
-      <td>${badge(t.status || "active")}</td>
-      <td>
-        <button class="btn btn-gray" data-act="toggle" data-id="${esc(t.id)}" data-status="${t.status === 'active' ? 'inactive' : 'active'}">
-          ${t.status === 'active' ? 'Deactivate' : 'Activate'}
-        </button>
-        <button class="btn btn-red" data-act="del" data-id="${esc(t.id)}">Delete</button>
-      </td>
-    </tr>`).join("");
-  pageContent.innerHTML = `
-    <div class="card">
-      <div class="flex-between"><h3>Tasks (${data.length})</h3></div>
-      <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>Title</th><th>Reward</th><th>Proof</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="5" class="empty">No tasks</td></tr>'}</tbody>
-      </table>
-      </div>
-    </div>
-    <div class="card">
-      <h3 style="margin-bottom:14px;">➕ Create New Task</h3>
-      <form id="taskForm">
-        <div class="form-row"><label>Title *</label><input id="tTitle" required /></div>
-        <div class="form-row"><label>Instruction</label><textarea id="tInstr"></textarea></div>
-        <div class="form-row"><label>URL</label><input id="tUrl" placeholder="https://…" /></div>
-        <div class="form-row"><label>Logo URL</label><input id="tLogo" placeholder="https://…" /></div>
-        <div class="form-row"><label>Reward (points) *</label><input id="tReward" type="number" min="0" required /></div>
-        <div class="form-row"><label><input type="checkbox" id="tProof" style="width:auto;margin-right:6px;" /> Requires proof</label></div>
-        <button type="submit" class="btn btn-primary">Create Task</button>
-      </form>
-    </div>`;
-  $("taskForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api("/api/admin/tasks", { method: "POST", body: JSON.stringify({
-        title: $("tTitle").value, instruction: $("tInstr").value, url: $("tUrl").value,
-        logoUrl: $("tLogo").value, reward: Number($("tReward").value), requiresProof: $("tProof").checked
-      })});
-      toast("Task created");
-      navigate("tasks");
-    } catch (err) { toast(err.message, "error"); }
-  });
-  pageContent.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", async () => {
-    try {
-      if (b.dataset.act === "del") {
-        if (!confirm("Delete task?")) return;
-        await api(`/api/admin/tasks/${b.dataset.id}`, { method: "DELETE" });
-      } else {
-        await api(`/api/admin/tasks/${b.dataset.id}`, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) });
-      }
-      toast("Task updated");
-      navigate("tasks");
-    } catch (err) { toast(err.message, "error"); }
-  }));
-}
-
-// ============================================================
-// PAGE: SUBMISSIONS
-// ============================================================
-async function renderSubmissions() {
-  const { data } = await api("/api/admin/task-submissions?status=pending");
-  const rows = data.map(s => `
-    <tr>
-      <td>${esc(s.userName)}<br><small style="color:#64748b">${esc(s.userTelegramId)}</small></td>
-      <td>${esc(s.taskTitle)}</td>
-      <td>${Number(s.taskReward || s.reward || 0)}</td>
-      <td><div style="max-width:220px;word-break:break-all;font-size:11px;">${esc(s.proof || "—")}</div></td>
-      <td>${badge(s.status)}</td>
-      <td>
-        <button class="btn btn-green" data-id="${esc(s.id)}" data-status="approved">Approve</button>
-        <button class="btn btn-red" data-id="${esc(s.id)}" data-status="rejected">Reject</button>
-      </td>
-    </tr>`).join("");
-  pageContent.innerHTML = `
-    <div class="card">
-      <div class="flex-between"><h3>Pending Submissions (${data.length})</h3></div>
-      <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>User</th><th>Task</th><th>Reward</th><th>Proof</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="6" class="empty">No pending submissions</td></tr>'}</tbody>
-      </table>
-      </div>
-    </div>`;
-  pageContent.querySelectorAll("button[data-status]").forEach(b => b.addEventListener("click", async () => {
-    if (!confirm(`${b.dataset.status}?`)) return;
-    try {
-      await api(`/api/admin/task-submissions/${b.dataset.id}`, { method: "POST", body: JSON.stringify({ status: b.dataset.status }) });
-      toast("Submission " + b.dataset.status);
-      navigate("submissions");
-    } catch (err) { toast(err.message, "error"); }
-  }));
-}
-
-// ============================================================
-// PAGE: ADS
-// ============================================================
-async function renderAds() {
-  const { data } = await api("/api/admin/ads");
-  const rows = data.map(a => `
-    <tr>
-      <td>${esc(a.title)}</td>
-      <td>${Number(a.reward || 0)}</td>
-      <td>${Number(a.duration || 0)}s</td>
-      <td>${badge(a.status || "active")}</td>
-      <td><a href="${esc(a.url)}" target="_blank" style="color:#38bdf8;font-size:12px;">Open</a></td>
-      <td><button class="btn btn-red" data-id="${esc(a.id)}">Delete</button></td>
-    </tr>`).join("");
-  pageContent.innerHTML = `
-    <div class="card">
-      <div class="flex-between"><h3>Ads (${data.length})</h3></div>
-      <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>Title</th><th>Reward</th><th>Duration</th><th>Status</th><th>URL</th><th>Actions</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="6" class="empty">No ads</td></tr>'}</tbody>
-      </table>
-      </div>
-    </div>
-    <div class="card">
-      <h3 style="margin-bottom:14px;">➕ Create New Ad</h3>
-      <form id="adForm">
-        <div class="form-row"><label>Title *</label><input id="aTitle" required /></div>
-        <div class="form-row"><label>URL *</label><input id="aUrl" type="url" placeholder="https://…" required /></div>
-        <div class="form-row"><label>Banner URL</label><input id="aBanner" placeholder="https://…" /></div>
-        <div class="form-row"><label>Reward *</label><input id="aReward" type="number" min="1" max="1000" required /></div>
-        <div class="form-row"><label>Duration (20–300 sec) *</label><input id="aDur" type="number" min="20" max="300" value="30" required /></div>
-        <button type="submit" class="btn btn-primary">Create Ad</button>
-      </form>
-    </div>`;
-  $("adForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api("/api/admin/ads", { method: "POST", body: JSON.stringify({
-        title: $("aTitle").value, url: $("aUrl").value, bannerUrl: $("aBanner").value,
-        reward: Number($("aReward").value), duration: Number($("aDur").value)
-      })});
-      toast("Ad created"); navigate("ads");
-    } catch (err) { toast(err.message, "error"); }
-  });
-  pageContent.querySelectorAll("button.btn-red").forEach(b => b.addEventListener("click", async () => {
-    if (!confirm("Delete ad?")) return;
-    try { await api(`/api/admin/ads/${b.dataset.id}`, { method: "DELETE" }); toast("Deleted"); navigate("ads"); }
-    catch (err) { toast(err.message, "error"); }
-  }));
-}
-
-// ============================================================
-// PAGE: AD PLACEMENTS
-// ============================================================
-async function renderPlacements() {
-  const { data } = await api("/api/admin/ad-placements");
-  const slots = ["top", "middle", "bottom", "gate"];
-  const forms = slots.map(slot => {
-    const p = data[slot] || { label: "Advertisement", html: "", enabled: false };
-    return `
-      <div class="card">
-        <h3 style="margin-bottom:12px;text-transform:capitalize;">${slot} Slot</h3>
-        <form data-slot="${slot}">
-          <div class="form-row"><label>Label</label><input name="label" value="${esc(p.label)}" /></div>
-          <div class="form-row"><label>HTML / Script</label>
-            <textarea name="html" placeholder="&lt;script&gt;…&lt;/script&gt; or ad HTML">${esc(p.html)}</textarea>
-            <div class="hint">Max 50KB. Injected into the user Mini App.</div>
-          </div>
-          <div class="form-row"><label><input type="checkbox" name="enabled" style="width:auto;margin-right:6px;" ${p.enabled ? "checked" : ""}/> Enabled</label></div>
-          <button type="submit" class="btn btn-primary">Save</button>
-          ${p.enabled || p.html ? `<button type="button" class="btn btn-red" data-del="${slot}">Clear</button>` : ""}
-        </form>
-      </div>`;
-  }).join("");
-  pageContent.innerHTML = forms;
-  pageContent.querySelectorAll("form[data-slot]").forEach(f => f.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const slot = f.dataset.slot;
-    try {
-      await api(`/api/admin/ad-placements/${slot}`, { method: "PUT", body: JSON.stringify({
-        label: f.label.value, html: f.html.value, enabled: f.enabled.checked
-      })});
-      toast(`${slot} saved`); navigate("placements");
-    } catch (err) { toast(err.message, "error"); }
-  }));
-  pageContent.querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", async () => {
-    if (!confirm("Clear this slot?")) return;
-    try { await api(`/api/admin/ad-placements/${b.dataset.del}`, { method: "DELETE" }); toast("Cleared"); navigate("placements"); }
-    catch (err) { toast(err.message, "error"); }
-  }));
-}
-
-// ============================================================
-// PAGE: NOTIFICATIONS
-// ============================================================
-async function renderNotifications() {
-  const { data } = await api("/api/admin/notifications");
-  const rows = data.map(n => `
-    <tr>
-      <td>${esc(n.title)}</td>
-      <td><div style="max-width:300px;font-size:12px;">${esc(n.message)}</div></td>
-      <td>${esc(n.target)}</td>
-      <td>${esc((n.createdAt || "").slice(0, 19).replace("T", " "))}</td>
-    </tr>`).join("");
-  pageContent.innerHTML = `
-    <div class="card">
-      <h3 style="margin-bottom:14px;">📣 Send Notification</h3>
-      <form id="notifForm">
-        <div class="form-row"><label>Title *</label><input id="nTitle" required /></div>
-        <div class="form-row"><label>Message *</label><textarea id="nMsg" required></textarea></div>
-        <div class="form-row"><label>Target</label>
-          <select id="nTarget"><option value="all">All Users</option><option value="user">Specific User ID</option></select>
+    <!-- LOGIN -->
+    <div id="loginContainer">
+        <div class="login-box">
+            <h2><i class="fas fa-crown" style="color:var(--primary);"></i> EarnWallet</h2>
+            <p>Admin Control Panel</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="loginEmail" placeholder="admin@example.com" required />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required minlength="6" />
+                </div>
+                <button class="btn btn-primary" type="submit" id="loginBtn">
+                    <span id="loginBtnText">Login</span>
+                    <span class="loader" id="loginLoader" style="display:none;"></span>
+                </button>
+                <div id="loginErr" style="color:var(--danger); font-size:12px; margin-top:10px; text-align:center;"></div>
+            </form>
         </div>
-        <div class="form-row" id="targetIdRow" style="display:none;"><label>User Telegram ID</label><input id="nTargetId" /></div>
-        <button type="submit" class="btn btn-primary">Send</button>
-      </form>
     </div>
-    <div class="card">
-      <h3 style="margin-bottom:14px;">Recent Notifications</h3>
-      <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>Title</th><th>Message</th><th>Target</th><th>Date</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="4" class="empty">No notifications</td></tr>'}</tbody>
-      </table>
-      </div>
-    </div>`;
-  $("nTarget").addEventListener("change", e => $("targetIdRow").style.display = e.target.value === "user" ? "" : "none");
-  $("notifForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const target = $("nTarget").value === "user" ? $("nTargetId").value.trim() : "all";
-    if (!target) return toast("Enter user ID", "error");
-    try {
-      await api("/api/admin/notifications", { method: "POST", body: JSON.stringify({
-        title: $("nTitle").value, message: $("nMsg").value, target
-      })});
-      toast("Notification sent"); navigate("notifications");
-    } catch (err) { toast(err.message, "error"); }
-  });
-}
 
-// ============================================================
-// PAGE: LIVE WITHDRAWALS
-// ============================================================
-async function renderLiveW() {
-  pageContent.innerHTML = `
-    <div class="card">
-      <h3 style="margin-bottom:14px;">➕ Add Live Withdrawal Entry</h3>
-      <form id="lwForm">
-        <div class="form-row"><label>Name *</label><input id="lwName" required /></div>
-        <div class="form-row"><label>Amount *</label><input id="lwAmt" type="number" min="1" required /></div>
-        <div class="form-row"><label>Method</label>
-          <select id="lwM"><option>bKash</option><option>Nagad</option><option>USDT</option><option>LTC</option><option>ETH</option></select>
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <i class="fas fa-crown"></i>
+            <div>EarnWallet</div>
         </div>
-        <button type="submit" class="btn btn-primary">Add</button>
-      </form>
+        <div class="menu-label">Main</div>
+        <div class="nav-item active" data-page="pageDashboard"><i class="fas fa-chart-pie"></i> Dashboard</div>
+        <div class="menu-label">Management</div>
+        <div class="nav-item" data-page="pageUsers"><i class="fas fa-users"></i> Users</div>
+        <div class="nav-item" data-page="pageTasks"><i class="fas fa-tasks"></i> Tasks</div>
+        <div class="nav-item" data-page="pageWithdraw"><i class="fas fa-hand-holding-usd"></i> Withdrawals</div>
+        <div class="nav-item" data-page="pageAds"><i class="fas fa-ad"></i> Ads</div>
+        <div class="menu-label">System</div>
+        <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> Settings</div>
+        <div class="logout-btn" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="appContainer" style="display:none;">
+        <div class="top-bar">
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <div class="actions">
+                <button onclick="toggleDarkMode()"><i class="fas fa-moon" id="themeIcon"></i></button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="page active" id="pageDashboard">
+            <div class="stats-grid" id="dashStats">
+                <div class="stat-card"><div class="icon"><i class="fas fa-users"></i></div><div class="num" id="totalUsers">0</div><div class="label">Total Users</div></div>
+                <div class="stat-card"><div class="icon"><i class="fas fa-user-check"></i></div><div class="num" id="activeUsers">0</div><div class="label">Active Users</div></div>
+                <div class="stat-card"><div class="icon"><i class="fas fa-dollar-sign"></i></div><div class="num" id="totalBalance">$0</div><div class="label">Total Balance</div></div>
+                <div class="stat-card"><div class="icon"><i class="fas fa-clock"></i></div><div class="num" id="pendingWithdraw">0</div><div class="label">Pending Withdraws</div></div>
+            </div>
+        </div>
+
+        <!-- USERS -->
+        <div class="page" id="pageUsers">
+            <div class="flex-between mb-12">
+                <h2>User Management</h2>
+                <div>
+                    <input type="text" id="userSearch" placeholder="Search..." style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);" />
+                    <button class="btn btn-primary btn-sm" onclick="renderUsers()"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+            <div id="usersList"></div>
+        </div>
+
+        <!-- TASKS -->
+        <div class="page" id="pageTasks">
+            <div class="flex-between mb-12">
+                <h2>Task Management</h2>
+            </div>
+            <div class="card"><div id="tasksList"></div></div>
+        </div>
+
+        <!-- WITHDRAWALS -->
+        <div class="page" id="pageWithdraw">
+            <h2 class="mb-12">Withdrawal Management</h2>
+            <div class="card"><div id="withdrawList"></div></div>
+        </div>
+
+        <!-- ADS -->
+        <div class="page" id="pageAds">
+            <h2 class="mb-12">Ad Management</h2>
+            <div class="card"><div id="adsList"></div></div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="page" id="pageSettings">
+            <h2 class="mb-12">App Settings</h2>
+            <div class="card" id="settingsFormContainer"></div>
+        </div>
     </div>
-    <div class="card">
-       <div style="text-align:center; padding: 20px; color: #94a3b8;">
-          Note: Live withdrawals can only be added from here.
-       </div>
-    </div>`;
-  $("lwForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api("/api/admin/live-withdrawals", { method: "POST", body: JSON.stringify({
-        name: $("lwName").value, amount: Number($("lwAmt").value), method: $("lwM").value
-      })});
-      toast("Added successfully"); navigate("livew");
-    } catch (err) { toast(err.message, "error"); }
-  });
-}
 
-// ============================================================
-// PAGE: SETTINGS
-// ============================================================
-async function renderSettings() {
-  const { data: s } = await api("/api/admin/settings");
-  pageContent.innerHTML = `
-    <div class="card">
-      <h3 style="margin-bottom:14px;">⚙️ App Settings</h3>
-      <form id="settingsForm">
-        <div class="form-row"><label>App Name</label><input id="sName" value="${esc(s.appName)}" /></div>
-        <div class="form-row"><label><input type="checkbox" id="sMaint" style="width:auto;margin-right:6px;" ${s.maintenance ? "checked" : ""}/> Maintenance Mode</label></div>
-        <div class="form-row"><label>Maintenance Message</label><textarea id="sMaintMsg">${esc(s.maintenanceMessage)}</textarea></div>
-        <div class="form-row"><label>Support URL</label><input id="sSupport" value="${esc(s.supportUrl || "")}" /></div>
-        <div class="form-row"><label>Channels (one per line)</label><textarea id="sChannels">${esc((s.channels || []).join("\n"))}</textarea></div>
-        <div class="form-row"><label>Minimum Withdraw</label><input id="sMinW" type="number" value="${esc(s.minWithdraw)}" /></div>
-        <div class="form-row"><label>Required Referrals</label><input id="sRefs" type="number" value="${esc(s.requiredReferrals)}" /></div>
-        <button type="submit" class="btn btn-primary">Save Settings</button>
-      </form>
-    </div>`;
-  $("settingsForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api("/api/admin/settings", { method: "PUT", body: JSON.stringify({
-        appName: $("sName").value,
-        maintenance: $("sMaint").checked,
-        maintenanceMessage: $("sMaintMsg").value,
-        supportUrl: $("sSupport").value,
-        channels: $("sChannels").value.split("\n").map(x => x.trim()).filter(Boolean),
-        minWithdraw: Number($("sMinW").value),
-        requiredReferrals: Number($("sRefs").value)
-      })});
-      toast("Settings saved");
-    } catch (err) { toast(err.message, "error"); }
-  });
-}
+    <script>
+        // ==========================================
+        // 1. YOUR FIREBASE CONFIG
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBhfySTh7nPg0JVMBT9h51d8JFbdVtHYT8",
+            authDomain: "earn-wallet-40b2f.firebaseapp.com",
+            databaseURL: "https://earn-wallet-40b2f-default-rtdb.firebaseio.com",
+            projectId: "earn-wallet-40b2f",
+            storageBucket: "earn-wallet-40b2f.firebasestorage.app",
+            messagingSenderId: "30775388110",
+            appId: "1:30775388110:web:eaeeb9fa639b48f23fed9f"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        
+        let currentToken = null;
 
-// ============================================================
-// PAGE: PAYMENTS
-// ============================================================
-async function renderPayments() {
-  const { data: p } = await api("/api/admin/payment-settings");
-  const methods = ["bKash", "Nagad", "USDT", "LTC", "ETH"];
-  pageContent.innerHTML = `
-    <div class="card">
-      <h3 style="margin-bottom:14px;">💳 Payment Methods</h3>
-      <form id="payForm">
-        ${methods.map(m => `
-          <div class="form-row" style="border-bottom:1px solid #334155;padding-bottom:12px;">
-            <label><input type="checkbox" name="en_${m}" style="width:auto;margin-right:6px;" ${p[m]?.enabled ? "checked" : ""}/> ${m}</label>
-            <input name="lbl_${m}" value="${esc(p[m]?.label || m)}" placeholder="Label" style="margin-top:6px;" />
-          </div>`).join("")}
-        <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save</button>
-      </form>
-    </div>`;
-  $("payForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const body = {};
-    methods.forEach(m => {
-      body[m] = { enabled: e.target[`en_${m}`].checked, label: e.target[`lbl_${m}`].value };
-    });
-    try {
-      await api("/api/admin/payment-settings", { method: "PUT", body: JSON.stringify(body) });
-      toast("Payment settings saved");
-    } catch (err) { toast(err.message, "error"); }
-  });
-}
-</script>
+        // UI Elements
+        const $ = id => document.getElementById(id);
+        const toast = $('toast');
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = msg;
+            toast.style.color = type === 'error' ? 'var(--danger)' : 'var(--text-primary)';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ==========================================
+        // 2. API HELPER (Connects to your server.js)
+        // ==========================================
+        async function api(path, options = {}) {
+            if (!currentToken) throw new Error("Not authenticated");
+            const res = await fetch(path, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${currentToken}`,
+                    ...(options.headers || {})
+                }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            return data;
+        }
+
+        // ==========================================
+        // 3. LOGIN & AUTH FLOW
+        // ==========================================
+        $('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            $('loginErr').textContent = "";
+            $('loginBtnText').style.display = 'none';
+            $('loginLoader').style.display = 'inline-block';
+            $('loginBtn').disabled = true;
+
+            const email = $('loginEmail').value.trim();
+            const pass = $('loginPassword').value;
+
+            try {
+                // 1. Firebase Login
+                const cred = await auth.signInWithEmailAndPassword(email, pass);
+                // 2. Get Token
+                currentToken = await cred.user.getIdToken();
+                
+                // 3. Verify Admin (Checks admins collection on server)
+                await api("/api/admin/stats");
+                
+                // 4. Show App
+                $('loginContainer').style.display = 'none';
+                $('appContainer').style.display = 'block';
+                initAdmin();
+            } catch (err) {
+                $('loginErr').textContent = err.message;
+                await auth.signOut();
+                currentToken = null;
+            } finally {
+                $('loginBtnText').style.display = 'inline';
+                $('loginLoader').style.display = 'none';
+                $('loginBtn').disabled = false;
+            }
+        });
+
+        function handleLogout() {
+            auth.signOut();
+            currentToken = null;
+            $('loginContainer').style.display = 'flex';
+            $('appContainer').style.display = 'none';
+            showToast('Logged out');
+        }
+
+        // ==========================================
+        // 4. NAVIGATION & THEME
+        // ==========================================
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                const pageId = this.dataset.page;
+                if ($(pageId)) $(pageId).classList.add('active');
+                $('pageTitle').textContent = this.textContent.trim();
+                $('sidebar').classList.remove('open');
+                loadPageData(pageId);
+            });
+        });
+
+        $('mobileToggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            $('themeIcon').className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // ==========================================
+        // 5. DATA FETCHING & RENDERING
+        // ==========================================
+        let cachedUsers = [], cachedTasks = [], cachedWithdrawals = [], cachedAds = [];
+
+        function initAdmin() {
+            loadPageData('pageDashboard');
+        }
+
+        async function loadPageData(pageId) {
+            try {
+                if (pageId === 'pageDashboard') await loadDashboard();
+                if (pageId === 'pageUsers') await loadUsers();
+                if (pageId === 'pageTasks') await loadTasks();
+                if (pageId === 'pageWithdraw') await loadWithdrawals();
+                if (pageId === 'pageAds') await loadAds();
+                if (pageId === 'pageSettings') await loadSettings();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // DASHBOARD
+        async function loadDashboard() {
+            const { data } = await api("/api/admin/stats");
+            $('totalUsers').textContent = data.totalUsers;
+            $('activeUsers').textContent = data.activeUsers;
+            $('totalBalance').textContent = '$' + Number(data.totalBalance).toFixed(2);
+            $('pendingWithdraw').textContent = data.pendingWithdraws;
+        }
+
+        // USERS
+        async function loadUsers() {
+            const { data } = await api("/api/admin/users");
+            cachedUsers = data;
+            renderUsers();
+        }
+
+        function renderUsers() {
+            const search = $('userSearch').value.toLowerCase();
+            const filtered = cachedUsers.filter(u => 
+                (u.firstName && u.firstName.toLowerCase().includes(search)) || 
+                (u.telegramId && u.telegramId.includes(search))
+            );
+
+            $('usersList').innerHTML = filtered.map(u => `
+                <div class="list-item">
+                    <div>
+                        <strong>${u.firstName || 'User'} ${u.lastName || ''}</strong> 
+                        <span class="badge ${u.status === 'banned' ? 'badge-rejected' : 'badge-completed'}">${u.status || 'active'}</span>
+                        <br><span class="text-muted">ID: ${u.telegramId} | Balance: $${Number(u.balance||0).toFixed(2)}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-primary btn-sm" onclick="editBalance('${u.telegramId}')">Balance</button>
+                        <button class="btn ${u.status === 'banned' ? 'btn-success' : 'btn-danger'} btn-sm" onclick="toggleBan('${u.telegramId}', '${u.status === 'banned' ? 'active' : 'banned'}')">
+                            ${u.status === 'banned' ? 'Unban' : 'Ban'}
+                        </button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No users found.</p>';
+        }
+
+        async function toggleBan(id, status) {
+            if(!confirm(`Change status to ${status}?`)) return;
+            try {
+                await api("/api/admin/ban", { method: "POST", body: JSON.stringify({ telegramId: id, status }) });
+                showToast("User status updated");
+                loadUsers();
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+
+        async function editBalance(id) {
+            const amt = prompt("Enter amount (+ to add, - to deduct):");
+            if (!amt) return;
+            try {
+                await api("/api/admin/update-balance", { method: "POST", body: JSON.stringify({ telegramId: id, amount: Number(amt) }) });
+                showToast("Balance updated");
+                loadUsers();
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+
+        // TASKS
+        async function loadTasks() {
+            const { data } = await api("/api/admin/tasks");
+            cachedTasks = data;
+            $('tasksList').innerHTML = data.map(t => `
+                <div class="list-item">
+                    <div>
+                        <strong>${t.title}</strong> <span class="badge badge-completed">$${t.reward}</span>
+                        <br><span class="text-muted">Status: ${t.status}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No tasks available.</p>';
+        }
+
+        async function deleteTask(id) {
+            if(!confirm("Delete task?")) return;
+            try {
+                await api(`/api/admin/tasks/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadTasks();
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+
+        // WITHDRAWALS
+        async function loadWithdrawals() {
+            const { data } = await api("/api/admin/withdrawals");
+            cachedWithdrawals = data;
+            $('withdrawList').innerHTML = data.map(w => `
+                <div class="list-item">
+                    <div>
+                        <strong>User: ${w.userId}</strong> - $${w.amount}
+                        <br><span class="text-muted">Method: ${w.method} | Acc: ${w.account}</span>
+                        <br><span class="badge badge-${w.status}">${w.status}</span>
+                    </div>
+                    ${w.status === 'pending' ? `
+                    <div class="actions">
+                        <button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}', 'approved')">Approve</button>
+                        <button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}', 'rejected')">Reject</button>
+                    </div>` : ''}
+                </div>
+            `).join('') || '<p class="text-muted text-center">No withdrawals found.</p>';
+        }
+
+        async function processWithdraw(id, status) {
+            if(!confirm(`Mark as ${status}?`)) return;
+            try {
+                await api(`/api/admin/withdrawals/${id}`, { method: "POST", body: JSON.stringify({ status }) });
+                showToast("Withdrawal " + status);
+                loadWithdrawals();
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+
+        // ADS
+        async function loadAds() {
+            const { data } = await api("/api/admin/ads");
+            cachedAds = data;
+            $('adsList').innerHTML = data.map(a => `
+                <div class="list-item">
+                    <div>
+                        <strong>${a.title}</strong> - $${a.reward}
+                        <br><span class="text-muted">Duration: ${a.duration}s</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No ads found.</p>';
+        }
+
+        async function deleteAd(id) {
+            if(!confirm("Delete ad?")) return;
+            try {
+                await api(`/api/admin/ads/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadAds();
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+
+        // SETTINGS
+        async function loadSettings() {
+            const { data } = await api("/api/admin/settings");
+            $('settingsFormContainer').innerHTML = `
+                <div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName || 'EarnWallet'}" /></div>
+                <div class="form-group"><label>Maintenance Mode</label>
+                    <select id="setMaintenance">
+                        <option value="false" ${!data.maintenance ? 'selected' : ''}>Off</option>
+                        <option value="true" ${data.maintenance ? 'selected' : ''}>On</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
+                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+            `;
+        }
+
+        async function saveSettings() {
+            try {
+                await api("/api/admin/settings", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        appName: $('setAppName').value,
+                        maintenance: $('setMaintenance').value === 'true',
+                        minWithdraw: Number($('setMinWithdraw').value)
+                    })
+                });
+                showToast("Settings Saved!");
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+    </script>
 </body>
 </html>
