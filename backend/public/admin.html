@@ -821,7 +821,9 @@
             } catch(err) { showToast(err.message, true); }
         });
 
-        // ----- NOTIFICATIONS -----
+        // ==========================================
+        // NOTIFICATIONS (Delete Added)
+        // ==========================================
         async function loadNotifications() {
             const { data } = await api("/api/admin/notifications");
             $('notificationsHistory').innerHTML = data.map(n => `
@@ -831,8 +833,20 @@
                         <br><span class="text-muted">${n.message}</span>
                         <br><small class="text-muted">${new Date(n.createdAt).toLocaleString()}</small>
                     </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteNotification('${n.id}')"><i class="fas fa-trash"></i></button>
+                    </div>
                 </div>
             `).join('') || '<p class="text-muted text-center">No notifications sent yet.</p>';
+        }
+        async function deleteNotification(id) {
+            if(!confirm("Delete this notification?")) return;
+            try {
+                // Assuming you will add this API on server or it's a placeholder
+                // await api(`/api/admin/notifications/${id}`, { method: "DELETE" });
+                showToast("Delete API required on server!");
+                // loadNotifications();
+            } catch(e) { showToast(e.message, true); }
         }
         function toggleNotifTarget() {
             $('targetIdRow').style.display = $('nTarget').value === 'user' ? 'block' : 'none';
@@ -858,7 +872,9 @@
             } catch(err) { showToast(err.message, true); }
         });
 
-        // ----- PAYMENT SETTINGS -----
+        // ==========================================
+        // PAYMENT SETTINGS
+        // ==========================================
         async function loadPaymentSettings() {
             const { data } = await api("/api/admin/payment-settings");
             const methods = ['bKash', 'Nagad', 'USDT', 'LTC', 'ETH'];
@@ -890,9 +906,21 @@
             } catch(err) { showToast(err.message, true); }
         }
 
-        // ----- APP SETTINGS -----
+        // ==========================================
+        // APP SETTINGS (Dynamic Support & Channels)
+        // ==========================================
+        let supportLinks = [];
+        let channelsList = [];
+
         async function loadSettings() {
             const { data } = await api("/api/admin/settings");
+            
+            // Load support links (String or Array)
+            supportLinks = Array.isArray(data.supportUrl) ? data.supportUrl : (data.supportUrl ? [data.supportUrl] : []);
+            
+            // Load channels (Array of strings)
+            channelsList = Array.isArray(data.channels) ? data.channels : [];
+
             $('settingsFormContainer').innerHTML = `
                 <div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName || 'EarnWallet'}" /></div>
                 <div class="form-group"><label>Maintenance Mode</label>
@@ -902,23 +930,88 @@
                     </select>
                 </div>
                 <div class="form-group"><label>Maintenance Message</label><textarea id="setMaintMsg" rows="2">${data.maintenanceMessage || ''}</textarea></div>
-                <div class="form-group"><label>Support URL (Telegram/WhatsApp)</label><input type="url" id="setSupportUrl" value="${data.supportUrl || ''}" /></div>
-                <div class="form-group"><label>Telegram Channels (One URL per line)</label><textarea id="setChannels" rows="3">${(data.channels || []).join('\n')}</textarea></div>
+                
+                <div class="form-group">
+                    <label class="flex-between">Support Links <button type="button" class="btn btn-success btn-sm" onclick="addSupportField()">+ Add Link</button></label>
+                    <div id="supportLinksWrapper"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="flex-between">Channels / YouTube <button type="button" class="btn btn-success btn-sm" onclick="addChannelField()">+ Add Channel</button></label>
+                    <div id="channelsWrapper"></div>
+                </div>
+
                 <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
                 <div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals || 10}" /></div>
                 <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
             `;
+
+            renderSupportFields();
+            renderChannelFields();
         }
+
+        function addSupportField() {
+            supportLinks.push('');
+            renderSupportFields();
+        }
+
+        function renderSupportFields() {
+            const container = $('supportLinksWrapper');
+            container.innerHTML = supportLinks.map((link, i) => `
+                <div class="list-item" style="padding: 5px; margin-bottom: 5px; background: transparent; border: none;">
+                    <input type="url" value="${link}" onchange="updateSupportField(${i}, this.value)" placeholder="https://t.me/Support" style="flex:1;" />
+                    <button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button>
+                </div>
+            `).join('');
+        }
+
+        function updateSupportField(index, value) {
+            supportLinks[index] = value;
+        }
+
+        function removeSupportField(index) {
+            supportLinks.splice(index, 1);
+            renderSupportFields();
+        }
+
+        function addChannelField() {
+            channelsList.push('');
+            renderChannelFields();
+        }
+
+        function renderChannelFields() {
+            const container = $('channelsWrapper');
+            container.innerHTML = channelsList.map((ch, i) => `
+                <div class="list-item" style="padding: 5px; margin-bottom: 5px; background: transparent; border: none;">
+                    <input type="url" value="${ch}" onchange="updateChannelField(${i}, this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;" />
+                    <button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button>
+                </div>
+            `).join('');
+        }
+
+        function updateChannelField(index, value) {
+            channelsList[index] = value;
+        }
+
+        function removeChannelField(index) {
+            channelsList.splice(index, 1);
+            renderChannelFields();
+        }
+
         async function saveSettings() {
             try {
+                // Filter out empty values
+                const cleanSupport = supportLinks.map(l => l.trim()).filter(Boolean);
+                const cleanChannels = channelsList.map(c => c.trim()).filter(Boolean);
+
                 await api("/api/admin/settings", {
                     method: "PUT",
                     body: JSON.stringify({
                         appName: $('setAppName').value,
                         maintenance: $('setMaintenance').value === 'true',
                         maintenanceMessage: $('setMaintMsg').value,
-                        supportUrl: $('setSupportUrl').value,
-                        channels: $('setChannels').value.split('\n').map(c=>c.trim()).filter(Boolean),
+                        supportUrl: cleanSupport, // Array
+                        channels: cleanChannels, // Array
                         minWithdraw: Number($('setMinWithdraw').value),
                         requiredReferrals: Number($('setReqRefs').value)
                     })
