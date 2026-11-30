@@ -16,7 +16,6 @@ app.use(express.json({ limit: '10mb' }));
 // ==========================================
 // FIREBASE INITIALIZATION
 // ==========================================
-
 let firebaseDb = null;
 let firebaseAuth = null;
 
@@ -27,14 +26,11 @@ function initializeFirebase() {
     firebaseAuth = existing.auth();
     return existing;
   }
-
   const credentials = process.env.FIREBASE_CREDENTIALS;
-
   if (!credentials) {
     console.error('FIREBASE_CREDENTIALS is missing.');
     return null;
   }
-
   try {
     const serviceAccount = JSON.parse(credentials);
     const instance = admin.initializeApp({
@@ -49,14 +45,12 @@ function initializeFirebase() {
     return null;
   }
 }
-
 initializeFirebase();
 
 function getDb() {
-  if (!firebaseDb) throw new Error('Firebase is not initialized. Check FIREBASE_CREDENTIALS.');
+  if (!firebaseDb) throw new Error('Firebase is not initialized.');
   return firebaseDb;
 }
-
 function getAuth() {
   if (!firebaseAuth) throw new Error('Firebase Auth is not initialized.');
   return firebaseAuth;
@@ -65,114 +59,64 @@ function getAuth() {
 // ==========================================
 // ENVIRONMENT SETTINGS
 // ==========================================
-
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_BOT_TOKEN = process.env.ADMIN_BOT_TOKEN;
 const ADMIN_ID = String(process.env.ADMIN_TELEGRAM_ID || '');
 
-// NEW: Basic Admin Login Credentials from Render Env
+// NEW: Render Env Admin Credentials
 const WEB_ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
 const WEB_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 const MIN_WITHDRAW = Number(process.env.MIN_WITHDRAW || 100);
 const REFERRAL_BONUS = Number(process.env.REFERRAL_BONUS || 0);
-
 const REQUIRED_REFERRAL_ADS = 20;
 
-const TELEGRAM_BOT_USERNAME = String(
-  process.env.TELEGRAM_BOT_USERNAME || 'EarnWalle_tBot'
-).replace(/^@/, '');
+const TELEGRAM_BOT_USERNAME = String(process.env.TELEGRAM_BOT_USERNAME || 'EarnWalle_tBot').replace(/^@/, '');
+const PUBLIC_APP_URL = String(process.env.RENDER_EXTERNAL_URL || 'https://earn-wallet-z0ea.onrender.com').replace(/\/$/, '');
 
-const PUBLIC_APP_URL = String(
-  process.env.RENDER_EXTERNAL_URL ||
-  'https://earn-wallet-z0ea.onrender.com'
-).replace(/\/$/, '');
-
-const WEBHOOK_SECRET = BOT_TOKEN
-  ? crypto.createHmac('sha256', BOT_TOKEN)
-      .update('EarnWalletBotWebhook2026')
-      .digest('hex')
-      .slice(0, 48)
-  : '';
-
-const WEBHOOK_PATH = WEBHOOK_SECRET
-  ? `/telegram/webhook/${WEBHOOK_SECRET}`
-  : '';
+const WEBHOOK_SECRET = BOT_TOKEN ? crypto.createHmac('sha256', BOT_TOKEN).update('EarnWalletBotWebhook2026').digest('hex').slice(0, 48) : '';
+const WEBHOOK_PATH = WEBHOOK_SECRET ? `/telegram/webhook/${WEBHOOK_SECRET}` : '';
 
 const DEFAULT_APP_SETTINGS = {
-  appName: 'EarnWallet',
-  maintenance: false,
-  maintenanceMessage: 'We are currently updating EarnWallet. Please try again later.',
-  supportUrl: '',
-  channels: ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'],
-  minWithdraw: MIN_WITHDRAW,
-  requiredReferrals: 10
+  appName: 'EarnWallet', maintenance: false, maintenanceMessage: 'We are currently updating EarnWallet.', supportUrl: '',
+  channels: ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'], minWithdraw: MIN_WITHDRAW, requiredReferrals: 10
 };
-
 const DEFAULT_PAYMENT_SETTINGS = {
-  bKash: { enabled: true, label: 'bKash' },
-  Nagad: { enabled: true, label: 'Nagad' },
-  USDT: { enabled: true, label: 'Binance USDT (TRC20)' },
-  LTC: { enabled: true, label: 'Litecoin (LTC)' },
-  ETH: { enabled: true, label: 'Ethereum (ETH)' }
+  bKash: { enabled: true, label: 'bKash' }, Nagad: { enabled: true, label: 'Nagad' },
+  USDT: { enabled: true, label: 'Binance USDT (TRC20)' }, LTC: { enabled: true, label: 'Litecoin (LTC)' }, ETH: { enabled: true, label: 'Ethereum (ETH)' }
 };
-
 const AD_PLACEMENT_SLOTS = new Set(['top', 'middle', 'bottom', 'gate']);
 
 // ==========================================
 // COMMON HELPERS
 // ==========================================
-
 function sendError(res, error, fallback = 'Server error') {
   console.error(error);
   return res.status(500).json({ success: false, error: fallback });
 }
-
-function userRef(db, uid) {
-  return db.collection('users').doc(String(uid));
-}
-
+function userRef(db, uid) { return db.collection('users').doc(String(uid)); }
 async function requireActiveUser(db, uid) {
   const snap = await userRef(db, uid).get();
   if (!snap.exists) throw new Error('USER_NOT_FOUND');
   if (snap.data().status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
   return snap;
 }
-
-function todayKey() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
-}
-
+function todayKey() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()); }
 function parseReferralPayload(value) {
   const match = String(value || '').trim().match(/^(?:ref_)?(\d{1,20})$/);
   return match ? match[1] : null;
 }
-
 function newUserRecord(tg, now) {
   return {
-    telegramId: String(tg.id),
-    username: tg.username || null,
-    firstName: tg.firstName || null,
-    lastName: tg.lastName || null,
-    photoUrl: tg.photoUrl || null,
-    balance: 0,
-    totalEarnings: 0,
-    todayEarnings: 0,
-    earningsDate: todayKey(),
-    referralsCount: 0,
-    completedTasks: 0,
-    pendingTasks: 0,
-    withdrawnAmount: 0,
-    status: 'active',
-    createdAt: now,
-    lastLogin: now
+    telegramId: String(tg.id), username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null,
+    photoUrl: tg.photoUrl || null, balance: 0, totalEarnings: 0, todayEarnings: 0, earningsDate: todayKey(),
+    referralsCount: 0, completedTasks: 0, pendingTasks: 0, withdrawnAmount: 0, status: 'active', createdAt: now, lastLogin: now
   };
 }
 
 // ==========================================
 // TELEGRAM MINI APP AUTHENTICATION
 // ==========================================
-
 function verifyInitData(initData, botToken) {
   if (!initData || !botToken) return null;
   try {
@@ -180,10 +124,7 @@ function verifyInitData(initData, botToken) {
     const hash = params.get('hash');
     if (!hash) return null;
     params.delete('hash');
-    const checkString = [...params.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, value]) => `${key}=${value}`)
-      .join('\n');
+    const checkString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key}=${value}`).join('\n');
     const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
     const calculated = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex');
     const a = Buffer.from(calculated, 'hex');
@@ -197,77 +138,52 @@ function verifyInitData(initData, botToken) {
     const parsed = JSON.parse(user);
     parsed._startParam = params.get('start_param') || '';
     return parsed;
-  } catch (error) {
-    return null;
-  }
+  } catch (error) { return null; }
 }
-
 function readInitData(req) {
   const header = req.headers.authorization || '';
   return header.startsWith('tma ') ? header.slice(4) : '';
 }
-
 async function telegramAuth(req, res, next) {
   const user = verifyInitData(readInitData(req), BOT_TOKEN);
-  if (!user?.id) {
-    return res.status(401).json({ success: false, error: 'Telegram authentication failed. Open this app from the bot.' });
-  }
+  if (!user?.id) return res.status(401).json({ success: false, error: 'Telegram authentication failed.' });
   req.telegramUser = {
-    id: String(user.id),
-    username: user.username || null,
-    firstName: user.first_name || null,
-    lastName: user.last_name || null,
-    photoUrl: user.photo_url || null,
-    startParam: user._startParam || ''
+    id: String(user.id), username: user.username || null, firstName: user.first_name || null,
+    lastName: user.last_name || null, photoUrl: user.photo_url || null, startParam: user._startParam || ''
   };
   try {
     if (req.path !== '/api/app-config') {
       const snap = await getDb().collection('appConfig').doc('settings').get();
       if (snap.exists && snap.data().maintenance === true) {
-        return res.status(503).json({
-          success: false, maintenance: true,
-          error: String(snap.data().maintenanceMessage || DEFAULT_APP_SETTINGS.maintenanceMessage)
-        });
+        return res.status(503).json({ success: false, maintenance: true, error: String(snap.data().maintenanceMessage || DEFAULT_APP_SETTINGS.maintenanceMessage) });
       }
     }
-  } catch (error) {
-    return sendError(res, error, 'Could not verify app status.');
-  }
+  } catch (error) { return sendError(res, error, 'Could not verify app status.'); }
   next();
 }
 
 // ==========================================
-// ADMIN AUTH (DUAL-MODE)
-// 1. Telegram InitData
-// 2. Firebase ID Token
-// 3. NEW: Basic Auth (Email/Password from Render Env)
+// ADMIN AUTH (With Basic Auth Support)
 // ==========================================
-
 async function adminAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
 
-  // MODE 1: পুরোনো Telegram InitData (backward compatibility)
+  // MODE 1: Telegram InitData
   if (authHeader.startsWith('tma ')) {
     const user = verifyInitData(authHeader.slice(4), ADMIN_BOT_TOKEN);
-    if (!user?.id) {
-      return res.status(401).json({ success: false, error: 'Invalid Admin Bot InitData' });
-    }
-    if (!ADMIN_ID || String(user.id) !== ADMIN_ID) {
-      return res.status(403).json({ success: false, error: 'Access denied' });
-    }
+    if (!user?.id) return res.status(401).json({ success: false, error: 'Invalid Admin Bot InitData' });
+    if (!ADMIN_ID || String(user.id) !== ADMIN_ID) return res.status(403).json({ success: false, error: 'Access denied' });
     req.adminUser = { type: 'telegram', id: user.id };
     return next();
   }
 
-  // MODE 2: Firebase ID Token OR Basic Auth Token
+  // MODE 2: Bearer Token (Basic Auth or Firebase)
   if (authHeader.startsWith('Bearer ')) {
     try {
       const idToken = authHeader.slice(7).trim();
-      if (!idToken) {
-        return res.status(401).json({ success: false, error: 'Missing ID token' });
-      }
+      if (!idToken) return res.status(401).json({ success: false, error: 'Missing ID token' });
 
-      // NEW: Check if it's our custom basic auth token
+      // Basic Auth Token
       if (idToken === 'basic-admin-token') {
         if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD) {
           return res.status(401).json({ success: false, error: 'Server env admin credentials not configured.' });
@@ -275,44 +191,35 @@ async function adminAuth(req, res, next) {
         req.adminUser = { type: 'basic', email: WEB_ADMIN_EMAIL };
         return next();
       }
-      
-      // Otherwise verify Firebase Token
-      const decoded = await getAuth().verifyIdToken(idToken);
 
-      // admins collection allowlist check
+      // Firebase Token
+      const decoded = await getAuth().verifyIdToken(idToken);
       const adminDoc = await getDb().collection('admins').doc(decoded.uid).get();
       if (!adminDoc.exists || adminDoc.data().active !== true) {
         return res.status(403).json({ success: false, error: 'Not an authorized admin' });
       }
-
-      req.adminUser = {
-        type: 'firebase',
-        uid: decoded.uid,
-        email: decoded.email || null
-      };
+      req.adminUser = { type: 'firebase', uid: decoded.uid, email: decoded.email || null };
       return next();
     } catch (err) {
       console.error('Admin token verify failed:', err.message);
       return res.status(401).json({ success: false, error: 'Invalid or expired token' });
     }
   }
-
   return res.status(401).json({ success: false, error: 'Authentication required' });
 }
 
 // ==========================================
-// NEW: BASIC ADMIN LOGIN ROUTE
+// BASIC ADMIN LOGIN ROUTE (NEW)
 // ==========================================
 app.post('/api/auth/basic-login', (req, res) => {
   const email = String(req.body.email || '').trim();
   const password = String(req.body.password || '');
 
   if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD) {
-    return res.status(500).json({ success: false, error: 'Admin credentials not configured on server. Please add ADMIN_EMAIL and ADMIN_PASSWORD in Render.' });
+    return res.status(500).json({ success: false, error: 'Admin credentials not configured on server. Add ADMIN_EMAIL and ADMIN_PASSWORD in Render.' });
   }
 
   if (email === WEB_ADMIN_EMAIL && password === WEB_ADMIN_PASSWORD) {
-    // Return static token for basic auth
     res.json({ success: true, token: 'basic-admin-token' });
   } else {
     res.status(401).json({ success: false, error: 'Invalid email or password.' });
@@ -322,7 +229,6 @@ app.post('/api/auth/basic-login', (req, res) => {
 // ==========================================
 // REGISTER TELEGRAM USER
 // ==========================================
-
 async function registerTelegramUser(tg, referralPayload = '') {
   const db = getDb();
   const uid = String(tg.id);
@@ -332,53 +238,29 @@ async function registerTelegramUser(tg, referralPayload = '') {
   return db.runTransaction(async tx => {
     const existing = await tx.get(ref);
     const now = new Date().toISOString();
-
     if (existing.exists) {
       const old = existing.data();
       if (old.status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
-      tx.update(ref, {
-        username: tg.username || null,
-        firstName: tg.firstName || null,
-        lastName: tg.lastName || null,
-        photoUrl: tg.photoUrl || old.photoUrl || null,
-        lastLogin: now
-      });
+      tx.update(ref, { username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null, photoUrl: tg.photoUrl || old.photoUrl || null, lastLogin: now });
       return { ...old, username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null, photoUrl: tg.photoUrl || old.photoUrl || null, lastLogin: now };
     }
-
-    let inviterSnap = null;
-    let referralRef = null;
-
+    let inviterSnap = null; let referralRef = null;
     if (inviterId && inviterId !== uid) {
       inviterSnap = await tx.get(userRef(db, inviterId));
       referralRef = db.collection('referrals').doc(uid);
     }
-
     const fresh = newUserRecord(tg, now);
-
     if (inviterSnap?.exists && inviterSnap.data().status !== 'banned' && referralRef) {
       const oldReferral = await tx.get(referralRef);
       if (!oldReferral.exists) fresh.referredBy = inviterId;
     }
-
     tx.create(ref, fresh);
-
     if (fresh.referredBy && inviterSnap?.exists && referralRef) {
       tx.create(referralRef, {
-        referrerId: inviterId,
-        referredUserId: uid,
-        firstName: tg.firstName || null,
-        lastName: tg.lastName || null,
-        username: tg.username || null,
-        completedAds: 0,
-        requiredAds: REQUIRED_REFERRAL_ADS,
-        status: 'in_progress',
-        createdAt: now,
-        updatedAt: now
+        referrerId: inviterId, referredUserId: uid, firstName: tg.firstName || null, lastName: tg.lastName || null,
+        username: tg.username || null, completedAds: 0, requiredAds: REQUIRED_REFERRAL_ADS, status: 'in_progress', createdAt: now, updatedAt: now
       });
-      tx.update(userRef(db, inviterId), {
-        totalReferrals: admin.firestore.FieldValue.increment(1)
-      });
+      tx.update(userRef(db, inviterId), { totalReferrals: admin.firestore.FieldValue.increment(1) });
     }
     return fresh;
   });
@@ -387,46 +269,30 @@ async function registerTelegramUser(tg, referralPayload = '') {
 // ==========================================
 // TELEGRAM BOT API & WEBHOOK
 // ==========================================
-
 async function telegramApi(method, payload = {}) {
   if (!BOT_TOKEN) throw new Error('TELEGRAM_BOT_TOKEN is missing.');
   const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
   });
   const result = await response.json();
   if (!response.ok || !result.ok) throw new Error(result.description || 'Telegram API request failed.');
   return result.result;
 }
-
 async function configureTelegramWebhook() {
-  if (!BOT_TOKEN || !WEBHOOK_PATH) {
-    console.warn('Webhook skipped: BOT_TOKEN=%s, WEBHOOK_PATH=%s', BOT_TOKEN ? 'set' : 'MISSING', WEBHOOK_PATH ? 'set' : 'MISSING');
-    return;
-  }
+  if (!BOT_TOKEN || !WEBHOOK_PATH) return;
   try {
     const info = await telegramApi('getMe');
-    if (String(info.username || '').toLowerCase() !== TELEGRAM_BOT_USERNAME.toLowerCase()) {
-      console.error('Username mismatch!');
-      return;
-    }
+    if (String(info.username || '').toLowerCase() !== TELEGRAM_BOT_USERNAME.toLowerCase()) { console.error('Username mismatch!'); return; }
     await telegramApi('setWebhook', {
-      url: `${PUBLIC_APP_URL}${WEBHOOK_PATH}`,
-      secret_token: WEBHOOK_SECRET,
-      allowed_updates: ['message', 'callback_query'],
-      drop_pending_updates: false
+      url: `${PUBLIC_APP_URL}${WEBHOOK_PATH}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'], drop_pending_updates: false
     });
     console.log('User Bot webhook configured successfully.');
-  } catch (error) {
-    console.error('Webhook setup failed:', error.message);
-  }
+  } catch (error) { console.error('Webhook setup failed:', error.message); }
 }
 
 // ==========================================
 // HEALTH CHECK & WEBHOOK
 // ==========================================
-
 app.get('/api/health', (req, res) => res.json({ success: true, status: 'running' }));
 
 if (WEBHOOK_PATH) {
@@ -438,9 +304,7 @@ if (WEBHOOK_PATH) {
       if (callback?.data === 'how_to_work') {
         await telegramApi('answerCallbackQuery', { callback_query_id: callback.id });
         const callbackChatId = callback.message?.chat?.id;
-        if (callbackChatId) {
-          await telegramApi('sendMessage', { chat_id: callbackChatId, text: `📚 HOW TO WORK...` });
-        }
+        if (callbackChatId) await telegramApi('sendMessage', { chat_id: callbackChatId, text: `📚 HOW TO WORK...` });
         return;
       }
       const message = req.body?.message;
@@ -451,8 +315,7 @@ if (WEBHOOK_PATH) {
       const payload = text.trim().split(/\s+/, 2)[1] || '';
       await registerTelegramUser({ id: String(from.id), username: from.username || null, firstName: from.first_name || null, lastName: from.last_name || null }, payload);
       await telegramApi('sendMessage', {
-        chat_id: chatId,
-        text: `Welcome to EarnWallet, ${from.first_name || 'friend'}!`,
+        chat_id: chatId, text: `Welcome to EarnWallet, ${from.first_name || 'friend'}!`,
         reply_markup: { inline_keyboard: [[{ text: 'Open EarnWallet', web_app: { url: PUBLIC_APP_URL } }]] }
       });
     } catch (error) { console.error('/start failed:', error.message); }
@@ -460,139 +323,59 @@ if (WEBHOOK_PATH) {
 }
 
 // ==========================================
-// USER AUTH & PROFILE
+// USER ROUTES
 // ==========================================
-
 app.post('/api/auth', telegramAuth, async (req, res) => {
-  try {
-    const data = await registerTelegramUser(req.telegramUser, req.telegramUser.startParam);
-    res.json({ success: true, data });
-  } catch (error) {
-    if (error.message === 'ACCOUNT_SUSPENDED') return res.status(403).json({ success: false, error: 'Your account is suspended.' });
-    sendError(res, error, 'Could not sign in.');
-  }
+  try { res.json({ success: true, data: await registerTelegramUser(req.telegramUser, req.telegramUser.startParam) }); }
+  catch (error) { if (error.message === 'ACCOUNT_SUSPENDED') return res.status(403).json({ success: false, error: 'Your account is suspended.' }); sendError(res, error, 'Could not sign in.'); }
 });
 
 app.get('/api/me', telegramAuth, async (req, res) => {
-  try {
-    const snap = await requireActiveUser(getDb(), req.telegramUser.id);
-    res.json({ success: true, data: snap.data() });
-  } catch (error) {
-    if (error.message === 'USER_NOT_FOUND') return res.status(404).json({ success: false, error: 'User not found.' });
-    if (error.message === 'ACCOUNT_SUSPENDED') return res.status(403).json({ success: false, error: 'Account suspended.' });
-    sendError(res, error, 'Could not load profile.');
-  }
+  try { res.json({ success: true, data: (await requireActiveUser(getDb(), req.telegramUser.id)).data() }); }
+  catch (error) { sendError(res, error, 'Could not load profile.'); }
 });
-
-// ==========================================
-// USER APP CONFIG
-// ==========================================
 
 app.get('/api/app-config', telegramAuth, async (req, res) => {
   try {
     await requireActiveUser(getDb(), req.telegramUser.id);
     const db = getDb();
-    const [settingsSnap, paymentSnap] = await Promise.all([
-      db.collection('appConfig').doc('settings').get(),
-      db.collection('appConfig').doc('payments').get()
-    ]);
+    const [settingsSnap, paymentSnap] = await Promise.all([db.collection('appConfig').doc('settings').get(), db.collection('appConfig').doc('payments').get()]);
     const settings = { ...DEFAULT_APP_SETTINGS, ...(settingsSnap.exists ? settingsSnap.data() : {}) };
     const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
-    res.json({
-      success: true,
-      data: {
-        appName: settings.appName,
-        maintenance: settings.maintenance === true,
-        maintenanceMessage: settings.maintenanceMessage,
-        supportUrl: settings.supportUrl,
-        channels: settings.channels || [],
-        minWithdraw: settings.minWithdraw,
-        requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 10,
-        payments
-      }
-    });
+    res.json({ success: true, data: { appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage, supportUrl: settings.supportUrl, channels: settings.channels || [], minWithdraw: settings.minWithdraw, requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 10, payments } });
   } catch (error) { sendError(res, error, 'Could not load app configuration.'); }
 });
-
-// ==========================================
-// CHANNEL VERIFICATION
-// ==========================================
 
 app.post('/api/verify-channel', telegramAuth, async (req, res) => {
   try {
     const uid = req.telegramUser.id;
     const db = getDb();
     const settingsSnap = await db.collection('appConfig').doc('settings').get();
-
     let channels = ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'];
-
-    if (settingsSnap.exists && Array.isArray(settingsSnap.data().channels)) {
-      channels = settingsSnap.data().channels;
-    }
-
+    if (settingsSnap.exists && Array.isArray(settingsSnap.data().channels)) channels = settingsSnap.data().channels;
     const uniqueChannels = [...new Set(channels)];
-
     for (const ch of uniqueChannels) {
       if (!ch) continue;
-
       let username = String(ch).trim();
-      if (username.includes('t.me/')) {
-        username = username.split('t.me/')[1];
-      }
+      if (username.includes('t.me/')) username = username.split('t.me/')[1];
       username = username.replace(/[^a-zA-Z0-9_]/g, '');
-
       if (!username) continue;
-
       try {
-        const result = await telegramApi('getChatMember', {
-          chat_id: `@${username}`,
-          user_id: Number(uid)
-        });
-
-        const status = result.status;
-        if (!['creator', 'administrator', 'member'].includes(status)) {
-          return res.json({
-            success: false,
-            joined: false,
-            error: `Please join our channel: @${username}`
-          });
-        }
+        const result = await telegramApi('getChatMember', { chat_id: `@${username}`, user_id: Number(uid) });
+        if (!['creator', 'administrator', 'member'].includes(result.status)) return res.json({ success: false, joined: false, error: `Please join our channel: @${username}` });
       } catch (err) {
-        console.error(`Telegram API Error for @${username}:`, err.message);
-
-        if (err.message.includes('member list is inaccessible') || err.message.includes('chat not found') || err.message.includes('user not found')) {
-          return res.json({
-            success: false,
-            joined: false,
-            error: `Admin Error: Make sure bot is Admin in @${username}`
-          });
-        }
-
-        return res.json({
-          success: false,
-          joined: false,
-          error: `Could not verify @${username}. Error: ${err.message}`
-        });
+        if (err.message.includes('member list is inaccessible') || err.message.includes('chat not found') || err.message.includes('user not found')) return res.json({ success: false, joined: false, error: `Admin Error: Make sure bot is Admin in @${username}` });
+        return res.json({ success: false, joined: false, error: `Could not verify @${username}. Error: ${err.message}` });
       }
     }
-
     res.json({ success: true, joined: true, message: 'Verified successfully' });
-
-  } catch (error) {
-    sendError(res, error, 'Could not verify channel.');
-  }
+  } catch (error) { sendError(res, error, 'Could not verify channel.'); }
 });
-
-// ==========================================
-// USER NOTIFICATIONS & LEADERBOARD
-// ==========================================
 
 app.get('/api/notifications', telegramAuth, async (req, res) => {
   try {
-    const db = getDb();
-    const uid = req.telegramUser.id;
-    const snapAll = await db.collection('notifications').where('target', '==', 'all').get();
-    const snapUser = await db.collection('notifications').where('target', '==', uid).get();
+    const db = getDb(); const uid = req.telegramUser.id;
+    const [snapAll, snapUser] = await Promise.all([db.collection('notifications').where('target', '==', 'all').get(), db.collection('notifications').where('target', '==', uid).get()]);
     let notifications = [];
     snapAll.forEach(d => notifications.push({ id: d.id, ...d.data() }));
     snapUser.forEach(d => notifications.push({ id: d.id, ...d.data() }));
@@ -604,34 +387,17 @@ app.get('/api/notifications', telegramAuth, async (req, res) => {
 app.get('/api/leaderboard', telegramAuth, async (req, res) => {
   try {
     const snap = await getDb().collection('users').orderBy('withdrawnAmount', 'desc').limit(10).get();
-    const topUsers = snap.docs.map((doc, index) => {
-      const data = doc.data();
-      return { rank: index + 1, name: data.firstName || 'Anonymous', photoUrl: data.photoUrl || null, amount: data.withdrawnAmount || 0 };
-    });
-    res.json({ success: true, data: topUsers });
+    res.json({ success: true, data: snap.docs.map((doc, index) => { const d = doc.data(); return { rank: index + 1, name: d.firstName || 'Anonymous', photoUrl: d.photoUrl || null, amount: d.withdrawnAmount || 0 }; }) });
   } catch (error) { sendError(res, error, 'Could not load leaderboard.'); }
 });
-
-// ==========================================
-// USER ADS & TASKS & REFERRALS
-// ==========================================
 
 app.get('/api/ads', telegramAuth, async (req, res) => {
   try {
     const db = getDb(); const uid = req.telegramUser.id;
     await requireActiveUser(db, uid);
-    const [adsSnap, claimsSnap] = await Promise.all([
-      db.collection('advertisements').where('status', '==', 'active').get(),
-      db.collection('adClaims').where('userId', '==', uid).get()
-    ]);
+    const [adsSnap, claimsSnap] = await Promise.all([db.collection('advertisements').where('status', '==', 'active').get(), db.collection('adClaims').where('userId', '==', uid).get()]);
     const claimed = new Set(claimsSnap.docs.map(d => d.data().adId));
-    res.json({
-      success: true,
-      data: adsSnap.docs.filter(d => !claimed.has(d.id)).map(d => {
-        const x = d.data();
-        return { id: d.id, title: String(x.title || 'Sponsored task'), url: String(x.url || ''), bannerUrl: String(x.bannerUrl || ''), reward: Number(x.reward || 0), duration: Math.max(20, Math.min(300, Math.floor(Number(x.duration) || 20))) };
-      })
-    });
+    res.json({ success: true, data: adsSnap.docs.filter(d => !claimed.has(d.id)).map(d => { const x = d.data(); return { id: d.id, title: String(x.title || 'Sponsored task'), url: String(x.url || ''), bannerUrl: String(x.bannerUrl || ''), reward: Number(x.reward || 0), duration: Math.max(20, Math.min(300, Math.floor(Number(x.duration) || 20))) }; }) });
   } catch (error) { sendError(res, error, 'Could not load advertisements.'); }
 });
 
@@ -665,9 +431,7 @@ app.post('/api/ads/complete', telegramAuth, async (req, res) => {
     const db = getDb(); const uid = req.telegramUser.id;
     const sessionId = String(req.body.sessionId || '');
     if (!sessionId || sessionId.length > 150) return res.status(400).json({ success: false, error: 'Invalid session.' });
-    const sessionRef = db.collection('watchSessions').doc(sessionId);
-    const uRef = userRef(db, uid);
-
+    const sessionRef = db.collection('watchSessions').doc(sessionId); const uRef = userRef(db, uid);
     const result = await db.runTransaction(async tx => {
       const [session, user] = await Promise.all([tx.get(sessionRef), tx.get(uRef)]);
       if (!session.exists) throw new Error('SESSION_NOT_FOUND');
@@ -676,28 +440,19 @@ app.post('/api/ads/complete', telegramAuth, async (req, res) => {
       if (s.userId !== uid) throw new Error('SESSION_FORBIDDEN');
       if (s.status !== 'started') throw new Error('SESSION_USED');
       if (u.status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
-      const adRef = db.collection('advertisements').doc(s.adId);
-      const claimRef = db.collection('adClaims').doc(`${uid}_${s.adId}`);
+      const adRef = db.collection('advertisements').doc(s.adId); const claimRef = db.collection('adClaims').doc(`${uid}_${s.adId}`);
       const [ad, claim] = await Promise.all([tx.get(adRef), tx.get(claimRef)]);
       if (!ad.exists || ad.data().status !== 'active') throw new Error('AD_INACTIVE');
       if (claim.exists) throw new Error('ALREADY_CLAIMED');
       if (Date.now() - Number(s.startedAt) < Number(s.duration) * 1000) throw new Error('TOO_EARLY');
-
       const reward = Number(s.reward);
       if (!Number.isFinite(reward) || reward <= 0) throw new Error('INVALID_REWARD');
       const day = todayKey();
       const today = u.earningsDate === day ? Number(u.todayEarnings || 0) + reward : reward;
       const now = new Date().toISOString();
-
-      tx.update(uRef, {
-        balance: Number(u.balance || 0) + reward,
-        totalEarnings: Number(u.totalEarnings || 0) + reward,
-        todayEarnings: today,
-        earningsDate: day
-      });
+      tx.update(uRef, { balance: Number(u.balance || 0) + reward, totalEarnings: Number(u.totalEarnings || 0) + reward, todayEarnings: today, earningsDate: day });
       tx.create(claimRef, { userId: uid, adId: s.adId, reward, completedAt: now });
       tx.update(sessionRef, { status: 'completed', completedAt: now });
-
       const historyRef = db.collection('transactions').doc();
       tx.create(historyRef, { userId: uid, type: 'ad_reward', amount: reward, status: 'completed', note: 'Advertisement reward', createdAt: now });
       return { reward, balance: Number(u.balance || 0) + reward };
@@ -705,14 +460,11 @@ app.post('/api/ads/complete', telegramAuth, async (req, res) => {
     res.json({ success: true, data: result });
   } catch (error) {
     const errors = {
-      SESSION_NOT_FOUND: [404, 'Session not found.'], USER_NOT_FOUND: [404, 'User not found.'],
-      SESSION_FORBIDDEN: [403, 'Forbidden.'], SESSION_USED: [409, 'Session already used.'],
-      ACCOUNT_SUSPENDED: [403, 'Account suspended.'], AD_INACTIVE: [409, 'Ad inactive.'],
-      ALREADY_CLAIMED: [409, 'Already claimed.'], TOO_EARLY: [425, 'Watch timer is not complete.'],
-      INVALID_REWARD: [400, 'Invalid reward.']
+      SESSION_NOT_FOUND: [404, 'Session not found.'], USER_NOT_FOUND: [404, 'User not found.'], SESSION_FORBIDDEN: [403, 'Forbidden.'],
+      SESSION_USED: [409, 'Session already used.'], ACCOUNT_SUSPENDED: [403, 'Account suspended.'], AD_INACTIVE: [409, 'Ad inactive.'],
+      ALREADY_CLAIMED: [409, 'Already claimed.'], TOO_EARLY: [425, 'Watch timer is not complete.'], INVALID_REWARD: [400, 'Invalid reward.']
     };
     const [status, message] = errors[error.message] || [500, 'Could not complete ad.'];
-    if (status === 500) console.error(error);
     res.status(status).json({ success: false, error: message });
   }
 });
@@ -721,18 +473,9 @@ app.get('/api/tasks', telegramAuth, async (req, res) => {
   try {
     const db = getDb(); const uid = req.telegramUser.id;
     await requireActiveUser(db, uid);
-    const [tasks, submissions] = await Promise.all([
-      db.collection('tasks').where('status', '==', 'active').get(),
-      db.collection('taskSubmissions').where('userId', '==', uid).get()
-    ]);
+    const [tasks, submissions] = await Promise.all([db.collection('tasks').where('status', '==', 'active').get(), db.collection('taskSubmissions').where('userId', '==', uid).get()]);
     const submitted = new Map(submissions.docs.map(d => [d.data().taskId, d.data().status]));
-    res.json({
-      success: true,
-      data: tasks.docs.map(d => {
-        const x = d.data();
-        return { id: d.id, ...x, instruction: String(x.instruction || ''), logoUrl: String(x.logoUrl || ''), submissionStatus: submitted.get(d.id) || null };
-      })
-    });
+    res.json({ success: true, data: tasks.docs.map(d => { const x = d.data(); return { id: d.id, ...x, instruction: String(x.instruction || ''), logoUrl: String(x.logoUrl || ''), submissionStatus: submitted.get(d.id) || null }; }) });
   } catch (error) { sendError(res, error, 'Could not load tasks.'); }
 });
 
@@ -769,10 +512,7 @@ app.get('/api/referrals', telegramAuth, async (req, res) => {
       return { telegramId: item.referredUserId || doc.id, firstName: item.firstName || 'Telegram User', lastName: item.lastName || '', username: item.username || null, completedAds: Number(item.completedAds || 0), requiredAds: REQUIRED_REFERRAL_ADS, status: item.status || 'in_progress', createdAt: item.createdAt || null };
     }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const successfulCount = referrals.filter(x => x.status === 'successful').length;
-    res.json({
-      success: true,
-      data: { count: successfulCount, successfulCount, totalCount: referrals.length, inProgressCount: referrals.length - successfulCount, requiredAdsPerReferral: REQUIRED_REFERRAL_ADS, link: `https://t.me/${TELEGRAM_BOT_USERNAME}?start=ref_${uid}`, bonus: REFERRAL_BONUS, referrals }
-    });
+    res.json({ success: true, data: { count: successfulCount, successfulCount, totalCount: referrals.length, inProgressCount: referrals.length - successfulCount, requiredAdsPerReferral: REQUIRED_REFERRAL_ADS, link: `https://t.me/${TELEGRAM_BOT_USERNAME}?start=ref_${uid}`, bonus: REFERRAL_BONUS, referrals } });
   } catch (error) { sendError(res, error, 'Could not load referrals.'); }
 });
 
@@ -786,10 +526,6 @@ app.get('/api/history', telegramAuth, async (req, res) => {
   } catch (error) { sendError(res, error, 'Could not load history.'); }
 });
 
-// ==========================================
-// USER WITHDRAWAL
-// ==========================================
-
 app.post('/api/withdraw', telegramAuth, async (req, res) => {
   try {
     const db = getDb(); const uid = req.telegramUser.id;
@@ -799,18 +535,14 @@ app.post('/api/withdraw', telegramAuth, async (req, res) => {
     const reqRef = settingsSnap.exists && settingsSnap.data().requiredReferrals !== undefined ? Number(settingsSnap.data().requiredReferrals) : 10;
     const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
     const paymentKey = method === 'bKash' ? 'bKash' : method === 'Nagad' ? 'Nagad' : method === 'USDT' ? 'USDT' : method === 'LTC' ? 'LTC' : method === 'ETH' ? 'ETH' : null;
-
     if (!paymentKey || payments[paymentKey]?.enabled !== true) return res.status(400).json({ success: false, error: 'This payment method is currently unavailable.' });
     if (!Number.isFinite(amount) || amount < currentMin) return res.status(400).json({ success: false, error: `Minimum withdrawal is ${currentMin}.` });
     if (amount > 10000000) return res.status(400).json({ success: false, error: 'Withdrawal amount is too high.' });
     if (account.length < 5 || account.length > 120) return res.status(400).json({ success: false, error: 'Enter a valid payment account.' });
-
     const referralDocs = await db.collection('referrals').where('referrerId', '==', uid).get();
     const successful = referralDocs.docs.filter(d => d.data().status === 'successful').length;
     if (successful < reqRef) return res.status(403).json({ success: false, error: `Withdrawal locked. You need ${reqRef} successful referrals. Current: ${successful}.` });
-
     const uRef = userRef(db, uid); const wRef = db.collection('withdrawals').doc(); const tRef = db.collection('transactions').doc();
-
     await db.runTransaction(async tx => {
       const user = await tx.get(uRef);
       if (!user.exists) throw new Error('USER_NOT_FOUND');
@@ -818,7 +550,6 @@ app.post('/api/withdraw', telegramAuth, async (req, res) => {
       if (data.status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
       if (Number(data.balance || 0) < amount) throw new Error('INSUFFICIENT_BALANCE');
       const now = new Date().toISOString();
-
       tx.update(uRef, { balance: Number(data.balance || 0) - amount });
       tx.create(wRef, { id: wRef.id, userId: uid, telegramId: uid, amount, method, account, status: 'pending', createdAt: now });
       tx.create(tRef, { userId: uid, type: 'withdrawal', amount: -amount, status: 'pending', note: `Withdrawal request (${method})`, createdAt: now, referenceId: wRef.id });
@@ -827,7 +558,6 @@ app.post('/api/withdraw', telegramAuth, async (req, res) => {
   } catch (error) {
     const map = { USER_NOT_FOUND: [404, 'User not found.'], ACCOUNT_SUSPENDED: [403, 'Account suspended.'], INSUFFICIENT_BALANCE: [400, 'Insufficient balance.'] };
     const [status, message] = map[error.message] || [500, 'Could not submit withdrawal.'];
-    if (status === 500) console.error(error);
     res.status(status).json({ success: false, error: message });
   }
 });
@@ -837,10 +567,7 @@ app.get('/api/ad-placements', telegramAuth, async (req, res) => {
     await requireActiveUser(getDb(), req.telegramUser.id);
     const snap = await getDb().collection('adPlacements').get();
     const placements = {};
-    snap.forEach(doc => {
-      const item = doc.data();
-      if (AD_PLACEMENT_SLOTS.has(doc.id) && item.enabled === true) placements[doc.id] = { slot: doc.id, label: String(item.label || 'Advertisement').slice(0, 60), html: String(item.html || '').slice(0, 50000) };
-    });
+    snap.forEach(doc => { const item = doc.data(); if (AD_PLACEMENT_SLOTS.has(doc.id) && item.enabled === true) placements[doc.id] = { slot: doc.id, label: String(item.label || 'Advertisement').slice(0, 60), html: String(item.html || '').slice(0, 50000) }; });
     res.json({ success: true, data: placements });
   } catch (error) { sendError(res, error, 'Could not load ad placements.'); }
 });
@@ -856,7 +583,6 @@ app.get('/api/live-withdrawals', telegramAuth, async (req, res) => {
 // ==========================================
 // ADMIN ENDPOINTS
 // ==========================================
-
 app.get('/api/admin/stats', adminAuth, async (req, res) => {
   try {
     const db = getDb();
@@ -983,7 +709,7 @@ app.post('/api/admin/task-submissions/:id', adminAuth, async (req, res) => {
   } catch (error) {
     const map = { NOT_FOUND: [404, 'Submission not found.'], ALREADY_PROCESSED: [409, 'Already processed.'], USER_NOT_FOUND: [404, 'User not found.'] };
     const [code, msg] = map[error.message] || [500, 'Could not process submission.'];
-    if (code === 500) console.error(error); res.status(code).json({ success: false, error: msg });
+    res.status(code).json({ success: false, error: msg });
   }
 });
 
@@ -1013,7 +739,7 @@ app.post('/api/admin/withdrawals/:id', adminAuth, async (req, res) => {
   } catch (error) {
     const map = { NOT_FOUND: [404, 'Withdrawal not found.'], ALREADY_PROCESSED: [409, 'Already processed.'], USER_NOT_FOUND: [404, 'Withdrawal user not found.'] };
     const [status, message] = map[error.message] || [500, 'Could not process withdrawal.'];
-    if (status === 500) console.error(error); res.status(status).json({ success: false, error: message });
+    res.status(status).json({ success: false, error: message });
   }
 });
 
@@ -1137,7 +863,6 @@ app.put('/api/admin/payment-settings', adminAuth, async (req, res) => {
 // ==========================================
 // FRONTEND SERVING & START
 // ==========================================
-
 app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.use(express.static(PUBLIC_DIR));
 app.get('*', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
