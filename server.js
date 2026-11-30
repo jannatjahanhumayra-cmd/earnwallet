@@ -63,7 +63,7 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_BOT_TOKEN = process.env.ADMIN_BOT_TOKEN;
 const ADMIN_ID = String(process.env.ADMIN_TELEGRAM_ID || '');
 
-// NEW: Render Env Admin Credentials
+// Render Env Admin Credentials
 const WEB_ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
 const WEB_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
@@ -78,13 +78,23 @@ const WEBHOOK_SECRET = BOT_TOKEN ? crypto.createHmac('sha256', BOT_TOKEN).update
 const WEBHOOK_PATH = WEBHOOK_SECRET ? `/telegram/webhook/${WEBHOOK_SECRET}` : '';
 
 const DEFAULT_APP_SETTINGS = {
-  appName: 'EarnWallet', maintenance: false, maintenanceMessage: 'We are currently updating EarnWallet.', supportUrl: '',
-  channels: ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'], minWithdraw: MIN_WITHDRAW, requiredReferrals: 10
+  appName: 'EarnWallet', 
+  maintenance: false, 
+  maintenanceMessage: 'We are currently updating EarnWallet.', 
+  supportUrl: [], // Array support
+  channels: ['https://t.me/EarnWallet_Official'], 
+  minWithdraw: MIN_WITHDRAW, 
+  requiredReferrals: 10
 };
+
 const DEFAULT_PAYMENT_SETTINGS = {
-  bKash: { enabled: true, label: 'bKash' }, Nagad: { enabled: true, label: 'Nagad' },
-  USDT: { enabled: true, label: 'Binance USDT (TRC20)' }, LTC: { enabled: true, label: 'Litecoin (LTC)' }, ETH: { enabled: true, label: 'Ethereum (ETH)' }
+  bKash: { enabled: true, label: 'bKash' }, 
+  Nagad: { enabled: true, label: 'Nagad' },
+  USDT: { enabled: true, label: 'Binance USDT (TRC20)' }, 
+  LTC: { enabled: true, label: 'Litecoin (LTC)' }, 
+  ETH: { enabled: true, label: 'Ethereum (ETH)' }
 };
+
 const AD_PLACEMENT_SLOTS = new Set(['top', 'middle', 'bottom', 'gate']);
 
 // ==========================================
@@ -209,7 +219,7 @@ async function adminAuth(req, res, next) {
 }
 
 // ==========================================
-// BASIC ADMIN LOGIN ROUTE (NEW)
+// BASIC ADMIN LOGIN ROUTE
 // ==========================================
 app.post('/api/auth/basic-login', (req, res) => {
   const email = String(req.body.email || '').trim();
@@ -342,7 +352,7 @@ app.get('/api/app-config', telegramAuth, async (req, res) => {
     const [settingsSnap, paymentSnap] = await Promise.all([db.collection('appConfig').doc('settings').get(), db.collection('appConfig').doc('payments').get()]);
     const settings = { ...DEFAULT_APP_SETTINGS, ...(settingsSnap.exists ? settingsSnap.data() : {}) };
     const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
-    res.json({ success: true, data: { appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage, supportUrl: settings.supportUrl, channels: settings.channels || [], minWithdraw: settings.minWithdraw, requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 10, payments } });
+    res.json({ success: true, data: { appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage, supportUrl: settings.supportUrl || [], channels: settings.channels || [], minWithdraw: settings.minWithdraw, requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 10, payments } });
   } catch (error) { sendError(res, error, 'Could not load app configuration.'); }
 });
 
@@ -356,6 +366,9 @@ app.post('/api/verify-channel', telegramAuth, async (req, res) => {
     const uniqueChannels = [...new Set(channels)];
     for (const ch of uniqueChannels) {
       if (!ch) continue;
+      // Skip YouTube links for telegram verification
+      if (ch.includes('youtube.com') || ch.includes('youtu.be')) continue;
+      
       let username = String(ch).trim();
       if (username.includes('t.me/')) username = username.split('t.me/')[1];
       username = username.replace(/[^a-zA-Z0-9_]/g, '');
@@ -764,6 +777,16 @@ app.delete('/api/admin/ads/:id', adminAuth, async (req, res) => {
   catch (error) { sendError(res, error, 'Could not delete ad.'); }
 });
 
+// ==========================================
+// LIVE WITHDRAWALS APIs (Admin)
+// ==========================================
+app.get('/api/admin/live-withdrawals', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('liveWithdrawals').orderBy('createdAt', 'desc').limit(50).get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load live withdrawals.'); }
+});
+
 app.post('/api/admin/live-withdrawals', adminAuth, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim(); const amount = Number(req.body.amount);
@@ -779,6 +802,9 @@ app.delete('/api/admin/live-withdrawals/:id', adminAuth, async (req, res) => {
   catch (error) { sendError(res, error, 'Could not delete live withdrawal.'); }
 });
 
+// ==========================================
+// NOTIFICATIONS APIs (Admin) - Added Delete
+// ==========================================
 app.post('/api/admin/notifications', adminAuth, async (req, res) => {
   try {
     const title = String(req.body.title || '').trim(); const message = String(req.body.message || '').trim(); const target = String(req.body.target || 'all');
@@ -793,6 +819,14 @@ app.get('/api/admin/notifications', adminAuth, async (req, res) => {
   try { const snap = await getDb().collection('notifications').orderBy('createdAt', 'desc').limit(50).get(); res.json({ success: true, data: snap.docs.map(d => d.data()) }); }
   catch (error) { sendError(res, error, 'Could not load notifications.'); }
 });
+
+app.delete('/api/admin/notifications/:id', adminAuth, async (req, res) => {
+  try { 
+    await getDb().collection('notifications').doc(req.params.id).delete(); 
+    res.json({ success: true }); 
+  } catch (error) { sendError(res, error, 'Could not delete notification.'); }
+});
+
 
 app.get('/api/admin/ad-placements', adminAuth, async (req, res) => {
   try {
@@ -831,14 +865,14 @@ app.put('/api/admin/settings', adminAuth, async (req, res) => {
       appName: String(body.appName || 'EarnWallet').trim().slice(0, 60),
       maintenance: body.maintenance === true,
       maintenanceMessage: String(body.maintenanceMessage || DEFAULT_APP_SETTINGS.maintenanceMessage).trim().slice(0, 500),
-      supportUrl: String(body.supportUrl || '').trim().slice(0, 500),
+      supportUrl: Array.isArray(body.supportUrl) ? body.supportUrl : (body.supportUrl ? [body.supportUrl] : []),
       channels: Array.isArray(body.channels) ? body.channels.map(c => String(c).trim()) : DEFAULT_APP_SETTINGS.channels,
       minWithdraw: Number(body.minWithdraw),
       requiredReferrals: Number(body.requiredReferrals || 0)
     };
     if (!Number.isFinite(settings.minWithdraw) || settings.minWithdraw < 1) return res.status(400).json({ success: false, error: 'Invalid minimum withdrawal.' });
     if (!Number.isFinite(settings.requiredReferrals) || settings.requiredReferrals < 0) return res.status(400).json({ success: false, error: 'Invalid required referrals.' });
-    if (settings.supportUrl) { const parsed = new URL(settings.supportUrl); if (!['http:', 'https:'].includes(parsed.protocol)) return res.status(400).json({ success: false, error: 'Invalid support URL.' }); }
+    
     await getDb().collection('appConfig').doc('settings').set({ ...settings, updatedAt: new Date().toISOString() }, { merge: true });
     res.json({ success: true, data: settings });
   } catch (error) { sendError(res, error, 'Could not save settings.'); }
