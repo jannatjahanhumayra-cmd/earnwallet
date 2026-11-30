@@ -1,158 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EarnWallet Admin</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #000; color: #fff; -webkit-font-smoothing: antialiased; }
-    .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 50% 0%, #151515 0%, #000 70%); }
-    .login-card { width: 100%; max-width: 400px; background: #0a0a0a; border: 1px solid #1e1e1e; border-radius: 16px; padding: 40px 32px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
-    .login-brand { text-align: center; margin-bottom: 32px; }
-    .login-logo { width: 64px; height: 64px; background: #fff; color: #000; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; margin-bottom: 16px; }
-    .login-brand h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
-    .login-brand p { color: #777; font-size: 14px; margin: 0; }
-    .login-form { display: flex; flex-direction: column; }
-    .login-form label { font-size: 13px; color: #b0b0b0; margin-top: 10px; margin-bottom: 4px; font-weight: 500; }
-    .login-form input { background: #000; border: 1px solid #2a2a2a; color: #fff; border-radius: 8px; padding: 13px 14px; font-size: 15px; font-family: inherit; transition: border-color 0.15s; }
-    .login-form input:focus { outline: none; border-color: #fff; }
-    .login-error { color: #ff4444; background: rgba(255, 68, 68, 0.08); border: 1px solid rgba(255, 68, 68, 0.25); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 12px; display: none; }
-    .btn-primary { width: 100%; background: #fff; color: #000; border: none; border-radius: 8px; padding: 14px 18px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; margin-top: 22px; }
-    .btn-primary:hover:not(:disabled) { opacity: 0.88; }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    .dash-page { display: none; min-height: 100vh; background: #000; }
-    .dash-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #1e1e1e; background: #0a0a0a; }
-    .dash-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-    .dash-logo { width: 32px; height: 32px; background: #fff; color: #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
-    .dash-user { display: flex; align-items: center; gap: 14px; }
-    .dash-email { font-size: 13px; color: #888; }
-    .btn-logout { background: transparent; color: #fff; border: 1px solid #2a2a2a; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; }
-    .btn-logout:hover { background: #1a1a1a; }
-    .dash-body { padding: 40px 24px; max-width: 900px; margin: 0 auto; text-align: center; }
-    .loader-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; z-index: 999; }
-    .loader-spinner { width: 36px; height: 36px; border: 3px solid #222; border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050505"><title>EarnWallet Control Center</title>
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#101010;--line:#252525;--muted:#929292;--white:#fff;--red:#ff4545}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input{font:inherit}.hidden{display:none!important}.center{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0,#1a1a1a 0,transparent 55%)}.login{width:min(100%,410px);padding:34px;border:1px solid var(--line);border-radius:20px;background:#0b0b0b;box-shadow:0 24px 90px #000}.mark{width:54px;height:54px;border-radius:15px;background:#fff;color:#000;display:grid;place-items:center;font-weight:900;font-size:20px;margin:0 auto 18px}.brand{text-align:center;margin-bottom:28px}.brand h1{font-size:23px;margin:0 0 7px}.brand p,.muted{color:var(--muted);font-size:13px}.field{display:block;margin:16px 0 0}.field span{display:block;font-size:13px;color:#bbb;margin-bottom:8px}.field input{width:100%;padding:14px;border:1px solid #303030;border-radius:10px;background:#050505;color:#fff;outline:none}.field input:focus{border-color:#fff}.primary{width:100%;border:0;border-radius:10px;padding:14px;background:#fff;color:#000;font-weight:750;margin-top:22px;cursor:pointer}.primary:disabled{opacity:.55;cursor:wait}.error{color:#ff7777;background:#2b0d0d;border:1px solid #5b2020;padding:11px;border-radius:9px;margin-top:14px;font-size:13px}.top{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px;background:#090909}.brandrow{display:flex;align-items:center;gap:12px;font-weight:750}.mini{width:34px;height:34px;border-radius:10px;background:#fff;color:#000;display:grid;place-items:center;font-weight:900}.topright{display:flex;align-items:center;gap:14px}.logout{border:1px solid #383838;background:transparent;color:#fff;border-radius:9px;padding:9px 14px;cursor:pointer}.layout{display:grid;grid-template-columns:245px 1fr;min-height:calc(100vh - 72px)}aside{padding:24px 16px;border-right:1px solid var(--line);background:#090909}.navlabel{font-size:11px;color:#777;letter-spacing:1.4px;padding:8px 12px}.navitem{padding:12px;border-radius:9px;color:#bbb;margin:4px 0}.navitem.active{background:#fff;color:#000;font-weight:700}.main{padding:32px;max-width:1250px;width:100%;margin:auto}.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:26px}.heading h1{font-size:27px;margin:0 0 6px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:20px}.card .label{color:#999;font-size:13px}.card .value{font-size:29px;font-weight:800;margin-top:12px}.section{margin-top:20px}.section h2{font-size:17px;margin:0 0 12px}.notice{border:1px solid var(--line);border-radius:14px;padding:20px;background:#0c0c0c;color:#aaa;line-height:1.7}.status{font-size:12px;color:#aaa}@media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:none}.main{padding:22px 16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.top{padding:0 15px}.topright .email{display:none}}@media(max-width:420px){.login{padding:26px 20px}.stats{gap:9px}.card{padding:15px}.card .value{font-size:24px}}
+</style></head>
 <body>
-  <div id="loader" class="loader-screen" style="display: none;"><div class="loader-spinner"></div></div>
-
-  <div id="loginScreen" class="login-page">
-    <div class="login-card">
-      <div class="login-brand">
-        <div class="login-logo">EW</div>
-        <h1>EarnWallet Admin</h1>
-        <p>Sign in to continue</p>
-      </div>
-      <form id="loginForm" class="login-form">
-        <label for="email">Email</label>
-        <input id="email" type="email" placeholder="admin@example.com" required autocomplete="email" />
-        <label for="password">Password</label>
-        <input id="password" type="password" placeholder="••••••••" required autocomplete="current-password" />
-        <div id="loginError" class="login-error"></div>
-        <button type="submit" id="loginBtn" class="btn-primary">Sign In</button>
-      </form>
-    </div>
-  </div>
-
-  <div id="dashScreen" class="dash-page">
-    <div class="dash-header">
-      <div class="dash-brand"><div class="dash-logo">EW</div><span>EarnWallet Admin</span></div>
-      <div class="dash-user">
-        <span id="userEmail" class="dash-email"></span>
-        <button id="logoutBtn" class="btn-logout">Logout</button>
-      </div>
-    </div>
-    <div class="dash-body">
-      <h1>Dashboard</h1>
-      <p style="color: #888;">You are logged in successfully!</p>
-      <p style="color: #888;">Phase 2 (Sidebar + Full Dashboard) will be added next.</p>
-    </div>
-  </div>
-
-  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-
-  <script>
-    // 🔴 এখানে আপনার Firebase Config বসান
-    const firebaseConfig = {
-      apiKey: "AIzaSy...",                            
-      authDomain: "your-project.firebaseapp.com",     
-      projectId: "your-project",                      
-      storageBucket: "your-project.appspot.com",      
-      messagingSenderId: "123456789",                 
-      appId: "1:123456789:web:abcdef"                 
-    };
-
-    const API_BASE = ""; 
-
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-
-    const $ = (id) => document.getElementById(id);
-    const loginScreen = $('loginScreen');
-    const dashScreen = $('dashScreen');
-    const loginForm = $('loginForm');
-    const loginBtn = $('loginBtn');
-    const loginError = $('loginError');
-    const loader = $('loader');
-
-    function showLoader() { loader.style.display = 'flex'; }
-    function hideLoader() { loader.style.display = 'none'; }
-    function showError(msg) { loginError.textContent = msg; loginError.style.display = 'block'; }
-    function clearError() { loginError.textContent = ''; loginError.style.display = 'none'; }
-
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      clearError();
-      loginBtn.disabled = true;
-      loginBtn.textContent = 'Signing in...';
-
-      try {
-        await auth.signInWithEmailAndPassword($('email').value.trim(), $('password').value);
-      } catch (err) {
-        showError(err.message);
-      } finally {
-        loginBtn.disabled = false;
-        loginBtn.textContent = 'Sign In';
-      }
-    });
-
-    auth.onAuthStateChanged(async (user) => {
-      if (!user) {
-        loginScreen.style.display = 'flex';
-        dashScreen.style.display = 'none';
-        return;
-      }
-
-      showLoader();
-      try {
-        const token = await user.getIdToken();
-        const res = await fetch(`${API_BASE}/api/admin/stats`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-
-        if (res.status === 401 || res.status === 403) {
-          await auth.signOut();
-          showError('Access Denied: You are not an authorized admin.');
-          return;
-        }
-        
-        if (!res.ok) throw new Error("Server Error");
-
-        $('userEmail').textContent = user.email;
-        loginScreen.style.display = 'none';
-        dashScreen.style.display = 'block';
-      } catch (err) {
-        showError('Could not verify admin access. Check your connection.');
-        await auth.signOut();
-      } finally {
-        hideLoader();
-      }
-    });
-
-    $('logoutBtn').addEventListener('click', () => auth.signOut());
-  </script>
-</body>
-</html>
+<div id="loginView" class="center"><section class="login"><div class="brand"><div class="mark">EW</div><h1>EarnWallet Admin</h1><p>Secure browser dashboard</p></div><form id="loginForm"><label class="field"><span>Admin email</span><input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required></label><label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></label><div id="loginError" class="error hidden" role="alert"></div><button id="loginButton" class="primary" type="submit">Sign in</button></form><p class="muted" style="text-align:center;margin:18px 0 0">Access is limited to the authorized admin account.</p></section></div>
+<div id="dashboardView" class="hidden"><header class="top"><div class="brandrow"><div class="mini">EW</div>EarnWallet <span class="muted">/ Control Center</span></div><div class="topright"><span id="adminEmail" class="email muted"></span><button id="logoutButton" class="logout">Log out</button></div></header><div class="layout"><aside><div class="navlabel">WORKSPACE</div><div class="navitem active">Dashboard</div><div class="navlabel" style="margin-top:20px">MANAGEMENT</div><div class="navitem">Users <span class="status">· Coming next</span></div><div class="navitem">Tasks <span class="status">· Coming next</span></div><div class="navitem">Task Proofs <span class="status">· Coming next</span></div><div class="navitem">Ads <span class="status">· Coming next</span></div><div class="navitem">Withdrawals <span class="status">· Coming next</span></div><div class="navitem">Settings <span class="status">· Coming next</span></div></aside><main class="main"><div class="heading"><div><h1>Dashboard Overview</h1><div class="muted">Welcome to your EarnWallet administration website.</div></div><span id="loadStatus" class="status">Connecting…</span></div><div class="stats"><div class="card"><div class="label">Total users</div><div id="totalUsers" class="value">—</div></div><div class="card"><div class="label">Active users</div><div id="activeUsers" class="value">—</div></div><div class="card"><div class="label">Banned users</div><div id="bannedUsers" class="value">—</div></div><div class="card"><div class="label">Pending withdrawals</div><div id="pendingWithdraws" class="value">—</div></div></div><div class="section"><h2>Admin workspace</h2><div class="notice">The new browser-based Admin Panel is active. The management sections will be added one by one and connected to your existing API. This dashboard does not modify the Telegram Mini App or its user data.</div></div><div id="dashboardError" class="error hidden"></div></main></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);let auth=null;const api=async(path,options={})=>{const user=auth.currentUser;if(!user)throw new Error('Please sign in again.');const token=await user.getIdToken();const res=await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:`Bearer ${token}`,'Content-Type':'application/json'}});const body=await res.json().catch(()=>({}));if(!res.ok||body.success===false)throw new Error(body.error||`Request failed (${res.status})`);return body;};
+function showLogin(message=''){ $('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden');if(message){$('loginError').textContent=message;$('loginError').classList.remove('hidden');}}
+function showDashboard(user){$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');$('adminEmail').textContent=user.email||'';loadStats();}
+async function loadStats(){ $('loadStatus').textContent='Loading statistics…';$('dashboardError').classList.add('hidden');try{const result=await api('/api/admin/stats');const d=result.data||{};$('totalUsers').textContent=Number(d.totalUsers||0).toLocaleString();$('activeUsers').textContent=Number(d.activeUsers||0).toLocaleString();$('bannedUsers').textContent=Number(d.bannedUsers||0).toLocaleString();$('pendingWithdraws').textContent=Number(d.pendingWithdraws||0).toLocaleString();$('loadStatus').textContent='Connected';}catch(e){$('loadStatus').textContent='Stats unavailable';$('dashboardError').textContent=e.message;$('dashboardError').classList.remove('hidden');}}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').classList.add('hidden');$('loginButton').disabled=true;$('loginButton').textContent='Signing in…';try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);}catch(err){showLogin(err.code==='auth/invalid-credential'?'Email or password is incorrect.':err.message);}finally{$('loginButton').disabled=false;$('loginButton').textContent='Sign in';}});
+$('logoutButton').addEventListener('click',()=>auth.signOut());
+(async()=>{try{const r=await fetch('/api/admin/firebase-config');const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||'Firebase configuration is missing.');firebase.initializeApp(j.data);auth=firebase.auth();auth.onAuthStateChanged(user=>{if(user)showDashboard(user);else showLogin();});}catch(e){showLogin('Setup required: '+e.message);}})();
+</script></body></html>
