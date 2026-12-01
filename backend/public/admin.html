@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EarnWallet Admin Panel</title>
 
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
@@ -112,6 +111,19 @@
         .badge-completed, .badge-active, .badge-approved { background: #55efc4; color: #00b894; }
         .badge-rejected, .badge-banned { background: #fab1a0; color: #c0392b; }
 
+        /* Chat UI */
+        .chat-container { display: flex; height: 400px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+        .chat-sidebar { width: 30%; border-right: 1px solid var(--border); overflow-y: auto; background: var(--bg-body); }
+        .chat-user-item { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
+        .chat-user-item:hover, .chat-user-item.active { background: var(--bg-sidebar-hover); }
+        .chat-main { width: 70%; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .chat-bubble { max-width: 80%; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+        .chat-bubble.user { align-self: flex-start; background: var(--border); }
+        .chat-bubble.admin { align-self: flex-end; background: var(--primary); color: white; }
+        .chat-input-area { display: flex; padding: 12px; border-top: 1px solid var(--border); gap: 10px; }
+        .chat-input-area input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-body); color: var(--text-primary); }
+
         /* ========================================= */
         /*               LOGIN PAGE                   */
         /* ========================================= */
@@ -131,6 +143,7 @@
 
         .loader { display: inline-block; width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
+        .hidden { display: none !important; }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -138,6 +151,9 @@
             .sidebar { transform: translateX(-100%); width: 100%; }
             .sidebar.open { transform: translateX(0); }
             .mobile-toggle { display: flex !important; }
+            .chat-container { flex-direction: column; height: 600px; }
+            .chat-sidebar { width: 100%; height: 200px; }
+            .chat-main { width: 100%; flex: 1; }
         }
         .mobile-toggle { display: none; position: fixed; top: 16px; left: 16px; z-index: 1100; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); }
     </style>
@@ -191,6 +207,13 @@
         <div class="nav-item" data-page="pagePlacements"><i class="fas fa-th-large"></i> Ad Placements</div>
         <div class="nav-item" data-page="pageLiveW"><i class="fas fa-bolt"></i> Live Withdraws</div>
         
+        <div class="menu-label">NEW FEATURES</div>
+        <div class="nav-item" data-page="pageBanners"><i class="fas fa-images"></i> Manage Banners</div>
+        <div class="nav-item" data-page="pageFaq"><i class="fas fa-question-circle"></i> FAQ / Help Center</div>
+        <div class="nav-item" data-page="pageSupport"><i class="fas fa-comments"></i> Support Chat</div>
+        <div class="nav-item" data-page="pageAnnouncement"><i class="fas fa-bullhorn"></i> Announcement Popup</div>
+        <div class="nav-item" data-page="pageFees"><i class="fas fa-percentage"></i> Withdraw Fees</div>
+
         <div class="menu-label">Communication & System</div>
         <div class="nav-item" data-page="pageNotifications"><i class="fas fa-bell"></i> Notifications</div>
         <div class="nav-item" data-page="pagePayments"><i class="fas fa-credit-card"></i> Payment Settings</div>
@@ -318,6 +341,102 @@
             </div>
         </div>
 
+        <!-- ============================================== -->
+        <!-- NEW FEATURE: BANNERS                           -->
+        <!-- ============================================== -->
+        <div class="page" id="pageBanners">
+            <div class="flex-between mb-12"><h2>Home Banner Slider Management</h2></div>
+            <div class="card">
+                <div class="card-title">Add New Banner</div>
+                <form id="bannerForm">
+                    <div class="form-group"><label>Title (Optional)</label><input type="text" id="bTitle" placeholder="e.g. Special Offer!" /></div>
+                    <div class="form-group"><label>Description (Optional)</label><input type="text" id="bDesc" placeholder="e.g. Get 50% bonus today" /></div>
+                    <div class="form-group"><label>Image URL (Required)</label><input type="url" id="bImg" placeholder="https://example.com/banner.jpg" required /></div>
+                    <div class="form-group"><label>Target Link URL (Optional)</label><input type="url" id="bLink" placeholder="https://t.me/your_channel" /></div>
+                    <button type="submit" class="btn btn-primary">Add Banner</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Active Banners</div>
+                <div id="bannersList"></div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- NEW FEATURE: FAQ                               -->
+        <!-- ============================================== -->
+        <div class="page" id="pageFaq">
+            <div class="flex-between mb-12"><h2>FAQ / Help Center Management</h2></div>
+            <div class="card">
+                <div class="card-title">Add New FAQ</div>
+                <form id="faqForm">
+                    <div class="form-group"><label>Question</label><input type="text" id="faqQ" required /></div>
+                    <div class="form-group"><label>Answer</label><textarea id="faqA" rows="3" required></textarea></div>
+                    <button type="submit" class="btn btn-primary">Add FAQ</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Existing FAQs</div>
+                <div id="faqAdminList"></div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- NEW FEATURE: SUPPORT CHAT                      -->
+        <!-- ============================================== -->
+        <div class="page" id="pageSupport">
+            <div class="flex-between mb-12"><h2>Support Chat</h2></div>
+            <div class="chat-container">
+                <div class="chat-sidebar" id="chatUserList">
+                    <p class="text-center text-muted mt-12">Loading chats...</p>
+                </div>
+                <div class="chat-main">
+                    <div class="chat-messages" id="chatBox">
+                        <div class="text-center text-muted mt-12" style="width:100%;">Select a user to start chatting</div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="adminReplyInput" placeholder="Type a message..." />
+                        <button class="btn btn-primary" onclick="sendAdminReply()"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- NEW FEATURE: ANNOUNCEMENT                      -->
+        <!-- ============================================== -->
+        <div class="page" id="pageAnnouncement">
+            <div class="flex-between mb-12"><h2>Announcement Popup</h2></div>
+            <div class="card">
+                <div class="card-title">Configure Popup</div>
+                <form id="announcementForm">
+                    <div class="form-group"><label>Title</label><input type="text" id="annTitle" placeholder="e.g. Big News!" /></div>
+                    <div class="form-group"><label>Message</label><textarea id="annMsg" rows="4" placeholder="Write announcement details..." required></textarea></div>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="annActive" /> Show this popup to users on app open</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Announcement</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- NEW FEATURE: WITHDRAW FEES                     -->
+        <!-- ============================================== -->
+        <div class="page" id="pageFees">
+            <div class="flex-between mb-12"><h2>Withdraw Fees (%)</h2></div>
+            <div class="card">
+                <div class="card-title">Configure Fees</div>
+                <form id="feesForm">
+                    <div class="form-group"><label>Default Fee (%)</label><input type="number" id="feeDefault" step="0.1" value="2" required /></div>
+                    <div class="form-group"><label>bKash Fee (%)</label><input type="number" id="feeBkash" step="0.1" value="2" /></div>
+                    <div class="form-group"><label>Nagad Fee (%)</label><input type="number" id="feeNagad" step="0.1" value="2" /></div>
+                    <div class="form-group"><label>USDT / Crypto Fee (%)</label><input type="number" id="feeUSDT" step="0.1" value="1" /></div>
+                    <button type="submit" class="btn btn-primary">Save Fees</button>
+                </form>
+            </div>
+        </div>
+
         <!-- NOTIFICATIONS -->
         <div class="page" id="pageNotifications">
             <h2 class="mb-12">Send Notification</h2>
@@ -359,8 +478,9 @@
         // 1. STATE & API HELPER
         // ==========================================
         let currentToken = null;
-        let cachedUsers = [], cachedTasks = [], cachedWithdrawals = [], cachedAds = [];
+        let cachedUsers = [], cachedTasks = [], cachedWithdrawals = [], cachedAds = [], cachedBanners = [], cachedFaqs = [];
         let currentPage = 'pageDashboard';
+        let currentChatUserId = null;
 
         const $ = id => document.getElementById(id);
         const toast = $('toast');
@@ -492,6 +612,14 @@
                 if (pageId === 'pageAds') await loadAds();
                 if (pageId === 'pagePlacements') await loadPlacements();
                 if (pageId === 'pageLiveW') await loadLiveW();
+                
+                // NEW FEATURES
+                if (pageId === 'pageBanners') await loadBanners();
+                if (pageId === 'pageFaq') await loadFaqs();
+                if (pageId === 'pageSupport') await loadSupportChats();
+                if (pageId === 'pageAnnouncement') await loadAnnouncement();
+                if (pageId === 'pageFees') await loadFees();
+
                 if (pageId === 'pageNotifications') await loadNotifications();
                 if (pageId === 'pagePayments') await loadPaymentSettings();
                 if (pageId === 'pageSettings') await loadSettings();
@@ -822,7 +950,180 @@
         });
 
         // ==========================================
-        // NOTIFICATIONS (Delete Added)
+        // NEW FEATURES LOGIC
+        // ==========================================
+
+        // ----- BANNERS -----
+        async function loadBanners() {
+            const { data } = await api("/api/admin/banners");
+            cachedBanners = data;
+            $('bannersList').innerHTML = data.map(b => `
+                <div class="list-item">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img src="${b.imageUrl}" style="height:40px; border-radius:4px;" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/>
+                        <div>
+                            <strong>${b.title || 'No Title'}</strong><br>
+                            <span class="text-muted" style="font-size:12px;">${b.linkUrl || 'No Link'}</span>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No banners added.</p>';
+        }
+        $('bannerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/banners", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        title: $('bTitle').value,
+                        description: $('bDesc').value,
+                        imageUrl: $('bImg').value,
+                        linkUrl: $('bLink').value
+                    })
+                });
+                showToast("Banner Added");
+                e.target.reset();
+                loadBanners();
+            } catch(err) { showToast(err.message, true); }
+        });
+        async function deleteBanner(id) {
+            if(!confirm("Delete banner?")) return;
+            try {
+                await api(`/api/admin/banners/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadBanners();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- FAQ -----
+        async function loadFaqs() {
+            const { data } = await api("/api/admin/faq");
+            cachedFaqs = data;
+            $('faqAdminList').innerHTML = data.map(f => `
+                <div class="list-item">
+                    <div>
+                        <strong>Q: ${f.question}</strong><br>
+                        <span class="text-muted" style="font-size:12px;">A: ${f.answer}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" onclick="deleteFaq('${f.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-muted text-center">No FAQs added.</p>';
+        }
+        $('faqForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/faq", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        question: $('faqQ').value,
+                        answer: $('faqA').value
+                    })
+                });
+                showToast("FAQ Added");
+                e.target.reset();
+                loadFaqs();
+            } catch(err) { showToast(err.message, true); }
+        });
+        async function deleteFaq(id) {
+            if(!confirm("Delete FAQ?")) return;
+            try {
+                await api(`/api/admin/faq/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadFaqs();
+            } catch(e) { showToast(e.message, true); }
+        }
+
+        // ----- SUPPORT CHAT -----
+        async function loadSupportChats() {
+            const { data } = await api("/api/admin/support/chats");
+            $('chatUserList').innerHTML = data.map(u => `
+                <div class="chat-user-item" id="chat-user-${u.userId}" onclick="openChat('${u.userId}', '${u.firstName}')">
+                    <strong>${u.firstName}</strong><br>
+                    <small class="text-muted">${u.lastMessage.substring(0, 20)}...</small>
+                </div>
+            `).join('') || '<p class="text-muted text-center mt-12">No chats found.</p>';
+        }
+        async function openChat(userId, name) {
+            currentChatUserId = userId;
+            document.querySelectorAll('.chat-user-item').forEach(el => el.classList.remove('active'));
+            if ($(`chat-user-${userId}`)) $(`chat-user-${userId}`).classList.add('active');
+
+            const { data } = await api(`/api/admin/support/messages/${userId}`);
+            $('chatBox').innerHTML = data.map(m => `
+                <div class="chat-bubble ${m.sender === 'admin' ? 'admin' : 'user'}">
+                    ${m.message}
+                </div>
+            `).join('');
+            $('chatBox').scrollTop = $('chatBox').scrollHeight;
+        }
+        async function sendAdminReply() {
+            if (!currentChatUserId) return showToast("Select a user first", true);
+            const msg = $('adminReplyInput').value;
+            if (!msg) return;
+            
+            try {
+                await api('/api/admin/support/reply', {
+                    method: 'POST',
+                    body: JSON.stringify({ userId: currentChatUserId, message: msg })
+                });
+                $('adminReplyInput').value = '';
+                openChat(currentChatUserId);
+            } catch(err) { showToast(err.message, true); }
+        }
+
+        // ----- ANNOUNCEMENT -----
+        async function loadAnnouncement() {
+            const { data } = await api("/api/admin/announcement");
+            $('annTitle').value = data.title || '';
+            $('annMsg').value = data.message || '';
+            $('annActive').checked = data.active === true;
+        }
+        $('announcementForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/announcement", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        title: $('annTitle').value,
+                        message: $('annMsg').value,
+                        active: $('annActive').checked
+                    })
+                });
+                showToast("Announcement Saved");
+            } catch(err) { showToast(err.message, true); }
+        });
+
+        // ----- WITHDRAW FEES -----
+        async function loadFees() {
+            const { data } = await api("/api/admin/withdraw-fees");
+            $('feeDefault').value = data.default || 2;
+            $('feeBkash').value = data.bKash || 2;
+            $('feeNagad').value = data.Nagad || 2;
+            $('feeUSDT').value = data.USDT || 1;
+        }
+        $('feesForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api("/api/admin/withdraw-fees", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        defaultFee: $('feeDefault').value,
+                        bKash: $('feeBkash').value,
+                        Nagad: $('feeNagad').value,
+                        USDT: $('feeUSDT').value
+                    })
+                });
+                showToast("Fees Saved");
+            } catch(err) { showToast(err.message, true); }
+        });
+
+        // ==========================================
+        // NOTIFICATIONS
         // ==========================================
         async function loadNotifications() {
             const { data } = await api("/api/admin/notifications");
@@ -842,10 +1143,9 @@
         async function deleteNotification(id) {
             if(!confirm("Delete this notification?")) return;
             try {
-                // Assuming you will add this API on server or it's a placeholder
-                // await api(`/api/admin/notifications/${id}`, { method: "DELETE" });
-                showToast("Delete API required on server!");
-                // loadNotifications();
+                await api(`/api/admin/notifications/${id}`, { method: "DELETE" });
+                showToast("Deleted");
+                loadNotifications();
             } catch(e) { showToast(e.message, true); }
         }
         function toggleNotifTarget() {
@@ -907,18 +1207,14 @@
         }
 
         // ==========================================
-        // APP SETTINGS (Dynamic Support & Channels)
+        // APP SETTINGS
         // ==========================================
         let supportLinks = [];
         let channelsList = [];
 
         async function loadSettings() {
             const { data } = await api("/api/admin/settings");
-            
-            // Load support links (String or Array)
             supportLinks = Array.isArray(data.supportUrl) ? data.supportUrl : (data.supportUrl ? [data.supportUrl] : []);
-            
-            // Load channels (Array of strings)
             channelsList = Array.isArray(data.channels) ? data.channels : [];
 
             $('settingsFormContainer').innerHTML = `
@@ -945,62 +1241,36 @@
                 <div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals || 10}" /></div>
                 <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
             `;
-
             renderSupportFields();
             renderChannelFields();
         }
 
-        function addSupportField() {
-            supportLinks.push('');
-            renderSupportFields();
-        }
-
+        function addSupportField() { supportLinks.push(''); renderSupportFields(); }
         function renderSupportFields() {
-            const container = $('supportLinksWrapper');
-            container.innerHTML = supportLinks.map((link, i) => `
+            $('supportLinksWrapper').innerHTML = supportLinks.map((link, i) => `
                 <div class="list-item" style="padding: 5px; margin-bottom: 5px; background: transparent; border: none;">
                     <input type="url" value="${link}" onchange="updateSupportField(${i}, this.value)" placeholder="https://t.me/Support" style="flex:1;" />
                     <button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button>
                 </div>
             `).join('');
         }
+        function updateSupportField(index, value) { supportLinks[index] = value; }
+        function removeSupportField(index) { supportLinks.splice(index, 1); renderSupportFields(); }
 
-        function updateSupportField(index, value) {
-            supportLinks[index] = value;
-        }
-
-        function removeSupportField(index) {
-            supportLinks.splice(index, 1);
-            renderSupportFields();
-        }
-
-        function addChannelField() {
-            channelsList.push('');
-            renderChannelFields();
-        }
-
+        function addChannelField() { channelsList.push(''); renderChannelFields(); }
         function renderChannelFields() {
-            const container = $('channelsWrapper');
-            container.innerHTML = channelsList.map((ch, i) => `
+            $('channelsWrapper').innerHTML = channelsList.map((ch, i) => `
                 <div class="list-item" style="padding: 5px; margin-bottom: 5px; background: transparent; border: none;">
                     <input type="url" value="${ch}" onchange="updateChannelField(${i}, this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;" />
                     <button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button>
                 </div>
             `).join('');
         }
-
-        function updateChannelField(index, value) {
-            channelsList[index] = value;
-        }
-
-        function removeChannelField(index) {
-            channelsList.splice(index, 1);
-            renderChannelFields();
-        }
+        function updateChannelField(index, value) { channelsList[index] = value; }
+        function removeChannelField(index) { channelsList.splice(index, 1); renderChannelFields(); }
 
         async function saveSettings() {
             try {
-                // Filter out empty values
                 const cleanSupport = supportLinks.map(l => l.trim()).filter(Boolean);
                 const cleanChannels = channelsList.map(c => c.trim()).filter(Boolean);
 
@@ -1010,8 +1280,8 @@
                         appName: $('setAppName').value,
                         maintenance: $('setMaintenance').value === 'true',
                         maintenanceMessage: $('setMaintMsg').value,
-                        supportUrl: cleanSupport, // Array
-                        channels: cleanChannels, // Array
+                        supportUrl: cleanSupport,
+                        channels: cleanChannels,
                         minWithdraw: Number($('setMinWithdraw').value),
                         requiredReferrals: Number($('setReqRefs').value)
                     })
