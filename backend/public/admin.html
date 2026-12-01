@@ -4,219 +4,1070 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EarnWallet Admin Panel</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <style>
+        /* =========================================================
+           EarnWallet Admin — Aurora Glass Redesign
+           ========================================================= */
         :root {
-            --bg: #0b0f19;
-            --bg-sidebar: #0f131c;
-            --bg-card: #151921;
-            --bg-hover: #1c2130;
-            --bg-input: #1a1f2e;
-            --border: #1e293b;
-            --border-light: #2d3748;
-            --text: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --accent: #10b981;
-            --accent-light: #34d399;
-            --accent-glow: rgba(16,185,129,0.15);
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --info: #3b82f6;
+            --bg: #05070d;
+            --bg-2: #0a0f1a;
+            --bg-sidebar: rgba(10, 15, 26, 0.85);
+            --bg-card: rgba(18, 26, 42, 0.72);
+            --bg-card-solid: #121a2a;
+            --bg-hover: rgba(28, 38, 60, 0.85);
+            --bg-input: rgba(255, 255, 255, 0.04);
+            --border: rgba(120, 160, 255, 0.10);
+            --border-light: rgba(120, 160, 255, 0.20);
+            --text: #eef2ff;
+            --text-secondary: #a8b6d4;
+            --text-muted: #6b7a9c;
+            --accent: #7c5cff;
+            --accent-2: #22d3ee;
+            --accent-3: #f472b6;
+            --accent-light: #a78bfa;
+            --accent-glow: rgba(124, 92, 255, 0.25);
+            --accent-glow-strong: rgba(124, 92, 255, 0.45);
+            --danger: #fb7185;
+            --warning: #fbbf24;
+            --info: #38bdf8;
+            --success: #34d399;
             --radius: 16px;
             --radius-sm: 10px;
-            --sidebar-width: 250px;
+            --radius-xl: 22px;
+            --sidebar-width: 260px;
+            --grad-brand: linear-gradient(135deg, #7c5cff 0%, #22d3ee 100%);
+            --grad-pink: linear-gradient(135deg, #f472b6 0%, #7c5cff 100%);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
+            --glass-blur: 20px;
         }
-        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; }
-        body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        html, body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) transparent;
+        }
+
+        body {
+            display: flex;
+            background:
+                radial-gradient(1200px 600px at -10% -10%, rgba(124, 92, 255, 0.18), transparent 60%),
+                radial-gradient(900px 500px at 110% 0%, rgba(34, 211, 238, 0.14), transparent 55%),
+                radial-gradient(800px 600px at 50% 120%, rgba(244, 114, 182, 0.12), transparent 60%),
+                var(--bg);
+            background-attachment: fixed;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--accent), var(--accent-2));
+            border-radius: 10px;
+        }
 
         /* SIDEBAR */
         .sidebar {
-            width:var(--sidebar-width); background:var(--bg-sidebar);
-            border-right:1px solid var(--border); position:fixed;
-            left:0; top:0; bottom:0; overflow-y:auto; z-index:100; padding:20px 0;
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            left: 0; top: 0; bottom: 0;
+            overflow-y: auto;
+            z-index: 100;
+            padding: 20px 0;
+            transition: transform 0.3s ease;
         }
-        .brand { display:flex; align-items:center; gap:10px; padding:0 20px 24px; font-size:18px; font-weight:700; }
-        .brand img { width:32px; height:32px; border-radius:8px; }
-        .menu-label { padding:16px 20px 6px; font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); font-weight:600; }
-        .nav-item { display:flex; align-items:center; gap:12px; padding:10px 20px; margin:2px 12px; color:var(--text-secondary); cursor:pointer; transition:all 0.2s; border-radius:var(--radius-sm); font-size:13px; font-weight:500; }
-        .nav-item:hover { background:var(--bg-hover); color:var(--text); }
-        .nav-item.active { background:var(--bg-hover); color:var(--text); }
-        .nav-item i { width:20px; text-align:center; font-size:15px; }
-        .logout-btn { margin:16px 12px 0; padding:10px 20px; color:var(--danger); cursor:pointer; display:flex; align-items:center; gap:12px; transition:0.2s; border-radius:var(--radius-sm); font-size:13px; font-weight:500; }
-        .logout-btn:hover { background:rgba(239,68,68,0.08); }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 22px 28px;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+        }
+
+        .brand i {
+            font-size: 24px;
+            background: var(--grad-brand);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 8px var(--accent-glow-strong));
+        }
+
+        .brand div {
+            background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .menu-label {
+            padding: 18px 22px 8px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 11px 22px;
+            margin: 2px 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text);
+            transform: translateX(2px);
+        }
+
+        .nav-item.active {
+            background: rgba(124, 92, 255, 0.12);
+            color: var(--accent-light);
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 22px;
+            background: var(--grad-brand);
+            border-radius: 0 3px 3px 0;
+            box-shadow: 0 0 12px var(--accent-glow-strong);
+        }
+
+        .nav-item i {
+            width: 22px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .logout-btn {
+            margin: 20px 12px 0;
+            padding: 11px 22px;
+            color: var(--danger);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: 0.28s;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .logout-btn:hover {
+            background: rgba(251, 113, 133, 0.1);
+            transform: translateX(2px);
+        }
 
         /* MAIN */
-        .main-wrap { margin-left:var(--sidebar-width); flex:1; }
+        .main-wrap {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            min-width: 0;
+        }
+
         .top-header {
-            height:64px; background:var(--bg); border-bottom:1px solid var(--border);
-            display:flex; align-items:center; justify-content:space-between;
-            padding:0 28px; position:sticky; top:0; z-index:50;
+            height: 68px;
+            background: rgba(10, 15, 26, 0.7);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
         }
+
         .search-box {
-            display:flex; align-items:center; gap:10px; background:var(--bg-card);
-            border:1px solid var(--border); border-radius:var(--radius-sm);
-            padding:9px 16px; width:300px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 16px;
+            width: 320px;
+            transition: all 0.28s ease;
         }
-        .search-box i { color:var(--text-muted); font-size:13px; }
-        .search-box input { background:transparent; border:none; outline:none; color:var(--text); font-size:13px; width:100%; }
-        .search-box input::placeholder { color:var(--text-muted); }
-        .header-actions { display:flex; align-items:center; gap:12px; }
+
+        .search-box:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .search-box i {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 13px;
+            width: 100%;
+        }
+
+        .search-box input::placeholder { color: var(--text-muted); }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
         .header-actions button {
-            width:36px; height:36px; border-radius:var(--radius-sm); background:var(--bg-card);
-            border:1px solid var(--border); color:var(--text-secondary); cursor:pointer;
-            display:flex; align-items:center; justify-content:center; transition:all 0.2s; font-size:13px;
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(var(--glass-blur));
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.28s ease;
+            font-size: 13px;
         }
-        .header-actions button:hover { background:var(--bg-hover); color:var(--text); }
+
+        .header-actions button:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+            color: var(--accent-light);
+            transform: translateY(-2px);
+            box-shadow: 0 0 0 1px var(--accent), 0 6px 20px var(--accent-glow);
+        }
+
         .user-avatar {
-            width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-light));
-            display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:13px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--grad-brand);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 4px 16px var(--accent-glow-strong);
         }
-        .main-content { padding:24px 28px; }
+
+        .main-content {
+            padding: 26px 28px;
+        }
 
         /* PAGE */
-        .page { display:none; animation:fadeUp 0.35s ease; }
-        .page.active { display:block; }
-        @keyframes fadeUp { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+        .page {
+            display: none;
+            animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
 
-        /* ====== DASHBOARD - MATCHING SCREENSHOT ====== */
+        .page.active { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ====== DASHBOARD ====== */
         .dash-stats-row {
-            display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:20px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
         }
-        .dash-stat-card {
-            background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
-            padding:18px; transition:all 0.3s ease;
-        }
-        .dash-stat-card:hover { border-color:var(--border-light); transform:translateY(-2px); }
-        .dash-stat-title { font-size:12px; color:var(--text-secondary); font-weight:500; margin-bottom:2px; }
-        .dash-stat-period { font-size:11px; color:var(--text-muted); margin-bottom:10px; }
-        .dash-stat-value { font-size:22px; font-weight:700; color:var(--text); margin-bottom:10px; }
-        .dash-stat-change { font-size:11px; font-weight:600; display:flex; align-items:center; gap:4px; margin-top:4px; }
-        .dash-stat-change.up { color:var(--accent); }
-        .dash-stat-change.down { color:var(--danger); }
 
-        /* Mini bar chart inside stat cards */
-        .mini-bars { display:flex; align-items:flex-end; gap:3px; height:32px; margin-top:8px; }
-        .mini-bar { flex:1; border-radius:2px; background:var(--border); transition:all 0.3s; }
-        .mini-bar.fill { background:linear-gradient(to top,var(--accent),var(--accent-light)); }
+        .dash-stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            transition: all 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dash-stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: var(--grad-brand);
+            opacity: 0.6;
+        }
+
+        .dash-stat-card:hover {
+            border-color: var(--border-light);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px var(--accent-glow);
+        }
+
+        .dash-stat-title {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 3px;
+        }
+
+        .dash-stat-period {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .dash-stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .dash-stat-change {
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .dash-stat-change.up { color: var(--success); }
+        .dash-stat-change.down { color: var(--danger); }
+
+        /* Mini bar chart */
+        .mini-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 32px;
+            margin-top: 8px;
+        }
+
+        .mini-bar {
+            flex: 1;
+            border-radius: 2px;
+            background: var(--border);
+            transition: all 0.3s;
+        }
+
+        .mini-bar.fill {
+            background: linear-gradient(to top, var(--accent), var(--accent-2));
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
 
         /* Main dashboard grid */
         .dash-grid {
-            display:grid; grid-template-columns:2fr 1fr 1fr; gap:18px; margin-bottom:18px;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 18px;
         }
+
         .dash-grid-bottom {
-            display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 18px;
         }
-        @media(max-width:1200px) {
-            .dash-stats-row { grid-template-columns:repeat(3,1fr); }
-            .dash-grid { grid-template-columns:1fr; }
-            .dash-grid-bottom { grid-template-columns:1fr; }
+
+        @media (max-width: 1200px) {
+            .dash-stats-row { grid-template-columns: repeat(3, 1fr); }
+            .dash-grid { grid-template-columns: 1fr; }
+            .dash-grid-bottom { grid-template-columns: 1fr; }
         }
-        @media(max-width:768px) {
-            .dash-stats-row { grid-template-columns:1fr; }
-            .sidebar { transform:translateX(-100%); }
-            .sidebar.open { transform:translateX(0); }
-            .main-wrap { margin-left:0; }
-            .search-box { display:none; }
+
+        @media (max-width: 768px) {
+            .dash-stats-row { grid-template-columns: 1fr; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-wrap { margin-left: 0; }
+            .search-box { display: none; }
         }
 
         /* Card */
         .card {
-            background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
-            padding:20px; transition:all 0.3s ease;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            transition: all 0.3s ease;
         }
-        .card:hover { border-color:var(--border-light); }
-        .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
-        .card-title { font-size:14px; font-weight:600; }
-        .card-subtitle { font-size:11px; color:var(--text-muted); margin-top:2px; }
-        .card-menu { width:28px; height:28px; border-radius:6px; background:transparent; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; }
-        .card-menu:hover { background:var(--bg-hover); color:var(--text); }
+
+        .card:hover {
+            border-color: var(--border-light);
+            box-shadow: 0 8px 26px var(--accent-glow);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .card-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .card-menu {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .card-menu:hover {
+            background: var(--bg-hover);
+            color: var(--accent-light);
+        }
 
         /* Big bar chart */
-        .big-chart { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; height:140px; margin-top:12px; }
-        .big-bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
-        .big-bar { width:100%; border-radius:6px; background:var(--border); position:relative; transition:all 0.3s; }
-        .big-bar.fill { background:linear-gradient(to top,var(--accent),var(--accent-light)); }
-        .big-bar-val { position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:600; color:var(--text-secondary); }
-        .big-bar-label { font-size:10px; color:var(--text-muted); }
+        .big-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            height: 150px;
+            margin-top: 14px;
+        }
+
+        .big-bar-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .big-bar {
+            width: 100%;
+            border-radius: 6px;
+            background: var(--border);
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .big-bar.fill {
+            background: linear-gradient(to top, var(--accent), var(--accent-2));
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .big-bar-val {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .big-bar-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
 
         /* Report items */
-        .report-item { display:flex; align-items:center; gap:12px; padding:12px; background:var(--bg); border-radius:var(--radius-sm); margin-bottom:10px; }
-        .report-icon { width:40px; height:40px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--accent); }
-        .report-info { flex:1; }
-        .report-label { font-size:12px; color:var(--text-secondary); }
-        .report-value { font-size:16px; font-weight:700; margin-top:2px; }
+        .report-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+            transition: all 0.25s;
+            border: 1px solid transparent;
+        }
 
-        /* Progress ring */
-        .ring-wrap { display:flex; align-items:center; justify-content:center; margin:12px 0; }
-        .ring-svg { transform:rotate(-90deg); }
-        .ring-bg { fill:none; stroke:var(--border); stroke-width:6; }
-        .ring-fill { fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; }
-        .ring-text { position:absolute; font-size:14px; font-weight:700; }
-        .ring-container { position:relative; display:flex; align-items:center; justify-content:center; }
+        .report-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-light);
+        }
+
+        .report-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: var(--bg-card-solid);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: var(--accent-light);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .report-info { flex: 1; }
+
+        .report-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .report-value {
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
 
         /* Line chart */
-        .line-chart { height:70px; margin-top:12px; }
-        .line-chart svg { width:100%; height:100%; }
+        .line-chart {
+            height: 80px;
+            margin-top: 14px;
+        }
+
+        .line-chart svg { width: 100%; height: 100%; }
 
         /* Bottom cards */
-        .upgrade-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
-        .upgrade-text { font-size:12px; color:var(--text-secondary); line-height:1.6; margin:10px 0; }
-        .upgrade-plan { display:flex; align-items:center; gap:10px; margin-top:12px; padding:12px; background:var(--bg); border-radius:var(--radius-sm); border:1px solid var(--border); }
-        .upgrade-plan-icon { width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,var(--accent),var(--accent-light)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; }
+        .upgrade-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+            backdrop-filter: blur(var(--glass-blur));
+            transition: all 0.3s;
+        }
+
+        .upgrade-card:hover {
+            border-color: var(--border-light);
+        }
+
+        .upgrade-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 10px 0;
+        }
+
+        .upgrade-plan {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            transition: all 0.28s;
+        }
+
+        .upgrade-plan:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent), 0 8px 24px var(--accent-glow);
+        }
+
+        .upgrade-plan-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--grad-brand);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 15px;
+            box-shadow: 0 4px 16px var(--accent-glow-strong);
+        }
 
         /* LIST ITEMS */
-        .list-item { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:var(--bg); border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:8px; transition:all 0.2s; }
-        .list-item:hover { border-color:var(--border-light); }
-        .badge { padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
-        .badge-pending { background:rgba(245,158,11,0.12); color:var(--warning); }
-        .badge-active,.badge-approved,.badge-completed { background:rgba(16,185,129,0.12); color:var(--accent); }
-        .badge-banned,.badge-rejected { background:rgba(239,68,68,0.12); color:var(--danger); }
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+            transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .list-item:hover {
+            border-color: var(--accent);
+            background: rgba(124, 92, 255, 0.05);
+            transform: translateY(-2px);
+            box-shadow: 0 0 0 1px var(--accent), 0 8px 24px var(--accent-glow);
+        }
+
+        /* BADGES */
+        .badge {
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-block;
+            letter-spacing: 0.2px;
+        }
+
+        .badge-pending {
+            background: rgba(251, 191, 36, 0.12);
+            color: var(--warning);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .badge-active,
+        .badge-approved,
+        .badge-completed {
+            background: rgba(52, 211, 153, 0.12);
+            color: var(--success);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+
+        .badge-banned,
+        .badge-rejected {
+            background: rgba(251, 113, 133, 0.12);
+            color: var(--danger);
+            border: 1px solid rgba(251, 113, 133, 0.3);
+        }
 
         /* FORM */
-        .form-group { margin-bottom:14px; }
-        .form-group label { display:block; font-size:12px; font-weight:500; color:var(--text-secondary); margin-bottom:5px; }
-        .form-group input,.form-group select,.form-group textarea { width:100%; padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg-input); color:var(--text); font-size:13px; outline:none; transition:all 0.2s; }
-        .form-group input:focus,.form-group select:focus,.form-group textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
-        .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border:none; border-radius:var(--radius-sm); font-weight:600; cursor:pointer; transition:all 0.2s; font-size:12px; }
-        .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent-light)); color:#fff; }
-        .btn-primary:hover { transform:translateY(-1px); }
-        .btn-success { background:var(--accent); color:#fff; }
-        .btn-danger { background:var(--danger); color:#fff; }
-        .btn-warning { background:var(--warning); color:#1a1a2e; }
-        .btn-outline { border:1px solid var(--border); background:transparent; color:var(--text-secondary); }
-        .btn-sm { padding:4px 12px; font-size:11px; }
+        .form-group { margin-bottom: 16px; }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            letter-spacing: 0.2px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 11px 15px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.28s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 12px;
+            letter-spacing: 0.2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.25) 50%, transparent 70%);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+
+        .btn:hover::after { transform: translateX(100%); }
+
+        .btn-primary {
+            background: var(--grad-brand);
+            color: #fff;
+            box-shadow: 0 4px 16px var(--accent-glow-strong);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px var(--accent-glow-strong);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #34d399, #059669);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(52, 211, 153, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(52, 211, 153, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fb7185, #dc2626);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(251, 113, 133, 0.3);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(251, 113, 133, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #1a1a2e;
+            box-shadow: 0 4px 16px rgba(251, 191, 36, 0.3);
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            border: 1px solid var(--border-light);
+            background: transparent;
+            color: var(--text-secondary);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            box-shadow: 0 0 0 1px var(--accent), 0 4px 16px var(--accent-glow);
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 11px;
+        }
+
+        .btn:active { transform: scale(0.97); }
 
         /* CHAT */
-        .chat-container { display:flex; height:480px; border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
-        .chat-sidebar { width:30%; border-right:1px solid var(--border); overflow-y:auto; background:var(--bg); }
-        .chat-user-item { padding:12px; border-bottom:1px solid var(--border); cursor:pointer; transition:0.2s; font-size:13px; }
-        .chat-user-item:hover,.chat-user-item.active { background:var(--bg-hover); }
-        .chat-main { width:70%; display:flex; flex-direction:column; background:var(--bg-card); }
-        .chat-messages { flex:1; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
-        .chat-bubble { max-width:80%; padding:8px 12px; border-radius:10px; font-size:12px; }
-        .chat-bubble.user { align-self:flex-start; background:var(--bg); border:1px solid var(--border); color:var(--text); }
-        .chat-bubble.admin { align-self:flex-end; background:linear-gradient(135deg,var(--accent),var(--accent-light)); color:#fff; }
-        .chat-input-area { display:flex; padding:12px; border-top:1px solid var(--border); gap:8px; background:var(--bg); }
-        .chat-input-area input { flex:1; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-card); color:var(--text); outline:none; font-size:13px; }
+        .chat-container {
+            display: flex;
+            height: 500px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: var(--bg-card);
+            backdrop-filter: blur(var(--glass-blur));
+        }
+
+        .chat-sidebar {
+            width: 30%;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .chat-user-item {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.25s;
+            font-size: 13px;
+        }
+
+        .chat-user-item:hover,
+        .chat-user-item.active {
+            background: var(--bg-hover);
+            border-left: 3px solid var(--accent);
+            padding-left: 17px;
+        }
+
+        .chat-main {
+            width: 70%;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-bubble {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 12px;
+            line-height: 1.5;
+            animation: messagePop 0.3s ease;
+        }
+
+        @keyframes messagePop {
+            from { opacity: 0; transform: scale(0.92) translateY(4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .chat-bubble.user {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-bubble.admin {
+            align-self: flex-end;
+            background: var(--grad-brand);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 14px;
+            border-top: 1px solid var(--border);
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 11px 15px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg-input);
+            color: var(--text);
+            outline: none;
+            font-size: 13px;
+            transition: all 0.28s;
+        }
+
+        .chat-input-area input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
 
         /* LOGIN */
-        #loginContainer { position:fixed; inset:0; background:var(--bg); z-index:9999; display:flex; align-items:center; justify-content:center; }
-        .login-box { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:40px; max-width:400px; width:100%; }
-        .login-box h2 { text-align:center; margin-bottom:6px; font-size:24px; }
-        .login-box p { text-align:center; color:var(--text-muted); margin-bottom:24px; font-size:13px; }
+        #loginContainer {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(1200px 600px at -10% -10%, rgba(124, 92, 255, 0.25), transparent 60%),
+                radial-gradient(900px 500px at 110% 0%, rgba(34, 211, 238, 0.18), transparent 55%),
+                var(--bg);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            padding: 44px 36px;
+            max-width: 420px;
+            width: 100%;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: var(--grad-brand);
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .login-box h2 i {
+            background: var(--grad-brand);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px var(--accent-glow-strong));
+        }
+
+        .login-box p {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+        }
 
         /* TOAST */
-        .toast { position:fixed; top:20px; right:20px; background:var(--bg-card); border:1px solid var(--border); padding:14px 20px; border-radius:var(--radius-sm); box-shadow:0 8px 30px rgba(0,0,0,0.3); z-index:99999; display:none; animation:slideIn 0.3s ease; font-size:13px; font-weight:500; }
-        .toast.show { display:block; }
-        @keyframes slideIn { from{opacity:0;transform:translateX(30px);} to{opacity:1;transform:translateX(0);} }
-        .loader { display:inline-block; width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.6s linear infinite; }
-        @keyframes spin { to{transform:rotate(360deg);} }
-        .hidden { display:none !important; }
+        .toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: var(--bg-card-solid);
+            border: 1px solid var(--border-light);
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            z-index: 99999;
+            display: none;
+            animation: slideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: blur(20px);
+            border-left: 3px solid var(--accent);
+        }
 
-        .mobile-toggle { display:none; position:fixed; top:14px; left:14px; z-index:1100; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; cursor:pointer; color:var(--text); font-size:14px; }
-        @media(max-width:768px) { .mobile-toggle { display:block; } }
+        .toast.show { display: block; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(40px) scale(0.9); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        /* LOADER */
+        .loader {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden { display: none !important; }
+
+        /* MOBILE TOGGLE */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 1100;
+            background: var(--bg-card-solid);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            cursor: pointer;
+            color: var(--text);
+            font-size: 14px;
+            backdrop-filter: blur(var(--glass-blur));
+            transition: all 0.28s;
+        }
+
+        .mobile-toggle:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        @media (max-width: 768px) {
+            .mobile-toggle { display: block; }
+            .login-box { padding: 32px 24px; }
+        }
+
+        /* STAT CARDS in Top Row - Ripple compatible */
+        .dash-stat-card,
+        .card,
+        .nav-item,
+        .btn,
+        .list-item {
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -227,13 +1078,13 @@
 <!-- LOGIN -->
 <div id="loginContainer">
     <div class="login-box">
-        <h2><i class="fas fa-crown" style="color:var(--accent);"></i> EarnWallet</h2>
+        <h2><i class="fas fa-crown"></i> EarnWallet</h2>
         <p>Admin Control Panel</p>
         <form id="loginForm">
             <div class="form-group"><label>Email Address</label><input type="email" id="loginEmail" placeholder="admin@example.com" required /></div>
             <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" required minlength="6" /></div>
             <div class="form-group" id="loginErr" style="color:var(--danger);font-size:12px;text-align:center;display:none;"></div>
-            <button class="btn btn-primary" type="submit" id="loginBtn" style="width:100%;justify-content:center;padding:12px;">
+            <button class="btn btn-primary" type="submit" id="loginBtn" style="width:100%;justify-content:center;padding:13px;">
                 <span id="loginBtnText">Login</span>
                 <span class="loader" id="loginLoader" style="display:none;"></span>
             </button>
@@ -243,7 +1094,7 @@
 
 <!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
-    <div class="brand"><i class="fas fa-crown" style="color:var(--accent);font-size:22px;"></i><div>EarnWallet</div></div>
+    <div class="brand"><i class="fas fa-crown"></i><div>EarnWallet</div></div>
     <div class="menu-label">Main</div>
     <div class="nav-item active" data-page="pageDashboard"><i class="fas fa-chart-pie"></i> Dashboard</div>
     <div class="menu-label">Management</div>
@@ -284,7 +1135,6 @@
     <div class="main-content">
         <!-- ==================== DASHBOARD ==================== -->
         <div class="page active" id="pageDashboard">
-            <!-- Top stat cards row -->
             <div class="dash-stats-row">
                 <div class="dash-stat-card">
                     <div class="dash-stat-title">Total Users</div>
@@ -363,9 +1213,7 @@
                 </div>
             </div>
 
-            <!-- Middle row -->
             <div class="dash-grid">
-                <!-- Big bar chart card -->
                 <div class="card">
                     <div class="card-header">
                         <div><div class="card-title">Total Transaction</div><div class="card-subtitle">Weekly overview</div></div>
@@ -383,7 +1231,6 @@
                     </div>
                 </div>
 
-                <!-- Report card -->
                 <div class="card">
                     <div class="card-header">
                         <div><div class="card-title">Report</div><div class="card-subtitle">Last month transactions</div></div>
@@ -391,86 +1238,91 @@
                     </div>
                     <div class="report-item">
                         <div class="report-icon"><i class="fas fa-dollar-sign"></i></div>
-                        <div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--accent);">+82.46%</div></div>
+                        <div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--success);">+82.46%</div></div>
                     </div>
                     <div class="report-item">
                         <div class="report-icon" style="color:var(--danger);"><i class="fas fa-chart-line"></i></div>
                         <div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--danger);">-24.8%</div></div>
                     </div>
-                    <div style="margin-top:12px;">
-                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:3px;">Performance</div>
-                        <div style="font-size:18px;font-weight:700;color:var(--accent);">+94.13%</div>
+                    <div style="margin-top:14px;">
+                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Performance</div>
+                        <div style="font-size:20px;font-weight:800;background:var(--grad-brand);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">+94.13%</div>
                     </div>
                 </div>
 
-                <!-- Total Sales with line chart -->
                 <div class="card">
                     <div class="card-header">
                         <div><div class="card-title">Total Sales</div><div class="card-subtitle">Weekly overview</div></div>
                         <button class="card-menu"><i class="fas fa-ellipsis-v"></i></button>
                     </div>
-                    <div style="font-size:24px;font-weight:700;margin-bottom:3px;">$2,150.00</div>
-                    <div style="font-size:11px;color:var(--accent);font-weight:600;margin-bottom:12px;">+5%</div>
+                    <div style="font-size:26px;font-weight:800;margin-bottom:4px;letter-spacing:-0.5px;">$2,150.00</div>
+                    <div style="font-size:11px;color:var(--success);font-weight:700;margin-bottom:12px;">+5%</div>
                     <div class="line-chart">
                         <svg viewBox="0 0 280 70" preserveAspectRatio="none">
-                            <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.25"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
-                            <path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12" fill="none" stroke="var(--accent)" stroke-width="2"/>
+                            <defs>
+                                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#7c5cff" stop-opacity="0.35"/>
+                                    <stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12" fill="none" stroke="url(#lineGrad)" stroke-width="2.5"/>
                             <path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12 L280,70 L0,70 Z" fill="url(#areaGrad)"/>
-                            <circle cx="120" cy="32" r="3" fill="var(--accent)"/><circle cx="200" cy="22" r="3" fill="var(--accent)"/><circle cx="280" cy="12" r="3" fill="var(--accent)"/>
+                            <circle cx="120" cy="32" r="3.5" fill="#7c5cff"/>
+                            <circle cx="200" cy="22" r="3.5" fill="#7c5cff"/>
+                            <circle cx="280" cy="12" r="3.5" fill="#22d3ee"/>
                         </svg>
                     </div>
-                    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--text-muted);"><span>11:00</span><span>14:00</span><span>17:00</span><span>20:00</span></div>
+                    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--text-muted);"><span>11:00</span><span>14:00</span><span>17:00</span><span>20:00</span></div>
                 </div>
             </div>
 
-            <!-- Bottom row -->
             <div class="dash-grid-bottom">
                 <div class="upgrade-card">
                     <div class="card-header"><div class="card-title">Upgrade your plan</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
                     <div class="upgrade-text">To fully enjoy all the amazing features and benefits of our premium plan.</div>
                     <div class="upgrade-plan">
                         <div class="upgrade-plan-icon"><i class="fas fa-crown"></i></div>
-                        <div style="flex:1;"><div style="font-size:13px;font-weight:600;">Platinum</div><div style="font-size:11px;color:var(--text-muted);">Last 9 months</div></div>
-                        <div style="font-size:14px;font-weight:700;">$5,550/Year</div>
+                        <div style="flex:1;"><div style="font-size:13px;font-weight:700;">Platinum</div><div style="font-size:11px;color:var(--text-muted);">Last 9 months</div></div>
+                        <div style="font-size:14px;font-weight:800;">$5,550/Year</div>
                     </div>
                 </div>
                 <div class="card">
                     <div class="card-header"><div class="card-title">Earning Report</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
-                    <div class="report-item" style="background:var(--bg-card);border:none;padding:8px 0;">
-                        <div class="report-icon" style="width:36px;height:36px;font-size:14px;"><i class="fas fa-wallet"></i></div>
-                        <div class="report-info"><div class="report-label">Net profit</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:700;">$1,623</span><span style="font-size:11px;color:var(--accent);font-weight:600;">+20.3%</span></div></div>
+                    <div class="report-item" style="background:transparent;border:none;padding:8px 0;">
+                        <div class="report-icon" style="width:38px;height:38px;font-size:14px;"><i class="fas fa-wallet"></i></div>
+                        <div class="report-info"><div class="report-label">Net profit</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:800;">$1,623</span><span style="font-size:11px;color:var(--success);font-weight:700;">+20.3%</span></div></div>
                     </div>
-                    <div class="report-item" style="background:var(--bg-card);border:none;padding:8px 0;">
-                        <div class="report-icon" style="width:36px;height:36px;font-size:14px;"><i class="fas fa-chart-bar"></i></div>
-                        <div class="report-info"><div class="report-label">Total income</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:700;">$5,600</span><span style="font-size:11px;color:var(--accent);font-weight:600;">+16.2%</span></div></div>
+                    <div class="report-item" style="background:transparent;border:none;padding:8px 0;">
+                        <div class="report-icon" style="width:38px;height:38px;font-size:14px;"><i class="fas fa-chart-bar"></i></div>
+                        <div class="report-info"><div class="report-label">Total income</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:800;">$5,600</span><span style="font-size:11px;color:var(--success);font-weight:700;">+16.2%</span></div></div>
                     </div>
                 </div>
                 <div class="card">
                     <div class="card-header"><div class="card-title">Design strategy master class</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
                     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-                        <div style="width:36px;height:36px;border-radius:50%;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;font-size:14px;"><i class="fas fa-user"></i></div>
-                        <div><div style="font-size:12px;font-weight:600;">Admin User</div><div style="font-size:11px;color:var(--text-muted);">07 Jun 2025 at 10:00 PM</div></div>
+                        <div style="width:38px;height:38px;border-radius:50%;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;box-shadow:0 4px 14px var(--accent-glow-strong);"><i class="fas fa-user"></i></div>
+                        <div><div style="font-size:12px;font-weight:700;">Admin User</div><div style="font-size:11px;color:var(--text-muted);">07 Jun 2025 at 10:00 PM</div></div>
                     </div>
-                    <div style="height:80px;background:linear-gradient(135deg,var(--bg-hover),var(--bg-input));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;">
+                    <div style="height:90px;background:linear-gradient(135deg,var(--bg-hover),var(--bg-input));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;border:1px solid var(--border);">
                         <i class="fas fa-image" style="margin-right:8px;"></i> Banner Preview
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ==================== OTHER PAGES ==================== -->
+        <!-- ==================== OTHER PAGES (UNCHANGED STRUCTURE) ==================== -->
         <div class="page" id="pageUsers">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h2 style="font-size:18px;font-weight:700;">User Management</h2>
-                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" style="padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-input);color:var(--text);outline:none;font-size:13px;min-width:240px;" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px;flex-wrap:wrap;">
+                <h2 style="font-size:20px;font-weight:800;letter-spacing:-0.4px;">User Management</h2>
+                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" style="padding:11px 15px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-input);color:var(--text);outline:none;font-size:13px;min-width:260px;font-family:inherit;" />
             </div>
             <div id="usersList"></div>
         </div>
 
         <div class="page" id="pageTasks">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Task Management</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Task Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title" id="taskFormTitle">Create New Task</div>
-                <form id="taskForm">
+                <form id="taskForm" style="margin-top:14px;">
                     <input type="hidden" id="tEditId" />
                     <div class="form-group"><label>Task Title</label><input type="text" id="tTitle" required /></div>
                     <div class="form-group"><label>Instruction / Description</label><textarea id="tInstr" rows="2"></textarea></div>
@@ -479,26 +1331,26 @@
                     <div class="form-group"><label>Reward ($)</label><input type="number" id="tReward" step="0.01" required /></div>
                     <div class="form-group"><label><input type="checkbox" id="tProof" style="margin-right:8px;" /> Requires Proof Submission</label></div>
                     <button type="submit" class="btn btn-primary" id="taskSubmitBtn">Create Task</button>
-                    <button type="button" class="btn btn-danger hidden" id="taskCancelBtn" onclick="resetTaskForm()">Cancel Edit</button>
+                    <button type="button" class="btn btn-danger hidden" id="taskCancelBtn" onclick="resetTaskForm()" style="margin-left:8px;">Cancel Edit</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">All Tasks</div><div id="tasksList"></div></div>
+            <div class="card"><div class="card-title">All Tasks</div><div id="tasksList" style="margin-top:14px;"></div></div>
         </div>
 
         <div class="page" id="pageSubmissions">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Pending Task Submissions</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Pending Task Submissions</h2>
             <div class="card"><div id="submissionsList"></div></div>
         </div>
 
         <div class="page" id="pageWithdraw">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Withdrawal Management</h2>
-            <div class="card"><div class="card-title">Pending Requests</div><div id="withdrawList"></div></div>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Withdrawal Management</h2>
+            <div class="card"><div class="card-title">Pending Requests</div><div id="withdrawList" style="margin-top:14px;"></div></div>
         </div>
 
         <div class="page" id="pageAds">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Ad Management</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Ad Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Create New Ad</div>
-                <form id="adForm">
+                <form id="adForm" style="margin-top:14px;">
                     <div class="form-group"><label>Ad Title</label><input type="text" id="aTitle" required /></div>
                     <div class="form-group"><label>Target URL</label><input type="url" id="aUrl" required /></div>
                     <div class="form-group"><label>Banner Image URL (Optional)</label><input type="url" id="aBanner" /></div>
@@ -507,31 +1359,31 @@
                     <button type="submit" class="btn btn-primary">Create Ad</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Active Ads</div><div id="adsList"></div></div>
+            <div class="card"><div class="card-title">Active Ads</div><div id="adsList" style="margin-top:14px;"></div></div>
         </div>
 
         <div class="page" id="pagePlacements">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Ad Placements (HTML/Script)</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Ad Placements (HTML/Script)</h2>
             <div id="placementsContainer">Loading...</div>
         </div>
 
         <div class="page" id="pageLiveW">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Live Withdrawals Feed</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Live Withdrawals Feed</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New Entry</div>
-                <form id="liveWForm">
+                <form id="liveWForm" style="margin-top:14px;">
                     <div class="form-group"><label>User Name</label><input type="text" id="lwName" required /></div>
                     <div class="form-group"><label>Amount</label><input type="number" id="lwAmt" required /></div>
                     <div class="form-group"><label>Method</label><select id="lwM"><option>bKash</option><option>Nagad</option><option>USDT</option></select></div>
                     <button type="submit" class="btn btn-primary">Add to Feed</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Recent Entries</div><div id="liveWList"></div></div>
+            <div class="card"><div class="card-title">Recent Entries</div><div id="liveWList" style="margin-top:14px;"></div></div>
         </div>
 
         <div class="page" id="pageBanners">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Banner Slider Management</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Banner Slider Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New Banner</div>
-                <form id="bannerForm">
+                <form id="bannerForm" style="margin-top:14px;">
                     <div class="form-group"><label>Title (Optional)</label><input type="text" id="bTitle" placeholder="e.g. Special Offer!" /></div>
                     <div class="form-group"><label>Description (Optional)</label><input type="text" id="bDesc" placeholder="e.g. Get 50% bonus today" /></div>
                     <div class="form-group"><label>Image URL (Required)</label><input type="url" id="bImg" placeholder="https://example.com/banner.jpg" required /></div>
@@ -539,23 +1391,23 @@
                     <button type="submit" class="btn btn-primary">Add Banner</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Active Banners</div><div id="bannersList"></div></div>
+            <div class="card"><div class="card-title">Active Banners</div><div id="bannersList" style="margin-top:14px;"></div></div>
         </div>
 
         <div class="page" id="pageFaq">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">FAQ / Help Center Management</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">FAQ / Help Center Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New FAQ</div>
-                <form id="faqForm">
+                <form id="faqForm" style="margin-top:14px;">
                     <div class="form-group"><label>Question</label><input type="text" id="faqQ" required /></div>
                     <div class="form-group"><label>Answer</label><textarea id="faqA" rows="3" required></textarea></div>
                     <button type="submit" class="btn btn-primary">Add FAQ</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Existing FAQs</div><div id="faqAdminList"></div></div>
+            <div class="card"><div class="card-title">Existing FAQs</div><div id="faqAdminList" style="margin-top:14px;"></div></div>
         </div>
 
         <div class="page" id="pageSupport">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Support Chat</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Support Chat</h2>
             <div class="chat-container">
                 <div class="chat-sidebar" id="chatUserList"><p style="text-align:center;color:var(--text-muted);margin-top:20px;font-size:13px;">Loading chats...</p></div>
                 <div class="chat-main">
@@ -566,9 +1418,9 @@
         </div>
 
         <div class="page" id="pageAnnouncement">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Announcement Popup</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Announcement Popup</h2>
             <div class="card"><div class="card-title">Configure Popup</div>
-                <form id="announcementForm">
+                <form id="announcementForm" style="margin-top:14px;">
                     <div class="form-group"><label>Title</label><input type="text" id="annTitle" placeholder="e.g. Big News!" /></div>
                     <div class="form-group"><label>Message</label><textarea id="annMsg" rows="4" placeholder="Write announcement details..." required></textarea></div>
                     <div class="form-group"><label><input type="checkbox" id="annActive" style="margin-right:8px;" /> Show this popup to users on app open</label></div>
@@ -578,9 +1430,9 @@
         </div>
 
         <div class="page" id="pageFees">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Withdraw Fees (%)</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Withdraw Fees (%)</h2>
             <div class="card"><div class="card-title">Configure Fees</div>
-                <form id="feesForm">
+                <form id="feesForm" style="margin-top:14px;">
                     <div class="form-group"><label>Default Fee (%)</label><input type="number" id="feeDefault" step="0.1" value="2" required /></div>
                     <div class="form-group"><label>bKash Fee (%)</label><input type="number" id="feeBkash" step="0.1" value="2" /></div>
                     <div class="form-group"><label>Nagad Fee (%)</label><input type="number" id="feeNagad" step="0.1" value="2" /></div>
@@ -591,9 +1443,9 @@
         </div>
 
         <div class="page" id="pageNotifications">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Send Notification</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Send Notification</h2>
             <div class="card" style="margin-bottom:18px;">
-                <form id="notifForm">
+                <form id="notifForm" style="margin-top:14px;">
                     <div class="form-group"><label>Title</label><input type="text" id="nTitle" required /></div>
                     <div class="form-group"><label>Message</label><textarea id="nMsg" rows="3" required></textarea></div>
                     <div class="form-group"><label>Target</label><select id="nTarget" onchange="toggleNotifTarget()"><option value="all">All Users</option><option value="user">Specific User ID</option></select></div>
@@ -601,16 +1453,16 @@
                     <button type="submit" class="btn btn-primary">Send Notification</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Recent Notifications</div><div id="notificationsHistory">Loading...</div></div>
+            <div class="card"><div class="card-title">Recent Notifications</div><div id="notificationsHistory" style="margin-top:14px;">Loading...</div></div>
         </div>
 
         <div class="page" id="pagePayments">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Payment Methods</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Payment Methods</h2>
             <div class="card" id="paymentSettingsContainer">Loading...</div>
         </div>
 
         <div class="page" id="pageSettings">
-            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">App Settings</h2>
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">App Settings</h2>
             <div class="card" id="settingsFormContainer">Loading...</div>
         </div>
     </div>
@@ -621,7 +1473,7 @@ let currentToken=null,cachedUsers=[],cachedTasks=[],cachedWithdrawals=[],cachedA
 let currentPage='pageDashboard',currentChatUserId=null;
 const $=id=>document.getElementById(id);
 const toast=$('toast');
-function showToast(msg,isError=false){ toast.textContent=msg; toast.style.color=isError?'var(--danger)':'var(--text)'; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),3000); }
+function showToast(msg,isError=false){ toast.textContent=msg; toast.style.color=isError?'var(--danger)':'var(--text)'; toast.style.borderLeftColor=isError?'var(--danger)':'var(--accent)'; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),3000); }
 async function api(path,options={}){ if(!currentToken) throw new Error("Not authenticated"); const res=await fetch(path,{...options,headers:{"Content-Type":"application/json","Authorization":`Bearer ${currentToken}`,...(options.headers||{})}}); const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.error||`HTTP ${res.status}`); return data; }
 
 $('loginForm').addEventListener('submit',async(e)=>{ e.preventDefault(); $('loginErr').style.display='none'; $('loginBtnText').style.display='none'; $('loginLoader').style.display='inline-block'; $('loginBtn').disabled=true; try{ const res=await fetch("/api/auth/basic-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$('loginEmail').value.trim(),password:$('loginPassword').value})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Invalid credentials"); currentToken=data.token; localStorage.setItem('adminToken',currentToken); $('loginContainer').style.display='none'; $('appContainer').style.display='block'; initAdmin(); }catch(err){ $('loginErr').textContent=err.message; $('loginErr').style.display='block'; }finally{ $('loginBtnText').style.display='inline'; $('loginLoader').style.display='none'; $('loginBtn').disabled=false; } });
@@ -659,7 +1511,7 @@ async function loadAds(){ const {data}=await api("/api/admin/ads"); cachedAds=da
 $('adForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/ads",{method:"POST",body:JSON.stringify({title:$('aTitle').value,url:$('aUrl').value,bannerUrl:$('aBanner').value,reward:Number($('aReward').value),duration:Number($('aDur').value)})}); showToast("Ad created"); e.target.reset(); loadAds(); }catch(err){ showToast(err.message,true); } });
 async function deleteAd(id){ if(!confirm("Delete ad?")) return; try{ await api(`/api/admin/ads/${id}`,{method:"DELETE"}); showToast("Deleted"); loadAds(); }catch(e){ showToast(e.message,true); } }
 
-async function loadPlacements(){ const {data}=await api("/api/admin/ad-placements"); const slots=['top','middle','bottom','gate']; $('placementsContainer').innerHTML=slots.map(slot=>{ const p=data[slot]||{label:'Advertisement',html:'',enabled:false}; return `<div class="card" style="margin-bottom:16px;"><h3 style="text-transform:capitalize;margin-bottom:12px;font-size:15px;">${slot} Slot</h3><form onsubmit="savePlacement(event,'${slot}')"><div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}"/></div><div class="form-group"><label>HTML / Script</label><textarea name="html" rows="4">${p.html}</textarea></div><div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled?'checked':''} style="margin-right:8px;"/> Enabled</label></div><button type="submit" class="btn btn-primary btn-sm">Save</button>${p.enabled||p.html?` <button type="button" class="btn btn-danger btn-sm" onclick="clearPlacement('${slot}')">Clear</button>`:''}</form></div>`; }).join(''); }
+async function loadPlacements(){ const {data}=await api("/api/admin/ad-placements"); const slots=['top','middle','bottom','gate']; $('placementsContainer').innerHTML=slots.map(slot=>{ const p=data[slot]||{label:'Advertisement',html:'',enabled:false}; return `<div class="card" style="margin-bottom:16px;"><h3 style="text-transform:capitalize;margin-bottom:14px;font-size:15px;font-weight:700;">${slot} Slot</h3><form onsubmit="savePlacement(event,'${slot}')"><div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}"/></div><div class="form-group"><label>HTML / Script</label><textarea name="html" rows="4">${p.html}</textarea></div><div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled?'checked':''} style="margin-right:8px;"/> Enabled</label></div><button type="submit" class="btn btn-primary btn-sm">Save</button>${p.enabled||p.html?` <button type="button" class="btn btn-danger btn-sm" onclick="clearPlacement('${slot}')" style="margin-left:8px;">Clear</button>`:''}</form></div>`; }).join(''); }
 async function savePlacement(e,slot){ e.preventDefault(); const form=e.target; try{ await api(`/api/admin/ad-placements/${slot}`,{method:"PUT",body:JSON.stringify({label:form.label.value,html:form.html.value,enabled:form.enabled.checked})}); showToast("Saved"); loadPlacements(); }catch(err){ showToast(err.message,true); } }
 async function clearPlacement(slot){ if(!confirm("Clear this slot?")) return; try{ await api(`/api/admin/ad-placements/${slot}`,{method:"DELETE"}); showToast("Cleared"); loadPlacements(); }catch(e){ showToast(e.message,true); } }
 
@@ -667,7 +1519,7 @@ async function loadLiveW(){ try{ const {data}=await api("/api/admin/live-withdra
 async function deleteLiveW(id){ if(!confirm("Delete this entry?")) return; try{ await api(`/api/admin/live-withdrawals/${id}`,{method:"DELETE"}); showToast("Deleted"); loadLiveW(); }catch(e){ showToast(e.message,true); } }
 $('liveWForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/live-withdrawals",{method:"POST",body:JSON.stringify({name:$('lwName').value,amount:Number($('lwAmt').value),method:$('lwM').value})}); showToast("Entry added"); e.target.reset(); loadLiveW(); }catch(err){ showToast(err.message,true); } });
 
-async function loadBanners(){ const {data}=await api("/api/admin/banners"); cachedBanners=data; $('bannersList').innerHTML=data.map(b=>`<div class="list-item"><div style="display:flex;align-items:center;gap:12px;"><img src="${b.imageUrl}" style="height:40px;border-radius:6px;" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/><div><strong>${b.title||'No Title'}</strong><br><span style="font-size:11px;color:var(--text-muted);">${b.linkUrl||'No Link'}</span></div></div><div><button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No banners added.</p>'; }
+async function loadBanners(){ const {data}=await api("/api/admin/banners"); cachedBanners=data; $('bannersList').innerHTML=data.map(b=>`<div class="list-item"><div style="display:flex;align-items:center;gap:12px;"><img src="${b.imageUrl}" style="height:40px;border-radius:6px;border:1px solid var(--border);" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/><div><strong>${b.title||'No Title'}</strong><br><span style="font-size:11px;color:var(--text-muted);">${b.linkUrl||'No Link'}</span></div></div><div><button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No banners added.</p>'; }
 $('bannerForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/banners",{method:"POST",body:JSON.stringify({title:$('bTitle').value,description:$('bDesc').value,imageUrl:$('bImg').value,linkUrl:$('bLink').value})}); showToast("Banner Added"); e.target.reset(); loadBanners(); }catch(err){ showToast(err.message,true); } });
 async function deleteBanner(id){ if(!confirm("Delete banner?")) return; try{ await api(`/api/admin/banners/${id}`,{method:"DELETE"}); showToast("Deleted"); loadBanners(); }catch(e){ showToast(e.message,true); } }
 
@@ -690,17 +1542,17 @@ async function deleteNotification(id){ if(!confirm("Delete this notification?"))
 function toggleNotifTarget(){ $('targetIdRow').style.display=$('nTarget').value==='user'?'block':'none'; }
 $('notifForm').addEventListener('submit',async(e)=>{ e.preventDefault(); const target=$('nTarget').value==='user'?$('nTargetId').value:'all'; if(!target) return showToast("Enter a valid user ID",true); try{ await api("/api/admin/notifications",{method:"POST",body:JSON.stringify({title:$('nTitle').value,message:$('nMsg').value,target:target})}); showToast("Notification sent"); e.target.reset(); toggleNotifTarget(); loadNotifications(); }catch(err){ showToast(err.message,true); } });
 
-async function loadPaymentSettings(){ const {data}=await api("/api/admin/payment-settings"); const methods=['bKash','Nagad','USDT','LTC','ETH']; $('paymentSettingsContainer').innerHTML=`<form onsubmit="savePaymentSettings(event)">${methods.map(m=>`<div class="form-group" style="border-bottom:1px solid var(--border);padding-bottom:10px;"><label style="font-weight:600;margin-bottom:6px;"><input type="checkbox" name="en_${m}" ${data[m]?.enabled?'checked':''} style="margin-right:8px;"/> ${m}</label><input type="text" name="lbl_${m}" value="${data[m]?.label||m}" placeholder="Label" /></div>`).join('')}<button type="submit" class="btn btn-primary" style="margin-top:10px;">Save Settings</button></form>`; }
+async function loadPaymentSettings(){ const {data}=await api("/api/admin/payment-settings"); const methods=['bKash','Nagad','USDT','LTC','ETH']; $('paymentSettingsContainer').innerHTML=`<form onsubmit="savePaymentSettings(event)">${methods.map(m=>`<div class="form-group" style="border-bottom:1px solid var(--border);padding-bottom:14px;"><label style="font-weight:700;margin-bottom:8px;color:var(--text);"><input type="checkbox" name="en_${m}" ${data[m]?.enabled?'checked':''} style="margin-right:8px;"/> ${m}</label><input type="text" name="lbl_${m}" value="${data[m]?.label||m}" placeholder="Label" /></div>`).join('')}<button type="submit" class="btn btn-primary" style="margin-top:10px;">Save Settings</button></form>`; }
 async function savePaymentSettings(e){ e.preventDefault(); const form=e.target; const body={}; ['bKash','Nagad','USDT','LTC','ETH'].forEach(m=>{ body[m]={enabled:form[`en_${m}`].checked,label:form[`lbl_${m}`].value}; }); try{ await api("/api/admin/payment-settings",{method:"PUT",body:JSON.stringify(body)}); showToast("Payment settings saved"); }catch(err){ showToast(err.message,true); } }
 
 let supportLinks=[],channelsList=[];
 async function loadSettings(){ const {data}=await api("/api/admin/settings"); supportLinks=Array.isArray(data.supportUrl)?data.supportUrl:(data.supportUrl?[data.supportUrl]:[]); channelsList=Array.isArray(data.channels)?data.channels:[]; $('settingsFormContainer').innerHTML=`<div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName||'EarnWallet'}"/></div><div class="form-group"><label>Maintenance Mode</label><select id="setMaintenance"><option value="false" ${!data.maintenance?'selected':''}>Off</option><option value="true" ${data.maintenance?'selected':''}>On</option></select></div><div class="form-group"><label>Maintenance Message</label><textarea id="setMaintMsg" rows="2">${data.maintenanceMessage||''}</textarea></div><div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;">Support Links <button type="button" class="btn btn-success btn-sm" onclick="addSupportField()">+ Add Link</button></label><div id="supportLinksWrapper"></div></div><div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;">Channels / YouTube <button type="button" class="btn btn-success btn-sm" onclick="addChannelField()">+ Add Channel</button></label><div id="channelsWrapper"></div></div><div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw||100}"/></div><div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals||10}"/></div><button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>`; renderSupportFields(); renderChannelFields(); }
 function addSupportField(){ supportLinks.push(''); renderSupportFields(); }
-function renderSupportFields(){ $('supportLinksWrapper').innerHTML=supportLinks.map((link,i)=>`<div class="list-item" style="padding:5px;margin-bottom:5px;background:transparent;border:none;"><input type="url" value="${link}" onchange="updateSupportField(${i},this.value)" placeholder="https://t.me/Support" style="flex:1;"/><button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button></div>`).join(''); }
+function renderSupportFields(){ $('supportLinksWrapper').innerHTML=supportLinks.map((link,i)=>`<div class="list-item" style="padding:6px;margin-bottom:6px;background:transparent;border:none;"><input type="url" value="${link}" onchange="updateSupportField(${i},this.value)" placeholder="https://t.me/Support" style="flex:1;"/><button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button></div>`).join(''); }
 function updateSupportField(index,value){ supportLinks[index]=value; }
 function removeSupportField(index){ supportLinks.splice(index,1); renderSupportFields(); }
 function addChannelField(){ channelsList.push(''); renderChannelFields(); }
-function renderChannelFields(){ $('channelsWrapper').innerHTML=channelsList.map((ch,i)=>`<div class="list-item" style="padding:5px;margin-bottom:5px;background:transparent;border:none;"><input type="url" value="${ch}" onchange="updateChannelField(${i},this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;"/><button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button></div>`).join(''); }
+function renderChannelFields(){ $('channelsWrapper').innerHTML=channelsList.map((ch,i)=>`<div class="list-item" style="padding:6px;margin-bottom:6px;background:transparent;border:none;"><input type="url" value="${ch}" onchange="updateChannelField(${i},this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;"/><button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button></div>`).join(''); }
 function updateChannelField(index,value){ channelsList[index]=value; }
 function removeChannelField(index){ channelsList.splice(index,1); renderChannelFields(); }
 async function saveSettings(){ try{ const cleanSupport=supportLinks.map(l=>l.trim()).filter(Boolean); const cleanChannels=channelsList.map(c=>c.trim()).filter(Boolean); await api("/api/admin/settings",{method:"PUT",body:JSON.stringify({appName:$('setAppName').value,maintenance:$('setMaintenance').value==='true',maintenanceMessage:$('setMaintMsg').value,supportUrl:cleanSupport,channels:cleanChannels,minWithdraw:Number($('setMinWithdraw').value),requiredReferrals:Number($('setReqRefs').value)})}); showToast("Settings Saved!"); }catch(e){ showToast(e.message,true); } }
