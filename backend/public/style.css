@@ -2365,3 +2365,181 @@ label {
   .wallet-balance { font-size: 34px; }
   .wallet-amount { font-size: 36px; }
 }
+
+/* =========================================================
+   FoxiGrow-inspired compact user interface refresh
+   UI ONLY: keep existing app markup, API calls and behavior.
+   ========================================================= */
+:root {
+  --bg: #080d12;
+  --bg-secondary: #0d141b;
+  --card: #111b23;
+  --card-hover: #17232d;
+  --border: #22313b;
+  --border-light: #30434f;
+  --text: #edf5f7;
+  --text-secondary: #a3b4bc;
+  --text-muted: #71838d;
+  --accent: #35d49a;
+  --accent-light: #63e5b4;
+  --accent-glow: rgba(53, 212, 154, .13);
+  --accent-glow-strong: rgba(53, 212, 154, .22);
+  --success: #35d49a;
+  --danger: #f05262;
+  --warning: #f4bd62;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 13px;
+  --radius-xl: 16px;
+}
+
+html {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #40545e #0b1218;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+body, #app-main, main, .page, .card, .modal-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#app-main {
+  width: 100%;
+  overflow: visible;
+  padding-bottom: 14px;
+}
+
+main { padding: 11px 13px; }
+.page { width: 100%; overflow: visible; }
+.page-title { font-size: 17px; letter-spacing: -.25px; }
+.page-subtitle { margin-bottom: 12px; }
+.section-title { margin-top: 15px; margin-bottom: 8px; letter-spacing: .35px; }
+
+/* FoxiGrow-like restrained panels and compact spacing */
+.card, .balance-card, .profile-card, .refer-card, .menu-card,
+.daily-task-card, .ad-list-item, .channel-item {
+  border-color: var(--border);
+  box-shadow: 0 5px 18px rgba(0,0,0,.14);
+}
+.card { padding: 11px; margin-bottom: 9px; border-radius: 12px; }
+.card-title { margin-bottom: 8px; }
+.balance-card { border-radius: 14px; }
+.banner-slider { border-radius: 13px; }
+
+/* Smaller buttons throughout the user app */
+.btn {
+  width: auto;
+  min-height: 30px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  letter-spacing: .1px;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+.btn.ghost { padding: 5px 10px; }
+.btn.sm, .tab-btn, .tx-filter-btn {
+  min-height: 26px;
+  padding: 4px 9px;
+  font-size: 10px;
+}
+.btn.verify-btn, .verify-btn { min-height: 34px; padding: 7px 12px; }
+.watch-btn, .ad-list-item .watch-btn {
+  min-height: 27px;
+  padding: 5px 10px;
+  font-size: 10px;
+  border-radius: 8px;
+}
+.search-btn, .notif-icon-btn, .theme-btn {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  min-height: 29px;
+}
+
+/* Compact task and offer rows */
+.ad-list-item { padding: 9px 10px; gap: 8px; }
+.ad-list-item .left { gap: 9px; }
+.ad-list-item .left img,
+.ad-list-item .left > div:first-child {
+  width: 36px; height: 36px; border-radius: 9px; font-size: 17px;
+}
+.ad-list-item .title { font-size: 12px; }
+.ad-list-item .subtitle { font-size: 10px; }
+.ad-list-item .reward-usdt, .ad-list-item .reward-coin { font-size: 10.5px; }
+.daily-task-card { padding: 10px; margin-bottom: 9px; }
+.daily-task-icon { font-size: 19px; }
+.daily-task-title { font-size: 12px; }
+.daily-task-subtitle { font-size: 10px; }
+
+/* Keep horizontal scrolling only for intentional tab/carousel rows */
+.tabs-scroll, .wallet-tabs, .tx-filter-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.banner-slider, .banner-track { max-width: 100%; }
+img, video, iframe, canvas, svg { max-width: 100%; }
+input, select, textarea { max-width: 100%; }
+
+/* Restore a slim, visible, usable vertical scrollbar */
+::-webkit-scrollbar { width: 5px; height: 4px; }
+::-webkit-scrollbar-track { background: #0b1218; }
+::-webkit-scrollbar-thumb {
+  background: #40545e;
+  border: 1px solid #0b1218;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+.tabs-scroll::-webkit-scrollbar,
+.wallet-tabs::-webkit-scrollbar,
+.tx-filter-tabs::-webkit-scrollbar { height: 0; }
+
+.bottom-nav {
+  padding: 5px 0 calc(7px + env(safe-area-inset-bottom));
+  background: rgba(9, 16, 22, .97);
+  border-top-color: var(--border);
+  border-radius: 13px 13px 0 0;
+}
+.nav-item { gap: 2px; padding: 3px 7px; font-size: 9px; }
+.nav-item svg { width: 18px; height: 18px; }
+.nav-item.active { background: rgba(53, 212, 154, .09); }
+
+.modal-content, .bottom-sheet {
+  max-height: calc(90vh - env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 360px) {
+  main { padding: 9px 10px; }
+  .btn { padding: 5px 9px; font-size: 10px; }
+  .nav-item { padding-left: 5px; padding-right: 5px; }
+}
+
+@media (min-width: 600px) {
+  body { max-width: 680px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+  .bottom-nav { left: 50%; right: auto; width: min(100%, 680px); transform: translateX(-50%); }
+}
