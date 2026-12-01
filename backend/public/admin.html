@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EarnWallet Admin Panel</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
@@ -14,136 +14,628 @@
         /*          CSS VARIABLES & RESET             */
         /* ========================================= */
         :root {
-            --primary: #6c5ce7;
-            --primary-dark: #5a4bd1;
-            --primary-light: #a29bfe;
-            --success: #00b894;
-            --danger: #e17055;
-            --warning: #fdcb6e;
-            --info: #0984e3;
-            --bg-body: #f0f4f8;
-            --bg-card: #ffffff;
-            --bg-sidebar: #ffffff;
-            --bg-sidebar-hover: #f0f0f5;
-            --text-primary: #1a1a2e;
-            --text-secondary: #636e72;
-            --border: #e0e0e0;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-            --sidebar-width: 260px;
+            --bg-body: #0b0f19;
+            --bg-card: #151921;
+            --bg-sidebar: #0f131c;
+            --bg-hover: #1c2130;
+            --bg-input: #1a1f2e;
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --primary-light: #34d399;
+            --primary-glow: rgba(16, 185, 129, 0.15);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #1e293b;
+            --border-light: #334155;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.5);
             --radius: 16px;
             --radius-sm: 10px;
+            --sidebar-width: 260px;
         }
-        [data-theme="dark"] {
-            --bg-body: #0d1117;
-            --bg-card: #161b22;
-            --bg-sidebar: #161b22;
-            --bg-sidebar-hover: #21262d;
-            --text-primary: #e6edf3;
-            --text-secondary: #8b949e;
-            --border: #30363d;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+
+        [data-theme="light"] {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --bg-hover: #f8fafc;
+            --bg-input: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --border-light: #cbd5e1;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.08);
         }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
         body { background: var(--bg-body); color: var(--text-primary); display: flex; min-height: 100vh; padding-left: var(--sidebar-width); }
         a { text-decoration: none; color: inherit; }
         .flex-between { display: flex; justify-content: space-between; align-items: center; }
         .mb-12 { margin-bottom: 12px; }
         .mt-12 { margin-top: 12px; }
-        .text-muted { color: var(--text-secondary); }
+        .text-muted { color: var(--text-muted); }
         .text-center { text-align: center; }
+        .hidden { display: none !important; }
 
         /* ========================================= */
         /*              SIDEBAR                      */
         /* ========================================= */
-        .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border); overflow-y: auto; z-index: 1000; padding: 20px 0; transition: transform 0.3s ease; }
-        .sidebar .brand { padding: 0 24px 20px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
-        .sidebar .brand i { color: var(--primary); }
-        .sidebar .menu-label { padding: 12px 24px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); font-weight: 600; }
-        .sidebar .nav-item { display: flex; align-items: center; gap: 14px; padding: 10px 24px; color: var(--text-secondary); cursor: pointer; transition: 0.2s; border-left: 3px solid transparent; }
-        .sidebar .nav-item:hover, .sidebar .nav-item.active { background: var(--bg-sidebar-hover); color: var(--text-primary); border-left-color: var(--primary); }
-        .sidebar .nav-item i { width: 24px; text-align: center; font-size: 18px; }
-        .sidebar .logout-btn { margin-top: 20px; padding: 10px 24px; color: var(--danger); cursor: pointer; display: flex; align-items: center; gap: 14px; transition: 0.2s; }
-        .sidebar .logout-btn:hover { background: rgba(225, 112, 85, 0.1); }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            z-index: 1000;
+            padding: 24px 0;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar .brand {
+            padding: 0 24px 28px;
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-primary);
+        }
+
+        .sidebar .brand i {
+            color: var(--primary);
+            font-size: 24px;
+        }
+
+        .sidebar .menu-label {
+            padding: 16px 24px 8px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .sidebar .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 11px 24px;
+            margin: 2px 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .sidebar .nav-item.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .sidebar .nav-item i {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar .logout-btn {
+            margin: 20px 12px 0;
+            padding: 11px 24px;
+            color: var(--danger);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: all 0.2s ease;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.08);
+        }
 
         /* ========================================= */
         /*            MAIN CONTENT                    */
         /* ========================================= */
-        .main-content { flex: 1; padding: 24px; overflow-x: hidden; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-        .top-bar .page-title { font-size: 24px; font-weight: 600; }
-        .top-bar .actions { display: flex; gap: 12px; align-items: center; }
-        .top-bar .actions button { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); transition: 0.2s; }
-        .top-bar .actions button:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .main-content {
+            flex: 1;
+            padding: 28px 32px;
+            overflow-x: hidden;
+        }
 
-        .page { display: none; animation: fadeUp 0.4s ease; }
-        .page.active { display: block; }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .top-bar .page-title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .top-bar .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .top-bar .actions button {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .top-bar .actions button:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-light);
+        }
+
+        .page {
+            display: none;
+            animation: fadeUp 0.4s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
         /* ========================================= */
         /*              CARDS & COMPONENTS            */
         /* ========================================= */
-        .card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
-        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-        .stat-card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
-        .stat-card .icon { font-size: 28px; color: var(--primary); margin-bottom: 8px; }
-        .stat-card .num { font-size: 28px; font-weight: 700; color: var(--text-primary); }
-        .stat-card .label { font-size: 13px; color: var(--text-secondary); }
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 22px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
 
-        .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 13px; color: var(--text-secondary); }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-body); color: var(--text-primary); font-size: 14px; transition: 0.2s; outline: none; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15); }
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--border-light);
+        }
 
-        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border: none; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 14px; }
-        .btn-primary { background: var(--primary); color: #fff; }
-        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
-        .btn-success { background: var(--success); color: #fff; }
-        .btn-danger { background: var(--danger); color: #fff; }
-        .btn-warning { background: var(--warning); color: #2d3436; }
-        .btn-outline { border: 1px solid var(--border); background: transparent; color: var(--text-primary); }
-        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
 
-        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-body); border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 8px; flex-wrap: wrap; gap: 10px; }
-        .list-item .actions { display: flex; gap: 8px; }
-        .badge { padding: 2px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-        .badge-pending { background: #ffeaa7; color: #b7950b; }
-        .badge-completed, .badge-active, .badge-approved { background: #55efc4; color: #00b894; }
-        .badge-rejected, .badge-banned { background: #fab1a0; color: #c0392b; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 22px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-card .icon {
+            font-size: 26px;
+            color: var(--primary);
+            margin-bottom: 12px;
+            width: 48px;
+            height: 48px;
+            background: var(--primary-glow);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-card .num {
+            font-size: 30px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-card .label {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13px;
+            letter-spacing: 0.2px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--primary-glow);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: #1a1a2e;
+        }
+
+        .btn-outline {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-glow);
+        }
+
+        .btn-sm {
+            padding: 5px 14px;
+            font-size: 12px;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .list-item:hover {
+            border-color: var(--border-light);
+            transform: translateX(3px);
+        }
+
+        .list-item .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .badge {
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-pending {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--warning);
+        }
+
+        .badge-completed,
+        .badge-active,
+        .badge-approved {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--success);
+        }
+
+        .badge-rejected,
+        .badge-banned {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--danger);
+        }
 
         /* Chat UI */
-        .chat-container { display: flex; height: 400px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
-        .chat-sidebar { width: 30%; border-right: 1px solid var(--border); overflow-y: auto; background: var(--bg-body); }
-        .chat-user-item { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
-        .chat-user-item:hover, .chat-user-item.active { background: var(--bg-sidebar-hover); }
-        .chat-main { width: 70%; display: flex; flex-direction: column; }
-        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-        .chat-bubble { max-width: 80%; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
-        .chat-bubble.user { align-self: flex-start; background: var(--border); }
-        .chat-bubble.admin { align-self: flex-end; background: var(--primary); color: white; }
-        .chat-input-area { display: flex; padding: 12px; border-top: 1px solid var(--border); gap: 10px; }
-        .chat-input-area input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-body); color: var(--text-primary); }
+        .chat-container {
+            display: flex;
+            height: 450px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: var(--bg-card);
+        }
+
+        .chat-sidebar {
+            width: 30%;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            background: var(--bg-input);
+        }
+
+        .chat-user-item {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .chat-user-item:hover,
+        .chat-user-item.active {
+            background: var(--bg-hover);
+        }
+
+        .chat-main {
+            width: 70%;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-card);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-bubble {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .chat-bubble.user {
+            align-self: flex-start;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .chat-bubble.admin {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 14px;
+            border-top: 1px solid var(--border);
+            gap: 10px;
+            background: var(--bg-input);
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 11px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            outline: none;
+            font-size: 14px;
+        }
+
+        .chat-input-area input:focus {
+            border-color: var(--primary);
+        }
 
         /* ========================================= */
         /*               LOGIN PAGE                   */
         /* ========================================= */
-        #loginContainer { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; position: fixed; inset: 0; background: var(--bg-body); z-index: 9999; }
-        .login-box { background: var(--bg-card); border-radius: var(--radius); padding: 40px; max-width: 420px; width: 100%; border: 1px solid var(--border); box-shadow: var(--shadow); }
-        .login-box h2 { text-align: center; margin-bottom: 8px; font-size: 28px; }
-        .login-box p { text-align: center; color: var(--text-secondary); margin-bottom: 24px; }
-        .login-box .form-group { margin-bottom: 16px; }
-        .login-box .btn { width: 100%; justify-content: center; }
+        #loginContainer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-body);
+            z-index: 9999;
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 44px;
+            max-width: 420px;
+            width: 100%;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .login-box p {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+            font-size: 14px;
+        }
+
+        .login-box .form-group {
+            margin-bottom: 18px;
+        }
+
+        .login-box .btn {
+            width: 100%;
+            justify-content: center;
+            padding: 12px;
+            font-size: 14px;
+        }
 
         /* ========================================= */
         /*             TOAST NOTIFICATION             */
         /* ========================================= */
-        .toast { position: fixed; top: 24px; right: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 16px 24px; border-radius: var(--radius-sm); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15); z-index: 99999; display: none; animation: slideIn 0.3s ease; max-width: 400px; }
-        .toast.show { display: block; }
-        @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        .toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 16px 24px;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            z-index: 99999;
+            display: none;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+            font-size: 14px;
+            font-weight: 500;
+        }
 
-        .loader { display: inline-block; width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .hidden { display: none !important; }
+        .toast.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .loader {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -154,8 +646,24 @@
             .chat-container { flex-direction: column; height: 600px; }
             .chat-sidebar { width: 100%; height: 200px; }
             .chat-main { width: 100%; flex: 1; }
+            .main-content { padding: 20px; }
+            .stats-grid { grid-template-columns: 1fr; }
         }
-        .mobile-toggle { display: none; position: fixed; top: 16px; left: 16px; z-index: 1100; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; color: var(--text-primary); }
+
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 1100;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            cursor: pointer;
+            color: var(--text-primary);
+            font-size: 16px;
+        }
     </style>
 </head>
 <body>
@@ -197,7 +705,7 @@
         </div>
         <div class="menu-label">Main</div>
         <div class="nav-item active" data-page="pageDashboard"><i class="fas fa-chart-pie"></i> Dashboard</div>
-        
+
         <div class="menu-label">Management</div>
         <div class="nav-item" data-page="pageUsers"><i class="fas fa-users"></i> Users</div>
         <div class="nav-item" data-page="pageTasks"><i class="fas fa-tasks"></i> Tasks</div>
@@ -206,7 +714,7 @@
         <div class="nav-item" data-page="pageAds"><i class="fas fa-ad"></i> Ads</div>
         <div class="nav-item" data-page="pagePlacements"><i class="fas fa-th-large"></i> Ad Placements</div>
         <div class="nav-item" data-page="pageLiveW"><i class="fas fa-bolt"></i> Live Withdraws</div>
-        
+
         <div class="menu-label">NEW FEATURES</div>
         <div class="nav-item" data-page="pageBanners"><i class="fas fa-images"></i> Manage Banners</div>
         <div class="nav-item" data-page="pageFaq"><i class="fas fa-question-circle"></i> FAQ / Help Center</div>
@@ -218,7 +726,7 @@
         <div class="nav-item" data-page="pageNotifications"><i class="fas fa-bell"></i> Notifications</div>
         <div class="nav-item" data-page="pagePayments"><i class="fas fa-credit-card"></i> Payment Settings</div>
         <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> App Settings</div>
-        
+
         <div class="logout-btn" onclick="handleLogout()">
             <i class="fas fa-sign-out-alt"></i> Logout
         </div>
@@ -229,26 +737,43 @@
         <div class="top-bar">
             <h1 class="page-title" id="pageTitle">Dashboard</h1>
             <div class="actions">
-                <button onclick="toggleDarkMode()"><i class="fas fa-moon" id="themeIcon"></i></button>
-                <button onclick="refreshCurrentPage()"><i class="fas fa-sync-alt"></i></button>
+                <button onclick="toggleDarkMode()" title="Toggle Theme"><i class="fas fa-moon" id="themeIcon"></i></button>
+                <button onclick="refreshCurrentPage()" title="Refresh"><i class="fas fa-sync-alt"></i></button>
             </div>
         </div>
 
         <!-- DASHBOARD -->
         <div class="page active" id="pageDashboard">
             <div class="stats-grid" id="dashStats">
-                <div class="stat-card"><div class="icon"><i class="fas fa-users"></i></div><div class="num" id="totalUsers">0</div><div class="label">Total Users</div></div>
-                <div class="stat-card"><div class="icon"><i class="fas fa-user-check"></i></div><div class="num" id="activeUsers">0</div><div class="label">Active Users</div></div>
-                <div class="stat-card"><div class="icon"><i class="fas fa-dollar-sign"></i></div><div class="num" id="totalBalance">$0</div><div class="label">Total Balance</div></div>
-                <div class="stat-card"><div class="icon"><i class="fas fa-clock"></i></div><div class="num" id="pendingWithdraw">0</div><div class="label">Pending Withdraw</div></div>
+                <div class="stat-card">
+                    <div class="icon"><i class="fas fa-users"></i></div>
+                    <div class="num" id="totalUsers">0</div>
+                    <div class="label">Total Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon"><i class="fas fa-user-check"></i></div>
+                    <div class="num" id="activeUsers">0</div>
+                    <div class="label">Active Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon"><i class="fas fa-dollar-sign"></i></div>
+                    <div class="num" id="totalBalance">$0</div>
+                    <div class="label">Total Balance</div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon"><i class="fas fa-clock"></i></div>
+                    <div class="num" id="pendingWithdraw">0</div>
+                    <div class="label">Pending Withdraw</div>
+                </div>
             </div>
         </div>
 
         <!-- USERS -->
         <div class="page" id="pageUsers">
             <div class="flex-between mb-12">
-                <h2>User Management</h2>
-                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);" />
+                <h2 style="font-size:20px; font-weight:700;">User Management</h2>
+                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()"
+                    style="padding:10px 16px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-input); color:var(--text-primary); outline:none; font-size:14px; min-width:240px;" />
             </div>
             <div id="usersList"></div>
         </div>
@@ -256,7 +781,7 @@
         <!-- TASKS -->
         <div class="page" id="pageTasks">
             <div class="flex-between mb-12">
-                <h2>Task Management</h2>
+                <h2 style="font-size:20px; font-weight:700;">Task Management</h2>
             </div>
             <div class="card" id="taskFormCard">
                 <div class="card-title" id="taskFormTitle">Create New Task</div>
@@ -267,7 +792,7 @@
                     <div class="form-group"><label>URL (Optional)</label><input type="url" id="tUrl" placeholder="https://" /></div>
                     <div class="form-group"><label>Logo URL (Optional)</label><input type="url" id="tLogo" /></div>
                     <div class="form-group"><label>Reward ($)</label><input type="number" id="tReward" step="0.01" required /></div>
-                    <div class="form-group"><label><input type="checkbox" id="tProof" /> Requires Proof Submission</label></div>
+                    <div class="form-group"><label><input type="checkbox" id="tProof" style="margin-right:8px;" /> Requires Proof Submission</label></div>
                     <button type="submit" class="btn btn-primary" id="taskSubmitBtn">Create Task</button>
                     <button type="button" class="btn btn-danger hidden" id="taskCancelBtn" onclick="resetTaskForm()">Cancel Edit</button>
                 </form>
@@ -280,7 +805,7 @@
 
         <!-- SUBMISSIONS -->
         <div class="page" id="pageSubmissions">
-            <h2 class="mb-12">Pending Task Submissions</h2>
+            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Pending Task Submissions</h2>
             <div class="card">
                 <div id="submissionsList"></div>
             </div>
@@ -288,7 +813,7 @@
 
         <!-- WITHDRAWALS -->
         <div class="page" id="pageWithdraw">
-            <h2 class="mb-12">Withdrawal Management</h2>
+            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Withdrawal Management</h2>
             <div class="card">
                 <div class="card-title">Pending Requests</div>
                 <div id="withdrawList"></div>
@@ -297,7 +822,7 @@
 
         <!-- ADS -->
         <div class="page" id="pageAds">
-            <div class="flex-between mb-12"><h2>Ad Management</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Ad Management</h2></div>
             <div class="card">
                 <div class="card-title">Create New Ad</div>
                 <form id="adForm">
@@ -317,13 +842,13 @@
 
         <!-- AD PLACEMENTS -->
         <div class="page" id="pagePlacements">
-            <h2 class="mb-12">Ad Placements (HTML/Script)</h2>
+            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Ad Placements (HTML/Script)</h2>
             <div class="card" id="placementsContainer">Loading...</div>
         </div>
 
         <!-- LIVE WITHDRAWS -->
         <div class="page" id="pageLiveW">
-            <div class="flex-between mb-12"><h2>Live Withdrawals Feed</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Live Withdrawals Feed</h2></div>
             <div class="card">
                 <div class="card-title">Add New Entry</div>
                 <form id="liveWForm">
@@ -341,11 +866,9 @@
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- NEW FEATURE: BANNERS                           -->
-        <!-- ============================================== -->
+        <!-- BANNERS -->
         <div class="page" id="pageBanners">
-            <div class="flex-between mb-12"><h2>Home Banner Slider Management</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Home Banner Slider Management</h2></div>
             <div class="card">
                 <div class="card-title">Add New Banner</div>
                 <form id="bannerForm">
@@ -362,11 +885,9 @@
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- NEW FEATURE: FAQ                               -->
-        <!-- ============================================== -->
+        <!-- FAQ -->
         <div class="page" id="pageFaq">
-            <div class="flex-between mb-12"><h2>FAQ / Help Center Management</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">FAQ / Help Center Management</h2></div>
             <div class="card">
                 <div class="card-title">Add New FAQ</div>
                 <form id="faqForm">
@@ -381,11 +902,9 @@
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- NEW FEATURE: SUPPORT CHAT                      -->
-        <!-- ============================================== -->
+        <!-- SUPPORT CHAT -->
         <div class="page" id="pageSupport">
-            <div class="flex-between mb-12"><h2>Support Chat</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Support Chat</h2></div>
             <div class="chat-container">
                 <div class="chat-sidebar" id="chatUserList">
                     <p class="text-center text-muted mt-12">Loading chats...</p>
@@ -402,29 +921,25 @@
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- NEW FEATURE: ANNOUNCEMENT                      -->
-        <!-- ============================================== -->
+        <!-- ANNOUNCEMENT -->
         <div class="page" id="pageAnnouncement">
-            <div class="flex-between mb-12"><h2>Announcement Popup</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Announcement Popup</h2></div>
             <div class="card">
                 <div class="card-title">Configure Popup</div>
                 <form id="announcementForm">
                     <div class="form-group"><label>Title</label><input type="text" id="annTitle" placeholder="e.g. Big News!" /></div>
                     <div class="form-group"><label>Message</label><textarea id="annMsg" rows="4" placeholder="Write announcement details..." required></textarea></div>
                     <div class="form-group">
-                        <label><input type="checkbox" id="annActive" /> Show this popup to users on app open</label>
+                        <label><input type="checkbox" id="annActive" style="margin-right:8px;" /> Show this popup to users on app open</label>
                     </div>
                     <button type="submit" class="btn btn-primary">Save Announcement</button>
                 </form>
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- NEW FEATURE: WITHDRAW FEES                     -->
-        <!-- ============================================== -->
+        <!-- WITHDRAW FEES -->
         <div class="page" id="pageFees">
-            <div class="flex-between mb-12"><h2>Withdraw Fees (%)</h2></div>
+            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Withdraw Fees (%)</h2></div>
             <div class="card">
                 <div class="card-title">Configure Fees</div>
                 <form id="feesForm">
@@ -439,7 +954,7 @@
 
         <!-- NOTIFICATIONS -->
         <div class="page" id="pageNotifications">
-            <h2 class="mb-12">Send Notification</h2>
+            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Send Notification</h2>
             <div class="card">
                 <form id="notifForm">
                     <div class="form-group"><label>Title</label><input type="text" id="nTitle" required /></div>
@@ -462,13 +977,13 @@
 
         <!-- PAYMENT SETTINGS -->
         <div class="page" id="pagePayments">
-            <h2 class="mb-12">Payment Methods</h2>
+            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Payment Methods</h2>
             <div class="card" id="paymentSettingsContainer">Loading...</div>
         </div>
 
         <!-- APP SETTINGS -->
         <div class="page" id="pageSettings">
-            <h2 class="mb-12">App Settings</h2>
+            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">App Settings</h2>
             <div class="card" id="settingsFormContainer">Loading...</div>
         </div>
     </div>
@@ -526,10 +1041,10 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ email: email, password: pass })
                 });
-                
+
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || "Invalid credentials");
-                
+
                 currentToken = data.token;
                 localStorage.setItem('adminToken', currentToken);
 
@@ -571,12 +1086,12 @@
             item.addEventListener('click', function() {
                 document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
                 this.classList.add('active');
-                
+
                 document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
                 const pageId = this.dataset.page;
                 currentPage = pageId;
                 if ($(pageId)) $(pageId).classList.add('active');
-                
+
                 $('pageTitle').textContent = this.textContent.trim();
                 $('sidebar').classList.remove('open');
                 loadPageData(pageId);
@@ -586,8 +1101,8 @@
         $('mobileToggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
 
         function toggleDarkMode() {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            const isDark = document.documentElement.getAttribute('data-theme') === 'light';
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
             $('themeIcon').className = isDark ? 'fas fa-moon' : 'fas fa-sun';
         }
 
@@ -612,8 +1127,7 @@
                 if (pageId === 'pageAds') await loadAds();
                 if (pageId === 'pagePlacements') await loadPlacements();
                 if (pageId === 'pageLiveW') await loadLiveW();
-                
-                // NEW FEATURES
+
                 if (pageId === 'pageBanners') await loadBanners();
                 if (pageId === 'pageFaq') await loadFaqs();
                 if (pageId === 'pageSupport') await loadSupportChats();
@@ -649,14 +1163,14 @@
         }
         function renderUsers() {
             const search = $('userSearch').value.toLowerCase();
-            const filtered = cachedUsers.filter(u => 
-                (u.firstName && u.firstName.toLowerCase().includes(search)) || 
+            const filtered = cachedUsers.filter(u =>
+                (u.firstName && u.firstName.toLowerCase().includes(search)) ||
                 (u.telegramId && u.telegramId.includes(search))
             );
             $('usersList').innerHTML = filtered.map(u => `
                 <div class="list-item">
                     <div>
-                        <strong>${u.firstName || 'User'} ${u.lastName || ''}</strong> 
+                        <strong>${u.firstName || 'User'} ${u.lastName || ''}</strong>
                         <span class="badge badge-${u.status === 'banned' ? 'banned' : 'active'}">${u.status || 'active'}</span>
                         <br><span class="text-muted">ID: ${u.telegramId} | Balance: $${Number(u.balance||0).toFixed(2)}</span>
                     </div>
@@ -870,11 +1384,11 @@
                 const p = data[slot] || { label: 'Advertisement', html: '', enabled: false };
                 return `
                     <div class="card" style="box-shadow:none; border:1px solid var(--border); margin-bottom:16px;">
-                        <h3 style="text-transform:capitalize;margin-bottom:10px;">${slot} Slot</h3>
+                        <h3 style="text-transform:capitalize;margin-bottom:12px; font-size:16px;">${slot} Slot</h3>
                         <form onsubmit="savePlacement(event, '${slot}')">
                             <div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}" /></div>
                             <div class="form-group"><label>HTML / Script</label><textarea name="html" rows="4">${p.html}</textarea></div>
-                            <div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled ? 'checked' : ''} /> Enabled</label></div>
+                            <div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled ? 'checked' : ''} style="margin-right:8px;" /> Enabled</label></div>
                             <button type="submit" class="btn btn-primary btn-sm">Save</button>
                             ${p.enabled || p.html ? `<button type="button" class="btn btn-danger btn-sm" onclick="clearPlacement('${slot}')">Clear</button>` : ''}
                         </form>
@@ -959,8 +1473,8 @@
             cachedBanners = data;
             $('bannersList').innerHTML = data.map(b => `
                 <div class="list-item">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <img src="${b.imageUrl}" style="height:40px; border-radius:4px;" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <img src="${b.imageUrl}" style="height:44px; border-radius:8px;" onerror="this.src='https://via.placeholder.com/60x44?text=IMG'"/>
                         <div>
                             <strong>${b.title || 'No Title'}</strong><br>
                             <span class="text-muted" style="font-size:12px;">${b.linkUrl || 'No Link'}</span>
@@ -1065,7 +1579,7 @@
             if (!currentChatUserId) return showToast("Select a user first", true);
             const msg = $('adminReplyInput').value;
             if (!msg) return;
-            
+
             try {
                 await api('/api/admin/support/reply', {
                     method: 'POST',
@@ -1181,8 +1695,8 @@
             $('paymentSettingsContainer').innerHTML = `
                 <form onsubmit="savePaymentSettings(event)">
                     ${methods.map(m => `
-                        <div class="form-group" style="border-bottom:1px solid var(--border); padding-bottom:10px;">
-                            <label style="font-weight:bold; margin-bottom:6px;"><input type="checkbox" name="en_${m}" ${data[m]?.enabled ? 'checked' : ''} style="margin-right:6px;"/> ${m}</label>
+                        <div class="form-group" style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+                            <label style="font-weight:600; margin-bottom:8px;"><input type="checkbox" name="en_${m}" ${data[m]?.enabled ? 'checked' : ''} style="margin-right:8px;"/> ${m}</label>
                             <input type="text" name="lbl_${m}" value="${data[m]?.label || m}" placeholder="Label" />
                         </div>
                     `).join('')}
@@ -1226,7 +1740,7 @@
                     </select>
                 </div>
                 <div class="form-group"><label>Maintenance Message</label><textarea id="setMaintMsg" rows="2">${data.maintenanceMessage || ''}</textarea></div>
-                
+
                 <div class="form-group">
                     <label class="flex-between">Support Links <button type="button" class="btn btn-success btn-sm" onclick="addSupportField()">+ Add Link</button></label>
                     <div id="supportLinksWrapper"></div>
@@ -1248,7 +1762,7 @@
         function addSupportField() { supportLinks.push(''); renderSupportFields(); }
         function renderSupportFields() {
             $('supportLinksWrapper').innerHTML = supportLinks.map((link, i) => `
-                <div class="list-item" style="padding: 5px; margin-bottom: 5px; background: transparent; border: none;">
+                <div class="list-item" style="padding: 6px; margin-bottom: 6px; background: transparent; border: none;">
                     <input type="url" value="${link}" onchange="updateSupportField(${i}, this.value)" placeholder="https://t.me/Support" style="flex:1;" />
                     <button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button>
                 </div>
@@ -1260,7 +1774,7 @@
         function addChannelField() { channelsList.push(''); renderChannelFields(); }
         function renderChannelFields() {
             $('channelsWrapper').innerHTML = channelsList.map((ch, i) => `
-                <div class="list-item" style="padding: 5px; margin-bottom: 5px; background: transparent; border: none;">
+                <div class="list-item" style="padding: 6px; margin-bottom: 6px; background: transparent; border: none;">
                     <input type="url" value="${ch}" onchange="updateChannelField(${i}, this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;" />
                     <button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button>
                 </div>
