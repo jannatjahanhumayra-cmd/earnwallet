@@ -1,5 +1,6 @@
 /* =========================================================
-   EarnWallet - Frontend App Logic (Fixed + Secure)
+   EarnWallet - User App Logic v1.1.0
+   Features: 1-4 (original), 13,14,15,18,20,21,23-30
    ========================================================= */
 
 const tg = window.Telegram?.WebApp;
@@ -16,22 +17,28 @@ const state = {
   config: {},
   ads: [],
   tasks: [],
+  banners: [],
+  channels: [],
+  wallet: { main: 0, bonus: 0, pending: 0, activeTab: 'main' },
   currentAd: null,
   currentTask: null,
   uploadedImageBase64: null,
   filterType: 'all',
   adsFilterType: 'all',
-  adTimer: null,
+  historyFilter: 'all',
+  historyCache: [],
   adInterval: null,
-  booted: false
+  bannerIndex: 0,
+  bannerTimer: null,
+  notifCount: 0,
+  booted: false,
+  lastAnnouncementShown: null
 };
 
 /* =========================================================
    SAFE HELPERS
    ========================================================= */
-function el(id) {
-  return document.getElementById(id);
-}
+const el = (id) => document.getElementById(id);
 
 function h(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -43,20 +50,20 @@ function fmt(n) {
   return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
-function toUSD(coins) {
-  return (Number(coins) / 100).toFixed(3);
+function toUSD(coins, digits = 2) {
+  return (Number(coins) / 100).toFixed(digits);
 }
 
 function safeSet(id, text) {
   const node = el(id);
-  if (!node) { console.warn('[DOM] missing #' + id); return false; }
+  if (!node) return false;
   node.textContent = text;
   return true;
 }
 
 function safeHtml(id, html) {
   const node = el(id);
-  if (!node) { console.warn('[DOM] missing #' + id); return false; }
+  if (!node) return false;
   node.innerHTML = html;
   return true;
 }
@@ -94,6 +101,18 @@ function toast(msg, type = 'info') {
   }, 2500);
 }
 
+/* ========== FEATURE 30: HAPTIC FEEDBACK ========== */
+function haptic(type = 'light') {
+  try {
+    if (!tg?.HapticFeedback) return;
+    if (type === 'success' || type === 'error' || type === 'warning') {
+      tg.HapticFeedback.notificationOccurred(type);
+    } else {
+      tg.HapticFeedback.impactOccurred(type);
+    }
+  } catch (_) {}
+}
+
 /* =========================================================
    API HELPER
    ========================================================= */
@@ -123,15 +142,269 @@ async function api(path, opts = {}) {
 }
 
 /* =========================================================
-   CHANNEL GATE
+   FEATURE 24: THEME (Dark/Light)
+   ========================================================= */
+function initTheme() {
+  const saved = localStorage.getItem('ew_theme') || 'dark';
+  applyTheme(saved);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+  try { tg?.setHeaderColor?.(theme === 'light' ? '#f5f5f7' : '#0a0a0f'); } catch (_) {}
+  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f5f5f7' : '#0a0a0f'); } catch (_) {}
+
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === theme);
+  });
+}
+
+function setTheme(theme) {
+  haptic('light');
+  localStorage.setItem('ew_theme', theme);
+  applyTheme(theme);
+}
+
+/* =========================================================
+   FEATURE 25: LANGUAGE SWITCHER
+   ========================================================= */
+const LANG_STRINGS = {
+  en: {
+    welcome: 'Welcome',
+    balance: 'Balance',
+    home: 'Home', tasks: 'Tasks', rank: 'Rank', ads: 'Ads', refer: 'Refer', profile: 'Profile',
+    withdraw: 'Withdraw', support: 'Support', notifications: 'Notifications'
+  },
+  bn: {
+    welcome: 'স্বাগতম',
+    balance: 'ব্যালেন্স',
+    home: 'হোম', tasks: 'টাস্ক', rank: 'র‍্যাংক', ads: 'বিজ্ঞাপন', refer: 'রেফার', profile: 'প্রোফাইল',
+    withdraw: 'উত্তোলন', support: 'সাপোর্ট', notifications: 'নোটিফিকেশন'
+  },
+  hi: {
+    welcome: 'स्वागत है',
+    balance: 'बैलेंस',
+    home: 'होम', tasks: 'टास्क', rank: 'रैंक', ads: 'विज्ञापन', refer: 'रेफर', profile: 'प्रोफ़ाइल',
+    withdraw: 'निकासी', support: 'सहायता', notifications: 'सूचनाएं'
+  }
+};
+
+function t(key) {
+  const lang = localStorage.getItem('ew_lang') || 'en';
+  return (LANG_STRINGS[lang] || LANG_STRINGS.en)[key] || key;
+}
+
+function initLanguage() {
+  const saved = localStorage.getItem('ew_lang') || 'en';
+  const select = el('langSelect');
+  if (select) select.value = saved;
+}
+
+function setLanguage(lang) {
+  haptic('light');
+  localStorage.setItem('ew_lang', lang);
+  toast(`Language set to ${lang === 'bn' ? 'বাংলা' : lang === 'hi' ? 'हिन्दी' : 'English'}`);
+}
+
+/* =========================================================
+   FEATURE 26: ACCENT COLOR
+   ========================================================= */
+function initAccentColor() {
+  const saved = localStorage.getItem('ew_accent') || '#ff6b35';
+  applyAccentColor(saved);
+}
+
+function applyAccentColor(color) {
+  const hex = color.replace('#', '');
+  const r = parseInt(hex.substr(0, 2), 16);
+  const g = parseInt(hex.substr(2, 2), 16);
+  const b = parseInt(hex.substr(4, 2), 16);
+  const lighter = `#${Math.min(255, r + 30).toString(16).padStart(2, '0')}${Math.min(255, g + 30).toString(16).padStart(2, '0')}${Math.min(255, b + 30).toString(16).padStart(2, '0')}`;
+
+  document.documentElement.style.setProperty('--acc', color);
+  document.documentElement.style.setProperty('--acc-light', lighter);
+  document.documentElement.style.setProperty('--acc-glow', `rgba(${r},${g},${b},0.2)`);
+
+  document.querySelectorAll('.color-dot').forEach(dot => {
+    dot.classList.toggle('active', dot.style.background && dot.style.background.includes(color));
+  });
+}
+
+function setAccentColor(color, btn) {
+  haptic('light');
+  localStorage.setItem('ew_accent', color);
+  applyAccentColor(color);
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+/* =========================================================
+   FEATURE 28: BOTTOM SHEET MODALS
+   ========================================================= */
+function openModal(id) {
+  haptic('light');
+  const node = el(id);
+  if (!node) return;
+  node.classList.add('active');
+}
+
+function closeModal(id) {
+  const node = el(id);
+  if (!node) return;
+  node.classList.remove('active');
+
+  if (id === 'adModal' && state.adInterval) {
+    clearInterval(state.adInterval);
+    state.adInterval = null;
+  }
+}
+
+// Close on backdrop click
+document.addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal')) {
+    e.target.classList.remove('active');
+    if (e.target.id === 'adModal' && state.adInterval) {
+      clearInterval(state.adInterval);
+      state.adInterval = null;
+    }
+  }
+});
+
+/* =========================================================
+   FEATURE 29: PULL TO REFRESH
+   ========================================================= */
+let pullStartY = 0;
+let pullActive = false;
+let pullTriggered = false;
+
+function initPullToRefresh() {
+  const indicator = el('pullRefreshIndicator');
+  if (!indicator) return;
+
+  document.addEventListener('touchstart', (e) => {
+    if (window.scrollY === 0 && e.touches.length === 1) {
+      pullStartY = e.touches[0].clientY;
+      pullActive = true;
+      pullTriggered = false;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!pullActive) return;
+    const dy = e.touches[0].clientY - pullStartY;
+    if (dy > 0 && window.scrollY === 0) {
+      const pull = Math.min(dy * 0.5, 100);
+      indicator.style.transform = `translate(-50%, ${pull - 100}px)`;
+      if (pull > 60 && !pullTriggered) {
+        indicator.classList.add('active');
+      }
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    if (!pullActive) return;
+    pullActive = false;
+
+    const transform = indicator.style.transform;
+    if (transform && indicator.classList.contains('active')) {
+      pullTriggered = true;
+      haptic('medium');
+      refreshAppData();
+      setTimeout(() => {
+        indicator.classList.remove('active');
+        indicator.style.transform = 'translate(-50%, -100px)';
+      }, 800);
+    } else {
+      indicator.style.transform = 'translate(-50%, -100px)';
+    }
+  }, { passive: true });
+}
+
+async function refreshAppData() {
+  try {
+    await loadProfile();
+    await Promise.allSettled([
+      loadLiveFeed(), loadBanners(), loadNotifications(),
+      loadAdsForPage(), loadTasks(), loadLeaderboard(), loadReferrals()
+    ]);
+    toast('Refreshed!', 'success');
+  } catch (_) {
+    toast('Refresh failed', 'error');
+  }
+}
+
+/* =========================================================
+   FEATURE 27: SKELETON HELPERS
+   ========================================================= */
+function showSkeleton(containerId, count = 2) {
+  const container = el(containerId);
+  if (!container) return;
+  container.innerHTML = Array(count).fill('<div class="skeleton-card"></div>').join('');
+}
+
+function showSkeletonRows(containerId, count = 3) {
+  const container = el(containerId);
+  if (!container) return;
+  container.innerHTML = Array(count).fill('<div class="skeleton-row"></div>').join('');
+}
+
+/* =========================================================
+   FEATURE 1: CHANNEL GATE (Dynamic from admin)
    ========================================================= */
 async function checkChannelGate() {
   try {
     const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
-    return res.joined === true;
-  } catch (_) {
-    return false;
+    return {
+      joined: res.joined === true,
+      channels: Array.isArray(res.channels) ? res.channels : [],
+      missing: Array.isArray(res.missing) ? res.missing : []
+    };
+  } catch (e) {
+    return { joined: false, channels: [], missing: [], error: e.message };
   }
+}
+
+async function renderChannelGate(channels) {
+  const container = el('gateChannelList');
+  if (!container) return;
+
+  // Fetch channels from config if not provided
+  let list = channels;
+  if (!list || !list.length) {
+    try {
+      const cfg = state.config.channels || [];
+      list = cfg.map(c => ({ url: c, name: extractChannelName(c), joined: false }));
+    } catch (_) { list = []; }
+  }
+
+  if (!list.length) {
+    container.innerHTML = '<p class="muted" style="font-size:12px;">No channels configured. Please contact support.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map((ch, i) => {
+    const url = typeof ch === 'string' ? ch : (ch.url || '');
+    const name = typeof ch === 'string' ? extractChannelName(ch) : (ch.name || extractChannelName(url));
+    const joined = ch.joined === true;
+    return `
+      <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="gate-channel-item" onclick="haptic('light')">
+        <span class="gate-ch-icon">${joined ? '✅' : '📢'}</span>
+        <span class="gate-ch-name">${h(name)}</span>
+        <span class="gate-ch-arrow">›</span>
+      </a>
+    `;
+  }).join('');
+}
+
+function extractChannelName(url) {
+  if (!url) return 'Channel';
+  const s = String(url);
+  if (s.includes('t.me/')) {
+    const name = s.split('t.me/')[1].split('?')[0].replace(/^@/, '');
+    return '@' + name;
+  }
+  if (s.includes('youtube.com/') || s.includes('youtu.be/')) return 'YouTube Channel';
+  return 'Channel';
 }
 
 async function verifyChannel() {
@@ -139,6 +412,7 @@ async function verifyChannel() {
   const msg = el('verifyMsg');
   if (!btn || !msg) return;
 
+  haptic('medium');
   btn.textContent = 'Verifying...';
   btn.disabled = true;
   msg.textContent = '';
@@ -147,20 +421,23 @@ async function verifyChannel() {
   try {
     const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
     if (res.joined) {
-      msg.textContent = ' Verified! Loading...';
+      msg.textContent = '✅ Verified! Loading...';
       msg.style.color = 'var(--ok)';
+      haptic('success');
       safeShow('channelGate', 'none');
       safeShow('loader', 'flex');
       state.booted = false;
       boot();
     } else {
-      throw new Error(res.error || 'You have not joined all channels.');
+      const missing = Array.isArray(res.missing) ? res.missing.join(', ') : '';
+      throw new Error(missing ? `Please join: ${missing}` : (res.error || 'Join all channels first.'));
     }
   } catch (e) {
     msg.style.color = 'var(--bad)';
     msg.textContent = String(e.message || 'Verification failed').slice(0, 200);
     btn.textContent = 'Try Again';
     btn.disabled = false;
+    haptic('error');
   }
 }
 
@@ -187,17 +464,12 @@ async function boot() {
       return;
     }
 
-    // Update gate channel links from config
-    if (Array.isArray(state.config.channels) && state.config.channels.length > 0) {
-      const ch1 = el('gateChannel1');
-      const ch2 = el('gateChannel2');
-      if (ch1 && typeof state.config.channels[0] === 'string') ch1.href = state.config.channels[0];
-      if (ch2 && state.config.channels.length > 1 && typeof state.config.channels[1] === 'string') ch2.href = state.config.channels[1];
-    }
+    state.channels = Array.isArray(state.config.channels) ? state.config.channels : [];
 
-    // Channel gate (server-verified)
-    const joined = await checkChannelGate();
-    if (!joined) {
+    // Feature 1: Check gate
+    const gateRes = await checkChannelGate();
+    if (!gateRes.joined) {
+      await renderChannelGate(gateRes.channels.length ? gateRes.channels : null);
       safeShow('loader', 'none');
       safeShow('channelGate', 'flex');
       return;
@@ -209,21 +481,30 @@ async function boot() {
     safeShow('app-header', 'flex');
     safeShow('app-main', 'block');
     safeShow('app-nav', 'flex');
+    safeShow('floatingButtons', 'flex');
 
-    // Load content in parallel
+    // Load data in parallel
     await Promise.allSettled([
-      safeCall(loadLiveFeed, 'liveFeed'),
-      safeCall(loadAds, 'ads'),
-      safeCall(loadAdsForPage, 'adsPage'),
-      safeCall(loadTasks, 'tasks'),
-      safeCall(loadReferrals, 'referrals'),
-      safeCall(loadWallet, 'wallet'),
-      safeCall(loadNotifications, 'notifications'),
-      safeCall(loadLeaderboard, 'leaderboard'),
-      safeCall(loadBanner, 'banner')
+      loadLiveFeed(),
+      loadBanners(),
+      loadAdsForPage(),
+      loadTasks(),
+      loadReferrals(),
+      loadWallet(),
+      loadNotifications(),
+      loadLeaderboard(),
+      loadFaq(),
+      loadChatMessages()
     ]);
 
     updatePaymentOptions();
+    initTheme();
+    initLanguage();
+    initAccentColor();
+    initPullToRefresh();
+
+    // Feature 21: Check for announcement popup
+    setTimeout(checkAnnouncementPopup, 1500);
 
   } catch (e) {
     console.error('Boot failed:', e);
@@ -236,11 +517,6 @@ async function boot() {
     }
     state.booted = false;
   }
-}
-
-async function safeCall(fn, name) {
-  try { await fn(); }
-  catch (e) { console.warn(`[${name}] failed:`, e.message); }
 }
 
 /* =========================================================
@@ -268,13 +544,49 @@ async function loadProfile() {
   const pp = el('profPic'); if (pp) pp.src = picUrl;
   safeSet('profName', data.firstName || 'User');
   safeSet('profBalanceTop', String(data.balance || 0));
-  safeSet('profWalletBalance', String(Math.floor(data.balance / 100) || 0));
+
+  // Feature 13: Multi-wallet
+  updateWalletDisplay({
+    main: Number(data.balance || 0),
+    bonus: Number(data.bonusBalance || 0),
+    pending: Number(data.pendingBalance || 0)
+  });
+}
+
+/* =========================================================
+   FEATURE 13: MULTI WALLET
+   ========================================================= */
+function updateWalletDisplay(wallet) {
+  state.wallet.main = wallet.main || 0;
+  state.wallet.bonus = wallet.bonus || 0;
+  state.wallet.pending = wallet.pending || 0;
+
+  safeSet('wtMain', toUSD(state.wallet.main));
+  safeSet('wtBonus', toUSD(state.wallet.bonus));
+  safeSet('wtPending', toUSD(state.wallet.pending));
+
+  const current = state.wallet[state.wallet.activeTab] || 0;
+  const mainPart = Math.floor(current / 100);
+  const subPart = (current % 100).toString().padStart(2, '0').slice(0, 2);
+  safeSet('profWalletBalance', String(mainPart));
+  const unitEl = document.querySelector('.wallet-unit');
+  if (unitEl) unitEl.textContent = `.${subPart} USDT`;
+}
+
+function switchWalletTab(tab, btn) {
+  haptic('light');
+  if (!['main', 'bonus', 'pending'].includes(tab)) return;
+  state.wallet.activeTab = tab;
+  document.querySelectorAll('.wallet-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  updateWalletDisplay(state.wallet);
 }
 
 /* =========================================================
    NAVIGATION
    ========================================================= */
 function switchPage(pageId, navEl) {
+  haptic('light');
   const allowed = ['home', 'tasks', 'rank', 'ads', 'refer', 'profile', 'wallet'];
   if (!allowed.includes(pageId)) return;
 
@@ -286,49 +598,332 @@ function switchPage(pageId, navEl) {
   if (navEl) navEl.classList.add('active');
 
   // Load page-specific data
-  if (pageId === 'ads') {
-    loadAdsForPage();
-  } else if (pageId === 'tasks') {
-    loadTasks();
-  } else if (pageId === 'rank') {
-    loadLeaderboard();
-  } else if (pageId === 'refer') {
-    loadReferrals();
-  } else if (pageId === 'wallet') {
-    loadWallet();
-  }
+  if (pageId === 'ads') loadAdsForPage();
+  else if (pageId === 'tasks') loadTasks();
+  else if (pageId === 'rank') loadLeaderboard();
+  else if (pageId === 'refer') loadReferrals();
+  else if (pageId === 'wallet') loadWallet();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /* =========================================================
-   BANNER
+   FEATURE 2: BANNER SLIDER (Auto-scroll)
    ========================================================= */
-async function loadBanner() {
-  if (!el('scrollBanner')) return;
+async function loadBanners() {
+  const track = el('bannerTrack');
+  const dots = el('bannerDots');
+  if (!track) return;
+
   try {
-    const { data } = await api('/api/ad-placements');
-    if (data?.top?.html) {
-      const clean = String(data.top.html).replace(/<script[\s\S]*?<\/script>/gi, '').slice(0, 5000);
-      safeHtml('scrollBanner', `<div class="banner-item">${clean}</div>`);
-    } else {
-      safeHtml('scrollBanner', `<div class="banner-item">Welcome to EarnWallet! Start earning now.</div>`);
+    const { data } = await api('/api/banners');
+    const banners = Array.isArray(data) ? data : [];
+    state.banners = banners;
+
+    if (!banners.length) {
+      track.innerHTML = `<div class="banner-slide"><div class="banner-content"><h4>Welcome to EarnWallet!</h4><p>Start earning now</p></div></div>`;
+      if (dots) dots.innerHTML = '';
+      return;
     }
+
+    track.innerHTML = banners.map(b => {
+      const img = (typeof b.imageUrl === 'string' && b.imageUrl.startsWith('http')) ? b.imageUrl : '';
+      const link = (typeof b.linkUrl === 'string' && b.linkUrl.startsWith('http')) ? b.linkUrl : '';
+      const safeLink = link ? h(link) : 'javascript:void(0)';
+      return `
+        <div class="banner-slide" ${link ? `onclick="openBannerLink('${safeLink}')"` : ''}>
+          ${img ? `<img src="${h(img)}" alt="${h(b.title || '')}" onerror="this.style.display='none'" />` : ''}
+          <div class="banner-content">
+            ${b.title ? `<h4>${h(b.title)}</h4>` : ''}
+            ${b.description ? `<p>${h(b.description)}</p>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (dots) {
+      dots.innerHTML = banners.map((_, i) =>
+        `<span class="banner-dot ${i === 0 ? 'active' : ''}" onclick="goToBanner(${i})"></span>`
+      ).join('');
+    }
+
+    state.bannerIndex = 0;
+    updateBannerPosition();
+    startBannerAutoSlide();
+
   } catch (_) {
-    safeHtml('scrollBanner', `<div class="banner-item">Welcome to EarnWallet!</div>`);
+    track.innerHTML = `<div class="banner-slide"><div class="banner-content"><h4>Welcome to EarnWallet!</h4></div></div>`;
   }
+}
+
+function updateBannerPosition() {
+  const track = el('bannerTrack');
+  if (!track || !state.banners.length) return;
+  track.style.transform = `translateX(-${state.bannerIndex * 100}%)`;
+  document.querySelectorAll('.banner-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === state.bannerIndex);
+  });
+}
+
+function goToBanner(i) {
+  state.bannerIndex = i;
+  updateBannerPosition();
+  startBannerAutoSlide();
+}
+
+function startBannerAutoSlide() {
+  if (state.bannerTimer) clearInterval(state.bannerTimer);
+  if (state.banners.length <= 1) return;
+  state.bannerTimer = setInterval(() => {
+    state.bannerIndex = (state.bannerIndex + 1) % state.banners.length;
+    updateBannerPosition();
+  }, 4000);
+}
+
+function openBannerLink(url) {
+  haptic('light');
+  if (!url || url === 'javascript:void(0)') return;
+  try {
+    if (tg?.openLink) tg.openLink(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (_) {}
+}
+
+/* =========================================================
+   FEATURE 3: NOTIFICATIONS (badge + modal)
+   ========================================================= */
+async function loadNotifications() {
+  try {
+    const { data } = await api('/api/notifications');
+    const items = Array.isArray(data) ? data : [];
+
+    // Feature 3: badge count
+    const badge = el('notifBadge');
+    state.notifCount = items.length;
+    if (badge) {
+      if (items.length > 0) {
+        badge.textContent = items.length > 99 ? '99+' : String(items.length);
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    if (!items.length) {
+      safeHtml('modalNotifyList', '<p class="muted" style="text-align:center;font-size:12px;">No notifications.</p>');
+      return;
+    }
+
+    safeHtml('modalNotifyList', items.map(n => {
+      const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
+      return `
+        <div style="background:var(--bg);padding:10px;border-radius:8px;border-left:3px solid var(--acc);">
+          <div style="font-weight:700;color:var(--acc);margin-bottom:4px;font-size:13px;">${h(n.title)}</div>
+          <div style="font-size:12px;margin-bottom:6px;">${h(n.message)}</div>
+          <div style="font-size:10px;color:var(--txt-muted);">${h(dt)}</div>
+        </div>
+      `;
+    }).join(''));
+  } catch (_) {}
+}
+
+function openNotificationsModal() {
+  haptic('light');
+  openModal('notifyModal');
+}
+
+/* =========================================================
+   FEATURE 21: ANNOUNCEMENT POPUP
+   ========================================================= */
+function checkAnnouncementPopup() {
+  try {
+    const ann = state.config.announcement;
+    if (!ann || !ann.active || !ann.message) return;
+
+    const key = 'ew_last_ann_' + (ann.id || ann.message.slice(0, 20));
+    if (localStorage.getItem(key) === '1') return;
+
+    safeSet('annTitle', ann.title || '📣 Announcement');
+    safeSet('annMessage', ann.message);
+    openModal('announcementModal');
+    localStorage.setItem(key, '1');
+  } catch (_) {}
+}
+
+/* =========================================================
+   FEATURE 4: FLOATING BUTTONS
+   ========================================================= */
+function openSupportChat() {
+  haptic('light');
+  openModal('supportModal');
+  loadChatMessages();
+}
+
+function openChannelsModal() {
+  haptic('light');
+  const container = el('channelsList');
+  if (!container) return;
+
+  const channels = state.config.channels || [];
+  if (!channels.length) {
+    container.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;">No channels configured.</p>';
+  } else {
+    container.innerHTML = channels.map(ch => {
+      const url = typeof ch === 'string' ? ch : ch.url;
+      if (!url) return '';
+      const name = extractChannelName(url);
+      return `
+        <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="channel-item" onclick="haptic('light')">
+          <span class="channel-item-icon">📢</span>
+          <div class="channel-item-info">
+            <div class="channel-item-name">${h(name)}</div>
+            <div class="channel-item-sub">Tap to join</div>
+          </div>
+          <span class="channel-item-arrow">›</span>
+        </a>
+      `;
+    }).join('');
+  }
+
+  openModal('channelsModal');
+}
+
+/* =========================================================
+   FEATURE 20: SUPPORT CHAT
+   ========================================================= */
+async function loadChatMessages() {
+  const container = el('chatMessages');
+  if (!container) return;
+
+  try {
+    const { data } = await api('/api/support/messages');
+    const messages = Array.isArray(data) ? data : [];
+
+    if (!messages.length) {
+      container.innerHTML = `
+        <div class="chat-empty">
+          <div class="chat-empty-icon">💬</div>
+          <p>No messages yet</p>
+          <p class="chat-empty-sub">Send us a message and we'll reply soon.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = messages.map(m => {
+      const isUser = m.sender === 'user';
+      const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+        <div class="chat-bubble ${isUser ? 'user' : 'admin'}">
+          ${h(m.message)}
+          <span class="chat-time">${h(time)}</span>
+        </div>
+      `;
+    }).join('');
+
+    container.scrollTop = container.scrollHeight;
+  } catch (_) {}
+}
+
+async function sendSupportMessage() {
+  const input = el('chatInput');
+  if (!input) return;
+  const message = (input.value || '').trim();
+
+  if (!message) return;
+  if (message.length > 500) {
+    toast('Message too long (max 500)', 'error');
+    return;
+  }
+
+  haptic('medium');
+  input.value = '';
+  input.disabled = true;
+
+  try {
+    await api('/api/support/messages', {
+      method: 'POST',
+      body: JSON.stringify({ message })
+    });
+    await loadChatMessages();
+    toast('Message sent!', 'success');
+  } catch (e) {
+    toast(String(e.message || 'Send failed').slice(0, 150), 'error');
+    input.value = message;
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+function openTelegramSupport() {
+  haptic('light');
+  const support = state.config.supportUrl || [];
+  const url = Array.isArray(support) && support.length ? support[0] : 'https://t.me';
+  try {
+    if (tg?.openLink) tg.openLink(url);
+    else window.open(url, '_blank');
+  } catch (_) {}
+}
+
+/* =========================================================
+   FEATURE 23: FAQ
+   ========================================================= */
+async function loadFaq() {
+  const container = el('faqList');
+  if (!container) return;
+
+  try {
+    const { data } = await api('/api/faq');
+    const items = Array.isArray(data) ? data : [];
+
+    if (!items.length) {
+      container.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;">No FAQ available.</p>';
+      return;
+    }
+
+    container.innerHTML = items.map((f, i) => `
+      <div class="faq-item" id="faq_${i}">
+        <div class="faq-question" onclick="toggleFaq(${i})">
+          <span>${h(f.question)}</span>
+          <span class="faq-q-icon">▼</span>
+        </div>
+        <div class="faq-answer">${h(f.answer)}</div>
+      </div>
+    `).join('');
+  } catch (_) {}
+}
+
+function toggleFaq(i) {
+  haptic('light');
+  const item = el('faq_' + i);
+  if (!item) return;
+  item.classList.toggle('open');
+}
+
+function openFaqModal() {
+  haptic('light');
+  openModal('faqModal');
+}
+
+function openSettingsModal() {
+  haptic('light');
+  openModal('settingsModal');
 }
 
 /* =========================================================
    LEADERBOARD
    ========================================================= */
 async function loadLeaderboard() {
-  if (!el('leaderboardList')) return;
+  const container = el('leaderboardList');
+  if (!container) return;
+  showSkeletonRows('leaderboardList', 3);
+
   try {
     const { data } = await api('/api/leaderboard');
     const items = Array.isArray(data) ? data : [];
     if (!items.length) {
-      safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">No data available.</p>');
+      safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">No data.</p>');
       return;
     }
     safeHtml('leaderboardList', items.map(u => {
@@ -353,6 +948,7 @@ async function loadLeaderboard() {
    TASKS
    ========================================================= */
 function switchTaskTab(type, elm) {
+  haptic('light');
   const allowed = ['all', 'telegram', 'twitter', 'youtube'];
   if (!allowed.includes(type)) return;
   document.querySelectorAll('#page-tasks .tab-btn').forEach(t => t.classList.remove('active'));
@@ -362,7 +958,10 @@ function switchTaskTab(type, elm) {
 }
 
 async function loadTasks() {
-  if (!el('tasksList')) return;
+  const container = el('tasksList');
+  if (!container) return;
+  showSkeleton('tasksList', 2);
+
   try {
     const { data } = await api('/api/tasks');
     state.tasks = Array.isArray(data) ? data : [];
@@ -377,7 +976,6 @@ async function loadTasks() {
         String(t.url || '').toLowerCase().includes(state.filterType)
       );
     }
-
     if (q) {
       filtered = filtered.filter(t =>
         String(t.title || '').toLowerCase().includes(q) ||
@@ -396,16 +994,13 @@ async function loadTasks() {
                      : t.submissionStatus === 'approved' ? 'Completed'
                      : 'Available';
       const idSafe = safeOnclickId(t.id);
-      const logo = (typeof t.logoUrl === 'string' && t.logoUrl.startsWith('http'))
-        ? t.logoUrl
-        : '';
+      const logo = (typeof t.logoUrl === 'string' && t.logoUrl.startsWith('http')) ? t.logoUrl : '';
 
       return `
         <div class="list-item">
           <div class="left">
-            ${logo
-              ? `<img src="${h(logo)}" onerror="this.style.display='none'" />`
-              : `<div style="width:40px;height:40px;background:var(--line);border-radius:8px;"></div>`}
+            ${logo ? `<img src="${h(logo)}" onerror="this.style.display='none'" />`
+                   : `<div style="width:40px;height:40px;background:var(--line);border-radius:8px;"></div>`}
             <div>
               <div class="title">${h(t.title || 'Task')}</div>
               <div class="subtitle">${h(statusStr)}</div>
@@ -426,6 +1021,7 @@ async function loadTasks() {
 }
 
 function openTask(id) {
+  haptic('light');
   const cleanId = safeOnclickId(id);
   const t = state.tasks.find(x => safeOnclickId(x.id) === cleanId);
   if (!t) return;
@@ -446,19 +1042,11 @@ function openTask(id) {
   const proofWrap = el('tmProofWrap');
   if (proofWrap) proofWrap.style.display = t.requiresProof ? 'block' : 'none';
 
-  const proofInput = el('tmProof');
-  if (proofInput) proofInput.value = '';
+  if (el('tmProof')) el('tmProof').value = '';
+  if (el('uploadPreview')) el('uploadPreview').innerHTML = '📸 Click to upload screenshot';
+  if (el('tmImage')) el('tmImage').value = '';
 
-  const preview = el('uploadPreview');
-  if (preview) {
-    preview.innerHTML = '📸 Click to upload screenshot';
-    preview.style.color = 'var(--txt-muted)';
-  }
-
-  const imgInput = el('tmImage');
-  if (imgInput) imgInput.value = '';
-
-  el('taskModal')?.classList.add('active');
+  openModal('taskModal');
 }
 
 function handleImageUpload(event) {
@@ -471,7 +1059,6 @@ function handleImageUpload(event) {
     event.target.value = '';
     return;
   }
-
   if (file.size > 3 * 1024 * 1024) {
     toast('Image too large (max 3MB)', 'error');
     event.target.value = '';
@@ -491,7 +1078,6 @@ function handleImageUpload(event) {
       img.alt = 'preview';
       preview.innerHTML = '';
       preview.appendChild(img);
-      preview.style.color = '#fff';
     }
   };
   reader.onerror = () => toast('Failed to read image', 'error');
@@ -507,13 +1093,13 @@ async function submitTask() {
 
   if (task.requiresProof && !textProof && !hasImage) {
     toast('Please provide screenshot or code as proof', 'error');
+    haptic('error');
     return;
   }
 
   const finalProof = hasImage ? state.uploadedImageBase64 : textProof;
-
   if (hasImage && finalProof.length > 800000) {
-    toast('Image too large. Pick a smaller screenshot.', 'error');
+    toast('Image too large. Pick smaller screenshot.', 'error');
     return;
   }
 
@@ -522,6 +1108,7 @@ async function submitTask() {
 
   try {
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+    haptic('medium');
 
     await api(`/api/tasks/${encodeURIComponent(safeOnclickId(task.id))}/submit`, {
       method: 'POST',
@@ -529,21 +1116,24 @@ async function submitTask() {
     });
 
     toast('Task submitted! Wait for admin approval.', 'success');
+    haptic('success');
     closeModal('taskModal');
     state.currentTask = null;
     state.uploadedImageBase64 = null;
     loadTasks();
   } catch (e) {
     toast(String(e.message || 'Submit failed').slice(0, 150), 'error');
+    haptic('error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Submit Task'; }
   }
 }
 
 /* =========================================================
-   ADS PAGE
+   ADS
    ========================================================= */
 function switchAdsTab(type, elm) {
+  haptic('light');
   const allowed = ['all', 'video', 'banner', 'offer'];
   if (!allowed.includes(type)) return;
   document.querySelectorAll('#page-ads .tab-btn').forEach(t => t.classList.remove('active'));
@@ -555,13 +1145,13 @@ function switchAdsTab(type, elm) {
 async function loadAdsForPage() {
   const container = el('adsListPage');
   if (!container) return;
+  showSkeleton('adsListPage', 2);
 
   try {
     const { data } = await api('/api/ads');
     state.ads = Array.isArray(data) ? data : [];
 
     let filtered = state.ads;
-
     if (state.adsFilterType !== 'all') {
       filtered = filtered.filter(a =>
         String(a.type || '').toLowerCase() === state.adsFilterType ||
@@ -577,11 +1167,8 @@ async function loadAdsForPage() {
 
     safeHtml('adsListPage', filtered.map(a => {
       const idSafe = safeOnclickId(a.id);
-      const banner = (typeof a.bannerUrl === 'string' && a.bannerUrl.startsWith('http'))
-        ? a.bannerUrl
-        : '';
+      const banner = (typeof a.bannerUrl === 'string' && a.bannerUrl.startsWith('http')) ? a.bannerUrl : '';
       const duration = Math.max(20, Math.min(300, Number(a.duration) || 20));
-      const progress = Math.min(100, Math.max(0, Number(a.progress) || 0));
       const isWatched = a.watched === true || a.status === 'completed';
 
       return `
@@ -596,8 +1183,6 @@ async function loadAdsForPage() {
               <div class="reward-row">
                 <span class="reward-usdt">💲 +${h(a.usdtReward || '0.04')}</span>
                 <span class="reward-coin">🪙 +${h(a.reward || '0.32')}</span>
-                <div class="progress-mini"><div class="progress-mini-fill" style="width:${progress}%"></div></div>
-                <span class="ad-id">#${h(a.adId || a.id || '0').toString().slice(-5)}</span>
               </div>
             </div>
           </div>
@@ -610,10 +1195,8 @@ async function loadAdsForPage() {
       `;
     }).join(''));
 
-    // Update ads stats if elements exist
     const watchedCount = state.ads.filter(a => a.watched === true || a.status === 'completed').length;
-    const totalAds = state.ads.length;
-    safeSet('adsWatched', `${watchedCount}/${totalAds || 20}`);
+    safeSet('adsWatched', `${watchedCount}/${state.ads.length || 20}`);
 
     const totalUsdt = state.ads.reduce((sum, a) => sum + (parseFloat(a.usdtReward) || 0), 0);
     const totalFg = state.ads.reduce((sum, a) => sum + (parseFloat(a.reward) || 0), 0);
@@ -621,51 +1204,7 @@ async function loadAdsForPage() {
     safeSet('adsEarnedFG', totalFg.toFixed(2));
 
   } catch (_) {
-    safeHtml('adsListPage', '<p class="muted" style="text-align:center;padding:20px;">Could not load ads.</p>');
-  }
-}
-
-/* =========================================================
-   ADS (Old - for Tasks page compatibility)
-   ========================================================= */
-async function loadAds() {
-  // This loads ads for the old hidden adsList in tasks page
-  const container = el('adsList');
-  if (!container) return;
-  try {
-    const { data } = await api('/api/ads');
-    state.ads = Array.isArray(data) ? data : [];
-
-    if (!state.ads.length) {
-      safeHtml('adsList', '<p class="muted" style="text-align:center;">No ads available.</p>');
-      return;
-    }
-
-    safeHtml('adsList', state.ads.map(a => {
-      const idSafe = safeOnclickId(a.id);
-      const banner = (typeof a.bannerUrl === 'string' && a.bannerUrl.startsWith('http'))
-        ? a.bannerUrl
-        : '';
-      return `
-        <div class="list-item">
-          <div class="left">
-            ${banner
-              ? `<img src="${h(banner)}" onerror="this.style.display='none'" />`
-              : `<div style="width:40px;height:40px;background:var(--line);border-radius:8px;"></div>`}
-            <div>
-              <div class="title">${h(a.title)}</div>
-              <div class="subtitle">${Math.max(20, Math.min(300, Number(a.duration) || 20))} seconds</div>
-            </div>
-          </div>
-          <div class="right">
-            <div class="reward">+${h(a.reward)}</div>
-            <button class="btn sm" style="margin-top:4px;" onclick="startAd('${idSafe}')">Watch</button>
-          </div>
-        </div>
-      `;
-    }).join(''));
-  } catch (_) {
-    safeHtml('adsList', '<p class="muted" style="text-align:center;">Could not load ads.</p>');
+    safeHtml('adsListPage', '<p class="muted" style="text-align:center;">Could not load ads.</p>');
   }
 }
 
@@ -673,10 +1212,13 @@ async function startAd(id) {
   const cleanId = safeOnclickId(id);
   if (!cleanId) return;
 
+  haptic('medium');
+
   try {
+    if (state.adInterval) { clearInterval(state.adInterval); state.adInterval = null; }
+
     const { data } = await api(`/api/ads/${encodeURIComponent(cleanId)}/start`, {
-      method: 'POST',
-      body: '{}'
+      method: 'POST', body: '{}'
     });
 
     if (!data?.sessionId) throw new Error('Invalid ad session');
@@ -686,12 +1228,10 @@ async function startAd(id) {
       try {
         if (tg?.openLink) tg.openLink(data.url);
         else window.open(data.url, '_blank', 'noopener,noreferrer');
-      } catch (_) {
-        window.open(data.url, '_blank', 'noopener,noreferrer');
-      }
+      } catch (_) { window.open(data.url, '_blank', 'noopener,noreferrer'); }
     }
 
-    el('adModal')?.classList.add('active');
+    openModal('adModal');
 
     const urlText = el('adUrlText');
     if (urlText) {
@@ -704,8 +1244,6 @@ async function startAd(id) {
     const claimBtn = el('adClaimBtn');
     if (claimBtn) claimBtn.disabled = true;
 
-    if (state.adInterval) clearInterval(state.adInterval);
-
     state.adInterval = setInterval(() => {
       timeLeft--;
       safeSet('adTimer', timeLeft > 0 ? timeLeft + 's' : 'Done!');
@@ -714,11 +1252,13 @@ async function startAd(id) {
         state.adInterval = null;
         safeShow('adClaimBtn', 'flex');
         if (claimBtn) claimBtn.disabled = false;
+        haptic('success');
       }
     }, 1000);
 
   } catch (e) {
     toast(String(e.message || 'Could not start ad').slice(0, 150), 'error');
+    haptic('error');
   }
 }
 
@@ -733,6 +1273,7 @@ async function claimAd() {
 
   try {
     if (btn) { btn.disabled = true; btn.textContent = 'Claiming...'; }
+    haptic('medium');
 
     const { data } = await api('/api/ads/complete', {
       method: 'POST',
@@ -740,16 +1281,15 @@ async function claimAd() {
     });
 
     toast(`Success! Earned ${data.reward} coins.`, 'success');
+    haptic('success');
     closeModal('adModal');
     state.currentAd = null;
 
-    if (state.adInterval) { clearInterval(state.adInterval); state.adInterval = null; }
-
     await loadProfile();
-    loadAds();
     loadAdsForPage();
   } catch (e) {
     toast(String(e.message || 'Claim failed').slice(0, 150), 'error');
+    haptic('error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Claim Reward'; }
   }
@@ -781,17 +1321,18 @@ async function loadLiveFeed() {
 async function loadReferrals() {
   try {
     const { data } = await api('/api/referrals');
-    const link = (typeof data.link === 'string' && data.link.startsWith('https://'))
-      ? data.link
-      : '...';
+    const link = (typeof data.link === 'string' && data.link.startsWith('https://')) ? data.link : '...';
 
     safeSet('refLink', link);
     safeSet('refLinkTop', link);
     safeSet('refTotalTop', String(Math.max(0, Number(data.totalCount) || 0)));
     safeSet('refCount', `${Math.max(0, Number(data.totalCount) || 0)}/20`);
 
+    const refList = el('refList');
+    if (!refList) return;
+
     if (!Array.isArray(data.referrals) || !data.referrals.length) {
-      safeHtml('refList', '<p class="muted" style="text-align:center; font-size:12px;">No referrals yet.</p>');
+      safeHtml('refList', '<p class="muted" style="text-align:center;font-size:12px;">No referrals yet.</p>');
       return;
     }
 
@@ -817,6 +1358,7 @@ async function loadReferrals() {
 }
 
 async function copyRef() {
+  haptic('light');
   const link = el('refLink')?.textContent || el('refLinkTop')?.textContent || '';
   if (!link || !link.startsWith('https://')) {
     toast('Referral link not ready', 'error');
@@ -835,9 +1377,25 @@ async function copyRef() {
       ta.remove();
     }
     toast('Referral link copied!', 'success');
+    haptic('success');
   } catch (_) {
     toast('Copy failed', 'error');
   }
+}
+
+function shareRef() {
+  haptic('light');
+  const link = el('refLink')?.textContent || el('refLinkTop')?.textContent || '';
+  if (!link || !link.startsWith('https://')) {
+    toast('Referral link not ready', 'error');
+    return;
+  }
+  const text = encodeURIComponent('Join EarnWallet and start earning! 🚀');
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
+  try {
+    if (tg?.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url, '_blank');
+  } catch (_) { window.open(url, '_blank'); }
 }
 
 /* =========================================================
@@ -875,54 +1433,114 @@ function updatePaymentOptions() {
     opt.textContent = 'No payment methods available';
     select.appendChild(opt);
   }
+
+  // Feature 15: Initial fee update
+  updateWithdrawFee();
 }
+
+/* =========================================================
+   FEATURE 15: WITHDRAW FEE DISPLAY
+   ========================================================= */
+function updateWithdrawFee() {
+  const amountInput = el('wdAmount');
+  const display = el('wdFeeDisplay');
+  if (!amountInput || !display) return;
+
+  const amount = Number(amountInput.value) || 0;
+  if (amount <= 0) {
+    display.classList.remove('active');
+    return;
+  }
+
+  display.classList.add('active');
+
+  const fees = state.config.withdrawFees || {};
+  const method = el('wdMethod')?.value || '';
+  const feePercent = Number(fees[method] || fees.default || 2);
+  const feeAmount = (amount * feePercent) / 100;
+  const receive = amount - feeAmount;
+
+  safeSet('wdFeeAmount', '$' + amount.toFixed(2));
+  safeSet('wdFeePercent', String(feePercent));
+  safeSet('wdFeeCharge', '$' + feeAmount.toFixed(2));
+  safeSet('wdFeeReceive', '$' + receive.toFixed(2));
+}
+
+// Listen to amount input
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.id === 'wdAmount') updateWithdrawFee();
+});
 
 async function loadWallet() {
   safeSet('minW', '$' + toUSD(state.config.minWithdraw || 100));
-
-  const reqRef = state.config.requiredReferrals !== undefined
-    ? Number(state.config.requiredReferrals)
-    : 10;
+  const reqRef = state.config.requiredReferrals !== undefined ? Number(state.config.requiredReferrals) : 10;
   safeSet('wdRuleText', `You need at least ${reqRef} successful referral(s) to enable withdrawal.`);
 
+  updateWithdrawFee();
+  await loadHistory();
+}
+
+async function loadHistory() {
   const container = el('historyList');
   if (!container) return;
-  safeHtml('historyList', '<p class="muted" style="text-align:center;">Loading...</p>');
+  showSkeletonRows('historyList', 2);
 
   try {
     const { data } = await api('/api/history');
-    const items = Array.isArray(data) ? data : [];
-
-    if (!items.length) {
-      safeHtml('historyList', '<p class="muted" style="text-align:center;">No history found.</p>');
-      return;
-    }
-
-    safeHtml('historyList', items.map(x => {
-      const typeName = String(x.type || '').toUpperCase().replace(/_/g, ' ');
-      const amt = Number(x.amount) || 0;
-      const isPos = amt >= 0;
-      const dt = x.createdAt ? new Date(x.createdAt).toLocaleString() : '';
-      return `
-        <div class="list-item" style="padding:10px;">
-          <div class="left">
-            <div>
-              <div class="title" style="font-size:13px;">${h(typeName)}</div>
-              <div class="subtitle" style="font-size:11px;">${h(dt)}</div>
-            </div>
-          </div>
-          <div class="right">
-            <div style="font-size:14px;font-weight:bold;color:${isPos ? 'var(--ok)' : 'var(--bad)'}">
-              ${isPos ? '+' : ''}${amt}
-            </div>
-            <div style="font-size:10px;color:var(--txt-muted);">${h(x.status || '')}</div>
-          </div>
-        </div>
-      `;
-    }).join(''));
+    state.historyCache = Array.isArray(data) ? data : [];
+    renderHistory();
   } catch (_) {
     safeHtml('historyList', '<p class="muted" style="text-align:center;">Could not load history.</p>');
   }
+}
+
+/* =========================================================
+   FEATURE 18: TRANSACTION FILTER
+   ========================================================= */
+function filterHistory(type, btn) {
+  haptic('light');
+  state.historyFilter = type;
+  document.querySelectorAll('.tx-filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  const container = el('historyList');
+  if (!container) return;
+
+  let items = state.historyCache;
+  if (state.historyFilter !== 'all') {
+    items = items.filter(x => String(x.type || '').toLowerCase() === state.historyFilter);
+  }
+
+  if (!items.length) {
+    safeHtml('historyList', '<p class="muted" style="text-align:center;">No transactions.</p>');
+    return;
+  }
+
+  safeHtml('historyList', items.map(x => {
+    const typeName = String(x.type || '').toUpperCase().replace(/_/g, ' ');
+    const amt = Number(x.amount) || 0;
+    const isPos = amt >= 0;
+    const dt = x.createdAt ? new Date(x.createdAt).toLocaleString() : '';
+    return `
+      <div class="list-item" style="padding:10px;">
+        <div class="left">
+          <div>
+            <div class="title" style="font-size:13px;">${h(typeName)}</div>
+            <div class="subtitle" style="font-size:11px;">${h(dt)}</div>
+          </div>
+        </div>
+        <div class="right">
+          <div style="font-size:14px;font-weight:bold;color:${isPos ? 'var(--ok)' : 'var(--bad)'}">
+            ${isPos ? '+' : ''}${amt}
+          </div>
+          <div style="font-size:10px;color:var(--txt-muted);">${h(x.status || '')}</div>
+        </div>
+      </div>
+    `;
+  }).join(''));
 }
 
 async function requestWithdraw() {
@@ -932,14 +1550,17 @@ async function requestWithdraw() {
 
   if (!Number.isFinite(amount) || amount <= 0) {
     toast('Enter a valid amount', 'error');
+    haptic('error');
     return;
   }
   if (!account || account.length < 5) {
     toast('Enter a valid account', 'error');
+    haptic('error');
     return;
   }
   if (!method) {
     toast('Select a payment method', 'error');
+    haptic('error');
     return;
   }
 
@@ -948,6 +1569,7 @@ async function requestWithdraw() {
 
   try {
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+    haptic('medium');
 
     await api('/api/withdraw', {
       method: 'POST',
@@ -955,62 +1577,18 @@ async function requestWithdraw() {
     });
 
     toast('Withdrawal requested! Wait for admin approval.', 'success');
+    haptic('success');
     if (el('wdAmount')) el('wdAmount').value = '';
     if (el('wdAccount')) el('wdAccount').value = '';
+    if (el('wdFeeDisplay')) el('wdFeeDisplay').classList.remove('active');
 
     await loadProfile();
-    loadWallet();
+    await loadWallet();
   } catch (e) {
     toast(String(e.message || 'Withdraw failed').slice(0, 150), 'error');
+    haptic('error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Request Withdraw'; }
-  }
-}
-
-/* =========================================================
-   NOTIFICATIONS
-   ========================================================= */
-async function loadNotifications() {
-  try {
-    const { data } = await api('/api/notifications');
-    const items = Array.isArray(data) ? data : [];
-
-    if (items.length > 0) {
-      const first = items[0];
-      safeSet('noticeMarquee', `${first.title || ''}: ${first.message || ''}`);
-    } else {
-      safeSet('noticeMarquee', 'No new notices.');
-    }
-
-    if (!items.length) {
-      safeHtml('modalNotifyList', '<p class="muted" style="text-align:center; font-size:12px;">No notifications.</p>');
-      return;
-    }
-
-    safeHtml('modalNotifyList', items.map(n => {
-      const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
-      return `
-        <div style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; border-left: 3px solid var(--acc);">
-          <div style="font-weight: 700; color: var(--acc); margin-bottom: 4px; font-size:13px;">${h(n.title)}</div>
-          <div style="font-size: 12px; color: var(--txt); margin-bottom: 6px;">${h(n.message)}</div>
-          <div style="font-size: 10px; color: var(--txt-muted);">${h(dt)}</div>
-        </div>
-      `;
-    }).join(''));
-  } catch (_) {}
-}
-
-function openNotificationsModal() {
-  el('notifyModal')?.classList.add('active');
-}
-
-function closeModal(id) {
-  const node = el(id);
-  if (node) node.classList.remove('active');
-
-  if (id === 'adModal' && state.adInterval) {
-    clearInterval(state.adInterval);
-    state.adInterval = null;
   }
 }
 
@@ -1018,6 +1596,10 @@ function closeModal(id) {
    STARTUP
    ========================================================= */
 window.addEventListener('load', async () => {
+  initTheme();
+  initLanguage();
+  initAccentColor();
+
   if (!tg) {
     safeSet('loader', '❌ Open this app from Telegram');
     return;
@@ -1028,3 +1610,35 @@ window.addEventListener('load', async () => {
   }
   boot();
 });
+
+/* Global exports for HTML onclick handlers */
+window.switchPage = switchPage;
+window.verifyChannel = verifyChannel;
+window.switchTaskTab = switchTaskTab;
+window.switchAdsTab = switchAdsTab;
+window.openTask = openTask;
+window.startAd = startAd;
+window.claimAd = claimAd;
+window.handleImageUpload = handleImageUpload;
+window.submitTask = submitTask;
+window.copyRef = copyRef;
+window.shareRef = shareRef;
+window.openNotificationsModal = openNotificationsModal;
+window.closeModal = closeModal;
+window.openSupportChat = openSupportChat;
+window.openChannelsModal = openChannelsModal;
+window.openFaqModal = openFaqModal;
+window.openSettingsModal = openSettingsModal;
+window.sendSupportMessage = sendSupportMessage;
+window.openTelegramSupport = openTelegramSupport;
+window.toggleFaq = toggleFaq;
+window.setTheme = setTheme;
+window.setLanguage = setLanguage;
+window.setAccentColor = setAccentColor;
+window.switchWalletTab = switchWalletTab;
+window.filterHistory = filterHistory;
+window.requestWithdraw = requestWithdraw;
+window.updateWithdrawFee = updateWithdrawFee;
+window.openBannerLink = openBannerLink;
+window.goToBanner = goToBanner;
+window.haptic = haptic;
