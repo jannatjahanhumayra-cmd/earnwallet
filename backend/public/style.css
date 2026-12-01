@@ -1808,3 +1808,506 @@ label {
   }
   .floating-buttons { right: calc(50% - 350px + 14px); }
 }
+
+/* =========================================================
+   PREMIUM EFFECTS LAYER
+   ========================================================= */
+
+/* ---------- 1. CLICK RIPPLE ---------- */
+.ripple-host {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: scale(0);
+  animation: rippleExpand 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 999;
+}
+
+[data-theme="light"] .ripple {
+  background: rgba(124, 92, 255, 0.35);
+}
+
+@keyframes rippleExpand {
+  to { transform: scale(2.5); opacity: 0; }
+}
+
+/* ---------- 2. PAGE SLIDE TRANSITION ---------- */
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+  animation: slideInRight 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.page.active.slide-left {
+  animation: slideInLeft 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- 4. HAPTIC (visual feedback fallback) ---------- */
+.haptic-press {
+  transition: transform 0.12s ease !important;
+}
+.haptic-press:active {
+  transform: scale(0.95) !important;
+}
+
+/* ---------- 5. TOAST NOTIFICATION ---------- */
+.toast-container {
+  position: fixed;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  z-index: 9000;
+  pointer-events: none;
+  width: calc(100% - 32px);
+  max-width: 380px;
+}
+
+.toast {
+  background: var(--card-solid);
+  color: var(--text);
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(20px);
+  opacity: 0;
+  animation: toastIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.toast::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.toast.success::before { background: var(--success); }
+.toast.error::before   { background: var(--danger); }
+.toast.warning::before { background: var(--warning); }
+
+.toast.success { border-color: rgba(52, 211, 153, 0.4); }
+.toast.error   { border-color: rgba(251, 113, 133, 0.4); }
+.toast.warning { border-color: rgba(251, 191, 36, 0.4); }
+
+.toast-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.toast-text {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.toast.leaving {
+  animation: toastOut 0.3s ease forwards;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toastOut {
+  to { opacity: 0; transform: translateY(20px) scale(0.94); }
+}
+
+/* ---------- 6. SMOOTH SKELETON FADE ---------- */
+.skeleton-row,
+.skeleton-card,
+.skeleton-banner {
+  transition: opacity 0.4s ease;
+}
+
+.content-loaded {
+  animation: contentFadeIn 0.45s ease;
+}
+
+@keyframes contentFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 7. BUTTON LOADING STATE ---------- */
+.btn.loading,
+.ad-list-item .watch-btn.loading,
+.verify-btn.loading,
+.chat-send-btn.loading,
+.search-btn.loading {
+  color: transparent !important;
+  pointer-events: none;
+  position: relative;
+}
+
+.btn.loading::after,
+.ad-list-item .watch-btn.loading::after,
+.verify-btn.loading::after,
+.chat-send-btn.loading::after,
+.search-btn.loading::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  left: 50%;
+  margin: -8px 0 0 -8px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btnSpin 0.7s linear infinite;
+}
+
+@keyframes btnSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- 8. PULL TO REFRESH RUBBER BAND ---------- */
+body.pulling {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pull-refresh-indicator.active .pull-refresh-spinner {
+  box-shadow: 0 0 14px var(--accent-glow-strong);
+}
+
+/* ---------- 9. BOTTOM NAV BOUNCE ---------- */
+@keyframes navBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-6px) scale(1.15); }
+  60% { transform: translateY(0) scale(0.95); }
+}
+
+.nav-item.bounce svg {
+  animation: navBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- 10. CARD STAGGER ANIMATION ---------- */
+.stagger-in {
+  opacity: 0;
+  animation: staggerFade 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes staggerFade {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 11. CONFETTI ---------- */
+.confetti-container {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  top: -10px;
+  border-radius: 2px;
+  animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 13. LONG PRESS CONTEXT MENU ---------- */
+.context-menu {
+  position: fixed;
+  background: var(--card-solid);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  padding: 6px;
+  z-index: 9500;
+  min-width: 160px;
+  animation: ctxPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes ctxPop {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 0.2s ease;
+  font-weight: 600;
+}
+
+.ctx-item:hover {
+  background: var(--card-hover);
+}
+
+.ctx-item.danger {
+  color: var(--danger);
+}
+
+.ctx-item-icon {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+}
+
+/* ---------- 15. OFFLINE BANNER ---------- */
+.offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(135deg, #f05262, #d63050);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 14px;
+  text-align: center;
+  z-index: 9800;
+  transform: translateY(-100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 20px rgba(240, 82, 98, 0.4);
+}
+
+.offline-banner.show {
+  transform: translateY(0);
+}
+
+.offline-dot {
+  width: 8px;
+  height: 8px;
+  background: #fff;
+  border-radius: 50%;
+  animation: offlinePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes offlinePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+/* ---------- 17. BACK TO TOP ---------- */
+.back-to-top {
+  position: fixed;
+  right: 14px;
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--grad-brand);
+  color: #fff;
+  border: none;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 22px var(--accent-glow-strong);
+  z-index: 60;
+  opacity: 0;
+  transform: translateY(20px) scale(0.8);
+  pointer-events: none;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.back-to-top.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.back-to-top:active {
+  transform: scale(0.9);
+}
+
+/* ---------- 18. COPY SUCCESS ANIMATION ---------- */
+.copy-success-pop {
+  position: fixed;
+  background: var(--success);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 24px;
+  font-size: 12px;
+  font-weight: 700;
+  z-index: 9600;
+  box-shadow: 0 8px 24px rgba(52, 211, 153, 0.4);
+  pointer-events: none;
+  animation: copyPop 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@keyframes copyPop {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+  15%  { opacity: 1; transform: translate(-50%, -10px) scale(1.05); }
+  25%  { transform: translate(-50%, -10px) scale(1); }
+  80%  { opacity: 1; transform: translate(-50%, -30px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50px) scale(0.9); }
+}
+
+/* ---------- 19. ANIMATED GRADIENT BORDER ---------- */
+.gradient-border {
+  position: relative;
+  background-clip: padding-box;
+  border: 1px solid transparent;
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    var(--accent-2),
+    var(--accent-3),
+    var(--accent)
+  );
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: gradientRotate 4s linear infinite;
+  opacity: 0.6;
+  z-index: -1;
+  pointer-events: none;
+}
+
+@keyframes gradientRotate {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ---------- 21. ICON MICRO-ANIMATIONS ---------- */
+.menu-icon,
+.channel-item-icon,
+.settings-item-icon {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.menu-item:hover .menu-icon,
+.settings-item:hover .settings-item-icon {
+  transform: scale(1.18) rotate(-8deg);
+}
+
+.channel-item:hover .channel-item-icon {
+  transform: scale(1.18) rotate(8deg);
+}
+
+/* Icon wiggle on tab change */
+@keyframes iconWiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+
+.tab-btn.active .tab-icon,
+.nav-item.active svg {
+  animation: iconWiggle 0.4s ease;
+}
+
+/* ---------- 22. EMPTY STATE ILLUSTRATION ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.empty-state-svg {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 18px;
+  opacity: 0.85;
+  animation: emptyFloat 3.5s ease-in-out infinite;
+}
+
+@keyframes emptyFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+
+.empty-state-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.empty-state-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 260px;
+  line-height: 1.6;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
