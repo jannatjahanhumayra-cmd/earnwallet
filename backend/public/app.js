@@ -1,6 +1,6 @@
 /* =========================================================
-   EarnWallet - User App Logic v1.1.0
-   Features: 1-4 (original), 13,14,15,18,20,21,23-30
+   EarnWallet - User App Logic v1.2.0
+   Features: 1-4, 13-30 + Premium Effects Integration
    ========================================================= */
 
 const tg = window.Telegram?.WebApp;
@@ -79,8 +79,17 @@ function safeOnclickId(s) {
   return String(s ?? '').replace(/[^a-zA-Z0-9_\-]/g, '');
 }
 
-/* ---------- Toast ---------- */
+/* =========================================================
+   TOAST — Premium Effects integration
+   Falls back to basic toast if effects.js not loaded
+   ========================================================= */
 function toast(msg, type = 'info') {
+  if (window.showToast) {
+    const map = { success: 'success', error: 'error', warning: 'warning', info: 'info' };
+    window.showToast(String(msg), map[type] || 'info');
+    return;
+  }
+  // Fallback
   const div = document.createElement('div');
   div.textContent = String(msg).slice(0, 200);
   const bg = type === 'error' ? '#ff4757'
@@ -101,7 +110,7 @@ function toast(msg, type = 'info') {
   }, 2500);
 }
 
-/* ========== FEATURE 30: HAPTIC FEEDBACK ========== */
+/* ========== HAPTIC FEEDBACK ========== */
 function haptic(type = 'light') {
   try {
     if (!tg?.HapticFeedback) return;
@@ -142,7 +151,7 @@ async function api(path, opts = {}) {
 }
 
 /* =========================================================
-   FEATURE 24: THEME (Dark/Light)
+   THEME (Dark/Light)
    ========================================================= */
 function initTheme() {
   const saved = localStorage.getItem('ew_theme') || 'dark';
@@ -151,8 +160,8 @@ function initTheme() {
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
-  try { tg?.setHeaderColor?.(theme === 'light' ? '#f5f5f7' : '#0a0a0f'); } catch (_) {}
-  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f5f5f7' : '#0a0a0f'); } catch (_) {}
+  try { tg?.setHeaderColor?.(theme === 'light' ? '#f0f3fa' : '#05070d'); } catch (_) {}
+  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f0f3fa' : '#05070d'); } catch (_) {}
 
   document.querySelectorAll('.theme-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.theme === theme);
@@ -162,11 +171,12 @@ function applyTheme(theme) {
 function setTheme(theme) {
   haptic('light');
   localStorage.setItem('ew_theme', theme);
+  localStorage.setItem('theme_manual', '1'); // prevent auto-detect override
   applyTheme(theme);
 }
 
 /* =========================================================
-   FEATURE 25: LANGUAGE SWITCHER
+   LANGUAGE SWITCHER
    ========================================================= */
 const LANG_STRINGS = {
   en: {
@@ -207,10 +217,10 @@ function setLanguage(lang) {
 }
 
 /* =========================================================
-   FEATURE 26: ACCENT COLOR
+   ACCENT COLOR
    ========================================================= */
 function initAccentColor() {
-  const saved = localStorage.getItem('ew_accent') || '#ff6b35';
+  const saved = localStorage.getItem('ew_accent') || '#7c5cff';
   applyAccentColor(saved);
 }
 
@@ -221,9 +231,10 @@ function applyAccentColor(color) {
   const b = parseInt(hex.substr(4, 2), 16);
   const lighter = `#${Math.min(255, r + 30).toString(16).padStart(2, '0')}${Math.min(255, g + 30).toString(16).padStart(2, '0')}${Math.min(255, b + 30).toString(16).padStart(2, '0')}`;
 
-  document.documentElement.style.setProperty('--acc', color);
-  document.documentElement.style.setProperty('--acc-light', lighter);
-  document.documentElement.style.setProperty('--acc-glow', `rgba(${r},${g},${b},0.2)`);
+  document.documentElement.style.setProperty('--accent', color);
+  document.documentElement.style.setProperty('--accent-light', lighter);
+  document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.25)`);
+  document.documentElement.style.setProperty('--accent-glow-strong', `rgba(${r},${g},${b},0.45)`);
 
   document.querySelectorAll('.color-dot').forEach(dot => {
     dot.classList.toggle('active', dot.style.background && dot.style.background.includes(color));
@@ -239,7 +250,7 @@ function setAccentColor(color, btn) {
 }
 
 /* =========================================================
-   FEATURE 28: BOTTOM SHEET MODALS
+   MODAL OPEN/CLOSE
    ========================================================= */
 function openModal(id) {
   haptic('light');
@@ -259,7 +270,6 @@ function closeModal(id) {
   }
 }
 
-// Close on backdrop click
 document.addEventListener('click', (e) => {
   if (e.target.classList.contains('modal')) {
     e.target.classList.remove('active');
@@ -271,7 +281,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* =========================================================
-   FEATURE 29: PULL TO REFRESH
+   PULL TO REFRESH
    ========================================================= */
 let pullStartY = 0;
 let pullActive = false;
@@ -334,7 +344,7 @@ async function refreshAppData() {
 }
 
 /* =========================================================
-   FEATURE 27: SKELETON HELPERS
+   SKELETON HELPERS
    ========================================================= */
 function showSkeleton(containerId, count = 2) {
   const container = el(containerId);
@@ -349,7 +359,7 @@ function showSkeletonRows(containerId, count = 3) {
 }
 
 /* =========================================================
-   FEATURE 1: CHANNEL GATE (Dynamic from admin)
+   CHANNEL GATE
    ========================================================= */
 async function checkChannelGate() {
   try {
@@ -368,7 +378,6 @@ async function renderChannelGate(channels) {
   const container = el('gateChannelList');
   if (!container) return;
 
-  // Fetch channels from config if not provided
   let list = channels;
   if (!list || !list.length) {
     try {
@@ -382,7 +391,7 @@ async function renderChannelGate(channels) {
     return;
   }
 
-  container.innerHTML = list.map((ch, i) => {
+  container.innerHTML = list.map((ch) => {
     const url = typeof ch === 'string' ? ch : (ch.url || '');
     const name = typeof ch === 'string' ? extractChannelName(ch) : (ch.name || extractChannelName(url));
     const joined = ch.joined === true;
@@ -416,13 +425,13 @@ async function verifyChannel() {
   btn.textContent = 'Verifying...';
   btn.disabled = true;
   msg.textContent = '';
-  msg.style.color = 'var(--txt-muted)';
+  msg.style.color = 'var(--text-muted)';
 
   try {
     const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
     if (res.joined) {
       msg.textContent = '✅ Verified! Loading...';
-      msg.style.color = 'var(--ok)';
+      msg.style.color = 'var(--success)';
       haptic('success');
       safeShow('channelGate', 'none');
       safeShow('loader', 'flex');
@@ -433,7 +442,7 @@ async function verifyChannel() {
       throw new Error(missing ? `Please join: ${missing}` : (res.error || 'Join all channels first.'));
     }
   } catch (e) {
-    msg.style.color = 'var(--bad)';
+    msg.style.color = 'var(--danger)';
     msg.textContent = String(e.message || 'Verification failed').slice(0, 200);
     btn.textContent = 'Try Again';
     btn.disabled = false;
@@ -466,7 +475,6 @@ async function boot() {
 
     state.channels = Array.isArray(state.config.channels) ? state.config.channels : [];
 
-    // Feature 1: Check gate
     const gateRes = await checkChannelGate();
     if (!gateRes.joined) {
       await renderChannelGate(gateRes.channels.length ? gateRes.channels : null);
@@ -483,7 +491,6 @@ async function boot() {
     safeShow('app-nav', 'flex');
     safeShow('floatingButtons', 'flex');
 
-    // Load data in parallel
     await Promise.allSettled([
       loadLiveFeed(),
       loadBanners(),
@@ -503,7 +510,6 @@ async function boot() {
     initAccentColor();
     initPullToRefresh();
 
-    // Feature 21: Check for announcement popup
     setTimeout(checkAnnouncementPopup, 1500);
 
   } catch (e) {
@@ -545,7 +551,6 @@ async function loadProfile() {
   safeSet('profName', data.firstName || 'User');
   safeSet('profBalanceTop', String(data.balance || 0));
 
-  // Feature 13: Multi-wallet
   updateWalletDisplay({
     main: Number(data.balance || 0),
     bonus: Number(data.bonusBalance || 0),
@@ -554,7 +559,7 @@ async function loadProfile() {
 }
 
 /* =========================================================
-   FEATURE 13: MULTI WALLET
+   MULTI WALLET
    ========================================================= */
 function updateWalletDisplay(wallet) {
   state.wallet.main = wallet.main || 0;
@@ -597,7 +602,6 @@ function switchPage(pageId, navEl) {
   if (target) target.classList.add('active');
   if (navEl) navEl.classList.add('active');
 
-  // Load page-specific data
   if (pageId === 'ads') loadAdsForPage();
   else if (pageId === 'tasks') loadTasks();
   else if (pageId === 'rank') loadLeaderboard();
@@ -608,7 +612,7 @@ function switchPage(pageId, navEl) {
 }
 
 /* =========================================================
-   FEATURE 2: BANNER SLIDER (Auto-scroll)
+   BANNER SLIDER
    ========================================================= */
 async function loadBanners() {
   const track = el('bannerTrack');
@@ -690,14 +694,13 @@ function openBannerLink(url) {
 }
 
 /* =========================================================
-   FEATURE 3: NOTIFICATIONS (badge + modal)
+   NOTIFICATIONS
    ========================================================= */
 async function loadNotifications() {
   try {
     const { data } = await api('/api/notifications');
     const items = Array.isArray(data) ? data : [];
 
-    // Feature 3: badge count
     const badge = el('notifBadge');
     state.notifCount = items.length;
     if (badge) {
@@ -717,10 +720,10 @@ async function loadNotifications() {
     safeHtml('modalNotifyList', items.map(n => {
       const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
       return `
-        <div style="background:var(--bg);padding:10px;border-radius:8px;border-left:3px solid var(--acc);">
-          <div style="font-weight:700;color:var(--acc);margin-bottom:4px;font-size:13px;">${h(n.title)}</div>
+        <div style="background:var(--bg-3);padding:10px;border-radius:8px;border-left:3px solid var(--accent);">
+          <div style="font-weight:700;color:var(--accent-light);margin-bottom:4px;font-size:13px;">${h(n.title)}</div>
           <div style="font-size:12px;margin-bottom:6px;">${h(n.message)}</div>
-          <div style="font-size:10px;color:var(--txt-muted);">${h(dt)}</div>
+          <div style="font-size:10px;color:var(--text-muted);">${h(dt)}</div>
         </div>
       `;
     }).join(''));
@@ -733,7 +736,7 @@ function openNotificationsModal() {
 }
 
 /* =========================================================
-   FEATURE 21: ANNOUNCEMENT POPUP
+   ANNOUNCEMENT POPUP
    ========================================================= */
 function checkAnnouncementPopup() {
   try {
@@ -751,7 +754,7 @@ function checkAnnouncementPopup() {
 }
 
 /* =========================================================
-   FEATURE 4: FLOATING BUTTONS
+   FLOATING BUTTONS
    ========================================================= */
 function openSupportChat() {
   haptic('light');
@@ -789,7 +792,7 @@ function openChannelsModal() {
 }
 
 /* =========================================================
-   FEATURE 20: SUPPORT CHAT
+   SUPPORT CHAT
    ========================================================= */
 async function loadChatMessages() {
   const container = el('chatMessages');
@@ -867,7 +870,7 @@ function openTelegramSupport() {
 }
 
 /* =========================================================
-   FEATURE 23: FAQ
+   FAQ
    ========================================================= */
 async function loadFaq() {
   const container = el('faqList');
@@ -923,7 +926,11 @@ async function loadLeaderboard() {
     const { data } = await api('/api/leaderboard');
     const items = Array.isArray(data) ? data : [];
     if (!items.length) {
-      safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">No data.</p>');
+      if (window.showEmptyState) {
+        window.showEmptyState(container, 'No leaderboard data', 'Be the first to top the chart!');
+      } else {
+        safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">No data.</p>');
+      }
       return;
     }
     safeHtml('leaderboardList', items.map(u => {
@@ -984,7 +991,11 @@ async function loadTasks() {
     }
 
     if (!filtered.length) {
-      safeHtml('tasksList', '<p class="muted" style="text-align:center;">No tasks found.</p>');
+      if (window.showEmptyState) {
+        window.showEmptyState(container, 'No tasks found', 'Check back later for new tasks!');
+      } else {
+        safeHtml('tasksList', '<p class="muted" style="text-align:center;">No tasks found.</p>');
+      }
       return;
     }
 
@@ -1000,7 +1011,7 @@ async function loadTasks() {
         <div class="list-item">
           <div class="left">
             ${logo ? `<img src="${h(logo)}" onerror="this.style.display='none'" />`
-                   : `<div style="width:40px;height:40px;background:var(--line);border-radius:8px;"></div>`}
+                   : `<div style="width:40px;height:40px;background:var(--border);border-radius:8px;"></div>`}
             <div>
               <div class="title">${h(t.title || 'Task')}</div>
               <div class="subtitle">${h(statusStr)}</div>
@@ -1117,6 +1128,9 @@ async function submitTask() {
 
     toast('Task submitted! Wait for admin approval.', 'success');
     haptic('success');
+    if (window.burstConfetti) window.burstConfetti(30);
+    if (window.playDing) window.playDing();
+
     closeModal('taskModal');
     state.currentTask = null;
     state.uploadedImageBase64 = null;
@@ -1161,7 +1175,11 @@ async function loadAdsForPage() {
     }
 
     if (!filtered.length) {
-      safeHtml('adsListPage', '<p class="muted" style="text-align:center;padding:20px;">No ads available.</p>');
+      if (window.showEmptyState) {
+        window.showEmptyState(container, 'No ads available', 'New ads will appear soon. Stay tuned!');
+      } else {
+        safeHtml('adsListPage', '<p class="muted" style="text-align:center;padding:20px;">No ads available.</p>');
+      }
       return;
     }
 
@@ -1176,7 +1194,7 @@ async function loadAdsForPage() {
           <div class="left">
             ${banner
               ? `<img src="${h(banner)}" onerror="this.style.display='none'" alt="" />`
-              : `<div style="width:44px;height:44px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`}
+              : `<div style="width:44px;height:44px;background:var(--bg-3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`}
             <div>
               <div class="title">${h(a.title || 'Ad')}</div>
               <div class="subtitle">${duration}s • ${h(a.category || 'Video')}</div>
@@ -1188,7 +1206,7 @@ async function loadAdsForPage() {
           </div>
           <div class="right">
             ${isWatched
-              ? `<button class="watch-btn" disabled style="opacity:0.5;background:var(--line);">✓ Done</button>`
+              ? `<button class="watch-btn" disabled style="opacity:0.5;background:var(--border);">✓ Done</button>`
               : `<button class="watch-btn" onclick="startAd('${idSafe}')">Watch</button>`}
           </div>
         </div>
@@ -1235,7 +1253,7 @@ async function startAd(id) {
 
     const urlText = el('adUrlText');
     if (urlText) {
-      urlText.innerHTML = `Opening link...<br><a href="${h(data.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Click here if not opened</a>`;
+      urlText.innerHTML = `Opening link...<br><a href="${h(data.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light)">Click here if not opened</a>`;
     }
 
     let timeLeft = Math.max(1, Math.floor(Number(data.duration) || 20));
@@ -1282,6 +1300,9 @@ async function claimAd() {
 
     toast(`Success! Earned ${data.reward} coins.`, 'success');
     haptic('success');
+    if (window.burstConfetti) window.burstConfetti(50);
+    if (window.playDing) window.playDing();
+
     closeModal('adModal');
     state.currentAd = null;
 
@@ -1304,7 +1325,7 @@ async function loadLiveFeed() {
     const { data } = await api('/api/live-withdrawals');
     const items = Array.isArray(data) ? data : [];
     if (!items.length) {
-      safeHtml('liveFeed', '<div class="live-item" style="color:var(--txt-muted)">No recent withdrawals.</div>');
+      safeHtml('liveFeed', '<div class="live-item" style="color:var(--text-muted)">No recent withdrawals.</div>');
       return;
     }
     safeHtml('liveFeed', items.map(x => `
@@ -1332,7 +1353,11 @@ async function loadReferrals() {
     if (!refList) return;
 
     if (!Array.isArray(data.referrals) || !data.referrals.length) {
-      safeHtml('refList', '<p class="muted" style="text-align:center;font-size:12px;">No referrals yet.</p>');
+      if (window.showEmptyState) {
+        window.showEmptyState(refList, 'No referrals yet', 'Invite friends to start earning!');
+      } else {
+        safeHtml('refList', '<p class="muted" style="text-align:center;font-size:12px;">No referrals yet.</p>');
+      }
       return;
     }
 
@@ -1347,7 +1372,7 @@ async function loadReferrals() {
             </div>
           </div>
           <div class="right">
-            <div style="font-size:11px;font-weight:bold;color:${success ? 'var(--ok)' : 'var(--warn)'}">
+            <div style="font-size:11px;font-weight:bold;color:${success ? 'var(--success)' : 'var(--warning)'}">
               ${h(r.status)}
             </div>
           </div>
@@ -1434,12 +1459,11 @@ function updatePaymentOptions() {
     select.appendChild(opt);
   }
 
-  // Feature 15: Initial fee update
   updateWithdrawFee();
 }
 
 /* =========================================================
-   FEATURE 15: WITHDRAW FEE DISPLAY
+   WITHDRAW FEE
    ========================================================= */
 function updateWithdrawFee() {
   const amountInput = el('wdAmount');
@@ -1466,7 +1490,6 @@ function updateWithdrawFee() {
   safeSet('wdFeeReceive', '$' + receive.toFixed(2));
 }
 
-// Listen to amount input
 document.addEventListener('input', (e) => {
   if (e.target && e.target.id === 'wdAmount') updateWithdrawFee();
 });
@@ -1495,7 +1518,7 @@ async function loadHistory() {
 }
 
 /* =========================================================
-   FEATURE 18: TRANSACTION FILTER
+   TRANSACTION FILTER
    ========================================================= */
 function filterHistory(type, btn) {
   haptic('light');
@@ -1515,7 +1538,11 @@ function renderHistory() {
   }
 
   if (!items.length) {
-    safeHtml('historyList', '<p class="muted" style="text-align:center;">No transactions.</p>');
+    if (window.showEmptyState) {
+      window.showEmptyState(container, 'No transactions', 'Your transaction history will appear here.');
+    } else {
+      safeHtml('historyList', '<p class="muted" style="text-align:center;">No transactions.</p>');
+    }
     return;
   }
 
@@ -1533,10 +1560,10 @@ function renderHistory() {
           </div>
         </div>
         <div class="right">
-          <div style="font-size:14px;font-weight:bold;color:${isPos ? 'var(--ok)' : 'var(--bad)'}">
+          <div style="font-size:14px;font-weight:bold;color:${isPos ? 'var(--success)' : 'var(--danger)'}">
             ${isPos ? '+' : ''}${amt}
           </div>
-          <div style="font-size:10px;color:var(--txt-muted);">${h(x.status || '')}</div>
+          <div style="font-size:10px;color:var(--text-muted);">${h(x.status || '')}</div>
         </div>
       </div>
     `;
@@ -1578,6 +1605,9 @@ async function requestWithdraw() {
 
     toast('Withdrawal requested! Wait for admin approval.', 'success');
     haptic('success');
+    if (window.burstConfetti) window.burstConfetti(60);
+    if (window.playDing) window.playDing();
+
     if (el('wdAmount')) el('wdAmount').value = '';
     if (el('wdAccount')) el('wdAccount').value = '';
     if (el('wdFeeDisplay')) el('wdFeeDisplay').classList.remove('active');
@@ -1642,3 +1672,4 @@ window.updateWithdrawFee = updateWithdrawFee;
 window.openBannerLink = openBannerLink;
 window.goToBanner = goToBanner;
 window.haptic = haptic;
+window.toast = toast;
