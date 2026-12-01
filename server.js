@@ -63,7 +63,6 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_BOT_TOKEN = process.env.ADMIN_BOT_TOKEN;
 const ADMIN_ID = String(process.env.ADMIN_TELEGRAM_ID || '');
 
-// Render Env Admin Credentials
 const WEB_ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
 const WEB_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
@@ -81,7 +80,7 @@ const DEFAULT_APP_SETTINGS = {
   appName: 'EarnWallet', 
   maintenance: false, 
   maintenanceMessage: 'We are currently updating EarnWallet.', 
-  supportUrl: [], // Array support
+  supportUrl: [], 
   channels: ['https://t.me/EarnWallet_Official'], 
   minWithdraw: MIN_WITHDRAW, 
   requiredReferrals: 10
@@ -93,6 +92,10 @@ const DEFAULT_PAYMENT_SETTINGS = {
   USDT: { enabled: true, label: 'Binance USDT (TRC20)' }, 
   LTC: { enabled: true, label: 'Litecoin (LTC)' }, 
   ETH: { enabled: true, label: 'Ethereum (ETH)' }
+};
+
+const DEFAULT_FEES = {
+  default: 2, bKash: 2, Nagad: 2, USDT: 1, LTC: 1, ETH: 1
 };
 
 const AD_PLACEMENT_SLOTS = new Set(['top', 'middle', 'bottom', 'gate']);
@@ -119,7 +122,7 @@ function parseReferralPayload(value) {
 function newUserRecord(tg, now) {
   return {
     telegramId: String(tg.id), username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null,
-    photoUrl: tg.photoUrl || null, balance: 0, totalEarnings: 0, todayEarnings: 0, earningsDate: todayKey(),
+    photoUrl: tg.photoUrl || null, balance: 0, bonusBalance: 0, pendingBalance: 0, totalEarnings: 0, todayEarnings: 0, earningsDate: todayKey(),
     referralsCount: 0, completedTasks: 0, pendingTasks: 0, withdrawnAmount: 0, status: 'active', createdAt: now, lastLogin: now
   };
 }
@@ -178,7 +181,6 @@ async function telegramAuth(req, res, next) {
 async function adminAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
 
-  // MODE 1: Telegram InitData
   if (authHeader.startsWith('tma ')) {
     const user = verifyInitData(authHeader.slice(4), ADMIN_BOT_TOKEN);
     if (!user?.id) return res.status(401).json({ success: false, error: 'Invalid Admin Bot InitData' });
@@ -187,13 +189,11 @@ async function adminAuth(req, res, next) {
     return next();
   }
 
-  // MODE 2: Bearer Token (Basic Auth or Firebase)
   if (authHeader.startsWith('Bearer ')) {
     try {
       const idToken = authHeader.slice(7).trim();
       if (!idToken) return res.status(401).json({ success: false, error: 'Missing ID token' });
 
-      // Basic Auth Token
       if (idToken === 'basic-admin-token') {
         if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD) {
           return res.status(401).json({ success: false, error: 'Server env admin credentials not configured.' });
@@ -202,7 +202,6 @@ async function adminAuth(req, res, next) {
         return next();
       }
 
-      // Firebase Token
       const decoded = await getAuth().verifyIdToken(idToken);
       const adminDoc = await getDb().collection('admins').doc(decoded.uid).get();
       if (!adminDoc.exists || adminDoc.data().active !== true) {
@@ -226,7 +225,7 @@ app.post('/api/auth/basic-login', (req, res) => {
   const password = String(req.body.password || '');
 
   if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD) {
-    return res.status(500).json({ success: false, error: 'Admin credentials not configured on server. Add ADMIN_EMAIL and ADMIN_PASSWORD in Render.' });
+    return res.status(500).json({ success: false, error: 'Admin credentials not configured on server.' });
   }
 
   if (email === WEB_ADMIN_EMAIL && password === WEB_ADMIN_PASSWORD) {
@@ -341,7 +340,13 @@ app.post('/api/auth', telegramAuth, async (req, res) => {
 });
 
 app.get('/api/me', telegramAuth, async (req, res) => {
-  try { res.json({ success: true, data: (await requireActiveUser(getDb(), req.telegramUser.id)).data() }); }
+  try { 
+    const snap = await requireActiveUser(getDb(), req.telegramUser.id);
+    const data = snap.data();
+    data.bonusBalance = data.bonusBalance || 0;
+    data.pendingBalance = data.pendingBalance || 0;
+    res.json({ success: true, data }); 
+  }
   catch (error) { sendError(res, error, 'Could not load profile.'); }
 });
 
@@ -349,10 +354,24 @@ app.get('/api/app-config', telegramAuth, async (req, res) => {
   try {
     await requireActiveUser(getDb(), req.telegramUser.id);
     const db = getDb();
-    const [settingsSnap, paymentSnap] = await Promise.all([db.collection('appConfig').doc('settings').get(), db.collection('appConfig').doc('payments').get()]);
+    const [settingsSnap, paymentSnap, feeSnap, annSnap] = await Promise.all([
+      db.collection('appConfig').doc('settings').get(), 
+      db.collection('appConfig').doc('payments').get(),
+      db.collection('appConfig').doc('withdrawFees').get(),
+      db.collection('appConfig').doc('announcement').get()
+    ]);
+    
     const settings = { ...DEFAULT_APP_SETTINGS, ...(settingsSnap.exists ? settingsSnap.data() : {}) };
     const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
-    res.json({ success: true, data: { appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage, supportUrl: settings.supportUrl || [], channels: settings.channels || [], minWithdraw: settings.minWithdraw, requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 10, payments } });
+    const withdrawFees = feeSnap.exists ? feeSnap.data() : DEFAULT_FEES;
+    const announcement = annSnap.exists ? annSnap.data() : { active: false };
+
+    res.json({ success: true, data: { 
+      appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage, 
+      supportUrl: settings.supportUrl || [], channels: settings.channels || [], minWithdraw: settings.minWithdraw, 
+      requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 10, 
+      payments, withdrawFees, announcement 
+    }});
   } catch (error) { sendError(res, error, 'Could not load app configuration.'); }
 });
 
@@ -363,28 +382,83 @@ app.post('/api/verify-channel', telegramAuth, async (req, res) => {
     const settingsSnap = await db.collection('appConfig').doc('settings').get();
     let channels = ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'];
     if (settingsSnap.exists && Array.isArray(settingsSnap.data().channels)) channels = settingsSnap.data().channels;
+    
     const uniqueChannels = [...new Set(channels)];
+    const missingChannels = [];
+    const checkedChannels = [];
+
     for (const ch of uniqueChannels) {
       if (!ch) continue;
-      // Skip YouTube links for telegram verification
-      if (ch.includes('youtube.com') || ch.includes('youtu.be')) continue;
-      
       let username = String(ch).trim();
-      if (username.includes('t.me/')) username = username.split('t.me/')[1];
+      const isYoutube = username.includes('youtube.com') || username.includes('youtu.be');
+      
+      if (username.includes('t.me/')) username = username.split('t.me/')[1].split('?')[0];
       username = username.replace(/[^a-zA-Z0-9_]/g, '');
-      if (!username) continue;
+      
+      if (!username && !isYoutube) continue;
+
+      const channelName = isYoutube ? 'YouTube Channel' : `@${username}`;
+      const channelUrl = isYoutube ? ch : `https://t.me/${username}`;
+
+      if (isYoutube) {
+        checkedChannels.push({ name: channelName, url: channelUrl, joined: true });
+        continue;
+      }
+
       try {
         const result = await telegramApi('getChatMember', { chat_id: `@${username}`, user_id: Number(uid) });
-        if (!['creator', 'administrator', 'member'].includes(result.status)) return res.json({ success: false, joined: false, error: `Please join our channel: @${username}` });
+        const isJoined = ['creator', 'administrator', 'member'].includes(result.status);
+        checkedChannels.push({ name: channelName, url: channelUrl, joined: isJoined });
+        if (!isJoined) missingChannels.push(channelName);
       } catch (err) {
-        if (err.message.includes('member list is inaccessible') || err.message.includes('chat not found') || err.message.includes('user not found')) return res.json({ success: false, joined: false, error: `Admin Error: Make sure bot is Admin in @${username}` });
-        return res.json({ success: false, joined: false, error: `Could not verify @${username}. Error: ${err.message}` });
+        checkedChannels.push({ name: channelName, url: channelUrl, joined: false });
+        missingChannels.push(channelName);
       }
     }
-    res.json({ success: true, joined: true, message: 'Verified successfully' });
+
+    if (missingChannels.length > 0) {
+      return res.json({ success: false, joined: false, channels: checkedChannels, missing: missingChannels, error: `Please join: ${missingChannels.join(', ')}` });
+    }
+    res.json({ success: true, joined: true, channels: checkedChannels, message: 'Verified successfully' });
   } catch (error) { sendError(res, error, 'Could not verify channel.'); }
 });
 
+// --- FEATURE BANNERS ---
+app.get('/api/banners', telegramAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('banners').orderBy('createdAt', 'desc').limit(10).get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load banners.'); }
+});
+
+// --- FEATURE FAQ ---
+app.get('/api/faq', telegramAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('faqs').get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load FAQs.'); }
+});
+
+// --- FEATURE CHAT ---
+app.get('/api/support/messages', telegramAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('supportMessages').where('userId', '==', req.telegramUser.id).orderBy('createdAt', 'asc').get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load messages.'); }
+});
+
+app.post('/api/support/messages', telegramAuth, async (req, res) => {
+  try {
+    const ref = getDb().collection('supportMessages').doc();
+    await ref.set({
+      userId: req.telegramUser.id, firstName: req.telegramUser.firstName,
+      message: String(req.body.message || '').slice(0, 500), sender: 'user', createdAt: new Date().toISOString()
+    });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not send message.'); }
+});
+
+// --- NOTIFICATIONS ---
 app.get('/api/notifications', telegramAuth, async (req, res) => {
   try {
     const db = getDb(); const uid = req.telegramUser.id;
@@ -777,9 +851,6 @@ app.delete('/api/admin/ads/:id', adminAuth, async (req, res) => {
   catch (error) { sendError(res, error, 'Could not delete ad.'); }
 });
 
-// ==========================================
-// LIVE WITHDRAWALS APIs (Admin)
-// ==========================================
 app.get('/api/admin/live-withdrawals', adminAuth, async (req, res) => {
   try {
     const snap = await getDb().collection('liveWithdrawals').orderBy('createdAt', 'desc').limit(50).get();
@@ -802,9 +873,6 @@ app.delete('/api/admin/live-withdrawals/:id', adminAuth, async (req, res) => {
   catch (error) { sendError(res, error, 'Could not delete live withdrawal.'); }
 });
 
-// ==========================================
-// NOTIFICATIONS APIs (Admin) - Added Delete
-// ==========================================
 app.post('/api/admin/notifications', adminAuth, async (req, res) => {
   try {
     const title = String(req.body.title || '').trim(); const message = String(req.body.message || '').trim(); const target = String(req.body.target || 'all');
@@ -820,14 +888,10 @@ app.get('/api/admin/notifications', adminAuth, async (req, res) => {
   catch (error) { sendError(res, error, 'Could not load notifications.'); }
 });
 
-// ✅ NEW: Delete notification API added here
 app.delete('/api/admin/notifications/:id', adminAuth, async (req, res) => {
-  try { 
-    await getDb().collection('notifications').doc(req.params.id).delete(); 
-    res.json({ success: true }); 
-  } catch (error) { sendError(res, error, 'Could not delete notification.'); }
+  try { await getDb().collection('notifications').doc(req.params.id).delete(); res.json({ success: true }); }
+  catch (error) { sendError(res, error, 'Could not delete notification.'); }
 });
-
 
 app.get('/api/admin/ad-placements', adminAuth, async (req, res) => {
   try {
@@ -852,6 +916,145 @@ app.delete('/api/admin/ad-placements/:slot', adminAuth, async (req, res) => {
     const slot = String(req.params.slot || ''); if (!AD_PLACEMENT_SLOTS.has(slot)) return res.status(400).json({ success: false, error: 'Unknown ad placement slot.' });
     await getDb().collection('adPlacements').doc(slot).delete(); res.json({ success: true });
   } catch (error) { sendError(res, error, 'Could not remove ad placement.'); }
+});
+
+// --- NEW ADMIN ENDPOINTS ---
+app.get('/api/admin/banners', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('banners').orderBy('createdAt', 'desc').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load banners.'); }
+});
+
+app.post('/api/admin/banners', adminAuth, async (req, res) => {
+  try {
+    const { title, description, imageUrl, linkUrl } = req.body;
+    const ref = getDb().collection('banners').doc();
+    await ref.set({
+      title: String(title || ''), description: String(description || ''),
+      imageUrl: String(imageUrl || ''), linkUrl: String(linkUrl || ''),
+      createdAt: new Date().toISOString()
+    });
+    res.json({ success: true, id: ref.id });
+  } catch (error) { sendError(res, error, 'Could not create banner.'); }
+});
+
+app.delete('/api/admin/banners/:id', adminAuth, async (req, res) => {
+  try {
+    await getDb().collection('banners').doc(req.params.id).delete();
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not delete banner.'); }
+});
+
+app.get('/api/admin/faq', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('faqs').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load FAQs.'); }
+});
+
+app.post('/api/admin/faq', adminAuth, async (req, res) => {
+  try {
+    const { question, answer } = req.body;
+    const ref = getDb().collection('faqs').doc();
+    await ref.set({ question: String(question || ''), answer: String(answer || ''), createdAt: new Date().toISOString() });
+    res.json({ success: true, id: ref.id });
+  } catch (error) { sendError(res, error, 'Could not add FAQ.'); }
+});
+
+app.delete('/api/admin/faq/:id', adminAuth, async (req, res) => {
+  try {
+    await getDb().collection('faqs').doc(req.params.id).delete();
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not delete FAQ.'); }
+});
+
+app.get('/api/admin/support/chats', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('supportMessages').orderBy('createdAt', 'desc').get();
+    const usersMap = new Map();
+    snap.forEach(doc => {
+      const data = doc.data();
+      if (!usersMap.has(data.userId)) {
+        usersMap.set(data.userId, { userId: data.userId, firstName: data.firstName || 'User', lastMessage: data.message, lastTime: data.createdAt });
+      }
+    });
+    res.json({ success: true, data: Array.from(usersMap.values()) });
+  } catch (error) { sendError(res, error, 'Could not load chats.'); }
+});
+
+app.get('/api/admin/support/messages/:userId', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('supportMessages')
+      .where('userId', '==', req.params.userId)
+      .orderBy('createdAt', 'asc').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load messages.'); }
+});
+
+app.post('/api/admin/support/reply', adminAuth, async (req, res) => {
+  try {
+    const { userId, message } = req.body;
+    if (!userId || !message) return res.status(400).json({ success: false, error: 'Missing fields' });
+    const ref = getDb().collection('supportMessages').doc();
+    await ref.set({
+      userId, message: String(message), sender: 'admin', createdAt: new Date().toISOString()
+    });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not send reply.'); }
+});
+
+app.get('/api/admin/announcement', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('announcement').get();
+    res.json({ success: true, data: snap.exists ? snap.data() : {} });
+  } catch (error) { sendError(res, error, 'Could not load announcement.'); }
+});
+
+app.post('/api/admin/announcement', adminAuth, async (req, res) => {
+  try {
+    const { title, message, active } = req.body;
+    await getDb().collection('appConfig').doc('announcement').set({
+      title: String(title || ''), message: String(message || ''), active: active === true,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not save announcement.'); }
+});
+
+app.get('/api/admin/withdraw-fees', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('withdrawFees').get();
+    res.json({ success: true, data: snap.exists ? snap.data() : DEFAULT_FEES });
+  } catch (error) { sendError(res, error, 'Could not load fees.'); }
+});
+
+app.put('/api/admin/withdraw-fees', adminAuth, async (req, res) => {
+  try {
+    const { defaultFee, bKash, Nagad, USDT, LTC, ETH } = req.body;
+    await getDb().collection('appConfig').doc('withdrawFees').set({
+      default: Number(defaultFee), bKash: Number(bKash), Nagad: Number(Nagad),
+      USDT: Number(USDT), LTC: Number(LTC), ETH: Number(ETH), updatedAt: new Date().toISOString()
+    }, { merge: true });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not save fees.'); }
+});
+
+app.get('/api/admin/channels', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('channels').get();
+    res.json({ success: true, data: snap.exists ? (snap.data().list || []) : [] });
+  } catch (error) { sendError(res, error, 'Could not load channels.'); }
+});
+
+app.post('/api/admin/channels', adminAuth, async (req, res) => {
+  try {
+    const { channels } = req.body;
+    if (!Array.isArray(channels)) return res.status(400).json({ success: false, error: 'Invalid channels format' });
+    await getDb().collection('appConfig').doc('channels').set({ list: channels }, { merge: true });
+    await getDb().collection('appConfig').doc('settings').set({ channels }, { merge: true });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not save channels.'); }
 });
 
 app.get('/api/admin/settings', adminAuth, async (req, res) => {
