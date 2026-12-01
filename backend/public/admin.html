@@ -4,787 +4,472 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EarnWallet Admin Panel</title>
-
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-
     <style>
-        /* ========================================= */
-        /*          CSS VARIABLES & RESET             */
-        /* ========================================= */
         :root {
-            --bg-body: #0b0f19;
-            --bg-card: #151921;
+            --bg: #0b0f19;
             --bg-sidebar: #0f131c;
+            --bg-card: #151921;
             --bg-hover: #1c2130;
             --bg-input: #1a1f2e;
-            --primary: #10b981;
-            --primary-dark: #059669;
-            --primary-light: #34d399;
-            --primary-glow: rgba(16, 185, 129, 0.15);
-            --success: #10b981;
+            --border: #1e293b;
+            --border-light: #2d3748;
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #10b981;
+            --accent-light: #34d399;
+            --accent-glow: rgba(16,185,129,0.15);
             --danger: #ef4444;
             --warning: #f59e0b;
             --info: #3b82f6;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --border: #1e293b;
-            --border-light: #334155;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-            --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.5);
             --radius: 16px;
             --radius-sm: 10px;
-            --sidebar-width: 260px;
+            --sidebar-width: 250px;
         }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; }
+        body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; }
 
-        [data-theme="light"] {
-            --bg-body: #f1f5f9;
-            --bg-card: #ffffff;
-            --bg-sidebar: #ffffff;
-            --bg-hover: #f8fafc;
-            --bg-input: #f1f5f9;
-            --text-primary: #0f172a;
-            --text-secondary: #64748b;
-            --text-muted: #94a3b8;
-            --border: #e2e8f0;
-            --border-light: #cbd5e1;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.08);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        body { background: var(--bg-body); color: var(--text-primary); display: flex; min-height: 100vh; padding-left: var(--sidebar-width); }
-        a { text-decoration: none; color: inherit; }
-        .flex-between { display: flex; justify-content: space-between; align-items: center; }
-        .mb-12 { margin-bottom: 12px; }
-        .mt-12 { margin-top: 12px; }
-        .text-muted { color: var(--text-muted); }
-        .text-center { text-align: center; }
-        .hidden { display: none !important; }
-
-        /* ========================================= */
-        /*              SIDEBAR                      */
-        /* ========================================= */
+        /* SIDEBAR */
         .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: var(--sidebar-width);
-            background: var(--bg-sidebar);
-            border-right: 1px solid var(--border);
-            overflow-y: auto;
-            z-index: 1000;
-            padding: 24px 0;
-            transition: transform 0.3s ease;
+            width:var(--sidebar-width); background:var(--bg-sidebar);
+            border-right:1px solid var(--border); position:fixed;
+            left:0; top:0; bottom:0; overflow-y:auto; z-index:100; padding:20px 0;
+        }
+        .brand { display:flex; align-items:center; gap:10px; padding:0 20px 24px; font-size:18px; font-weight:700; }
+        .brand img { width:32px; height:32px; border-radius:8px; }
+        .menu-label { padding:16px 20px 6px; font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); font-weight:600; }
+        .nav-item { display:flex; align-items:center; gap:12px; padding:10px 20px; margin:2px 12px; color:var(--text-secondary); cursor:pointer; transition:all 0.2s; border-radius:var(--radius-sm); font-size:13px; font-weight:500; }
+        .nav-item:hover { background:var(--bg-hover); color:var(--text); }
+        .nav-item.active { background:var(--bg-hover); color:var(--text); }
+        .nav-item i { width:20px; text-align:center; font-size:15px; }
+        .logout-btn { margin:16px 12px 0; padding:10px 20px; color:var(--danger); cursor:pointer; display:flex; align-items:center; gap:12px; transition:0.2s; border-radius:var(--radius-sm); font-size:13px; font-weight:500; }
+        .logout-btn:hover { background:rgba(239,68,68,0.08); }
+
+        /* MAIN */
+        .main-wrap { margin-left:var(--sidebar-width); flex:1; }
+        .top-header {
+            height:64px; background:var(--bg); border-bottom:1px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0 28px; position:sticky; top:0; z-index:50;
+        }
+        .search-box {
+            display:flex; align-items:center; gap:10px; background:var(--bg-card);
+            border:1px solid var(--border); border-radius:var(--radius-sm);
+            padding:9px 16px; width:300px;
+        }
+        .search-box i { color:var(--text-muted); font-size:13px; }
+        .search-box input { background:transparent; border:none; outline:none; color:var(--text); font-size:13px; width:100%; }
+        .search-box input::placeholder { color:var(--text-muted); }
+        .header-actions { display:flex; align-items:center; gap:12px; }
+        .header-actions button {
+            width:36px; height:36px; border-radius:var(--radius-sm); background:var(--bg-card);
+            border:1px solid var(--border); color:var(--text-secondary); cursor:pointer;
+            display:flex; align-items:center; justify-content:center; transition:all 0.2s; font-size:13px;
+        }
+        .header-actions button:hover { background:var(--bg-hover); color:var(--text); }
+        .user-avatar {
+            width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-light));
+            display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:13px;
+        }
+        .main-content { padding:24px 28px; }
+
+        /* PAGE */
+        .page { display:none; animation:fadeUp 0.35s ease; }
+        .page.active { display:block; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+
+        /* ====== DASHBOARD - MATCHING SCREENSHOT ====== */
+        .dash-stats-row {
+            display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:20px;
+        }
+        .dash-stat-card {
+            background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+            padding:18px; transition:all 0.3s ease;
+        }
+        .dash-stat-card:hover { border-color:var(--border-light); transform:translateY(-2px); }
+        .dash-stat-title { font-size:12px; color:var(--text-secondary); font-weight:500; margin-bottom:2px; }
+        .dash-stat-period { font-size:11px; color:var(--text-muted); margin-bottom:10px; }
+        .dash-stat-value { font-size:22px; font-weight:700; color:var(--text); margin-bottom:10px; }
+        .dash-stat-change { font-size:11px; font-weight:600; display:flex; align-items:center; gap:4px; margin-top:4px; }
+        .dash-stat-change.up { color:var(--accent); }
+        .dash-stat-change.down { color:var(--danger); }
+
+        /* Mini bar chart inside stat cards */
+        .mini-bars { display:flex; align-items:flex-end; gap:3px; height:32px; margin-top:8px; }
+        .mini-bar { flex:1; border-radius:2px; background:var(--border); transition:all 0.3s; }
+        .mini-bar.fill { background:linear-gradient(to top,var(--accent),var(--accent-light)); }
+
+        /* Main dashboard grid */
+        .dash-grid {
+            display:grid; grid-template-columns:2fr 1fr 1fr; gap:18px; margin-bottom:18px;
+        }
+        .dash-grid-bottom {
+            display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px;
+        }
+        @media(max-width:1200px) {
+            .dash-stats-row { grid-template-columns:repeat(3,1fr); }
+            .dash-grid { grid-template-columns:1fr; }
+            .dash-grid-bottom { grid-template-columns:1fr; }
+        }
+        @media(max-width:768px) {
+            .dash-stats-row { grid-template-columns:1fr; }
+            .sidebar { transform:translateX(-100%); }
+            .sidebar.open { transform:translateX(0); }
+            .main-wrap { margin-left:0; }
+            .search-box { display:none; }
         }
 
-        .sidebar .brand {
-            padding: 0 24px 28px;
-            font-size: 20px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: var(--text-primary);
-        }
-
-        .sidebar .brand i {
-            color: var(--primary);
-            font-size: 24px;
-        }
-
-        .sidebar .menu-label {
-            padding: 16px 24px 8px;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .sidebar .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 11px 24px;
-            margin: 2px 12px;
-            color: var(--text-secondary);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border-radius: var(--radius-sm);
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .sidebar .nav-item:hover {
-            background: var(--bg-hover);
-            color: var(--text-primary);
-        }
-
-        .sidebar .nav-item.active {
-            background: var(--primary);
-            color: #fff;
-            box-shadow: 0 4px 15px var(--primary-glow);
-        }
-
-        .sidebar .nav-item i {
-            width: 22px;
-            text-align: center;
-            font-size: 17px;
-        }
-
-        .sidebar .logout-btn {
-            margin: 20px 12px 0;
-            padding: 11px 24px;
-            color: var(--danger);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            transition: all 0.2s ease;
-            border-radius: var(--radius-sm);
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .sidebar .logout-btn:hover {
-            background: rgba(239, 68, 68, 0.08);
-        }
-
-        /* ========================================= */
-        /*            MAIN CONTENT                    */
-        /* ========================================= */
-        .main-content {
-            flex: 1;
-            padding: 28px 32px;
-            overflow-x: hidden;
-        }
-
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 28px;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .top-bar .page-title {
-            font-size: 26px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-        }
-
-        .top-bar .actions {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .top-bar .actions button {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 10px 14px;
-            cursor: pointer;
-            color: var(--text-secondary);
-            transition: all 0.2s ease;
-            font-size: 14px;
-        }
-
-        .top-bar .actions button:hover {
-            background: var(--bg-hover);
-            color: var(--text-primary);
-            border-color: var(--border-light);
-        }
-
-        .page {
-            display: none;
-            animation: fadeUp 0.4s ease;
-        }
-
-        .page.active {
-            display: block;
-        }
-
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(16px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* ========================================= */
-        /*              CARDS & COMPONENTS            */
-        /* ========================================= */
+        /* Card */
         .card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            padding: 22px;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            margin-bottom: 20px;
-            transition: all 0.3s ease;
+            background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+            padding:20px; transition:all 0.3s ease;
         }
+        .card:hover { border-color:var(--border-light); }
+        .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        .card-title { font-size:14px; font-weight:600; }
+        .card-subtitle { font-size:11px; color:var(--text-muted); margin-top:2px; }
+        .card-menu { width:28px; height:28px; border-radius:6px; background:transparent; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; }
+        .card-menu:hover { background:var(--bg-hover); color:var(--text); }
 
-        .card:hover {
-            box-shadow: var(--shadow-lg);
-            border-color: var(--border-light);
-        }
+        /* Big bar chart */
+        .big-chart { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; height:140px; margin-top:12px; }
+        .big-bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
+        .big-bar { width:100%; border-radius:6px; background:var(--border); position:relative; transition:all 0.3s; }
+        .big-bar.fill { background:linear-gradient(to top,var(--accent),var(--accent-light)); }
+        .big-bar-val { position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:600; color:var(--text-secondary); }
+        .big-bar-label { font-size:10px; color:var(--text-muted); }
 
-        .card-title {
-            font-size: 15px;
-            font-weight: 600;
-            margin-bottom: 18px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--text-primary);
-        }
+        /* Report items */
+        .report-item { display:flex; align-items:center; gap:12px; padding:12px; background:var(--bg); border-radius:var(--radius-sm); margin-bottom:10px; }
+        .report-icon { width:40px; height:40px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--accent); }
+        .report-info { flex:1; }
+        .report-label { font-size:12px; color:var(--text-secondary); }
+        .report-value { font-size:16px; font-weight:700; margin-top:2px; }
 
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 18px;
-            margin-bottom: 28px;
-        }
+        /* Progress ring */
+        .ring-wrap { display:flex; align-items:center; justify-content:center; margin:12px 0; }
+        .ring-svg { transform:rotate(-90deg); }
+        .ring-bg { fill:none; stroke:var(--border); stroke-width:6; }
+        .ring-fill { fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; }
+        .ring-text { position:absolute; font-size:14px; font-weight:700; }
+        .ring-container { position:relative; display:flex; align-items:center; justify-content:center; }
 
-        .stat-card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            padding: 22px;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
+        /* Line chart */
+        .line-chart { height:70px; margin-top:12px; }
+        .line-chart svg { width:100%; height:100%; }
 
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, var(--primary), var(--primary-light));
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
+        /* Bottom cards */
+        .upgrade-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+        .upgrade-text { font-size:12px; color:var(--text-secondary); line-height:1.6; margin:10px 0; }
+        .upgrade-plan { display:flex; align-items:center; gap:10px; margin-top:12px; padding:12px; background:var(--bg); border-radius:var(--radius-sm); border:1px solid var(--border); }
+        .upgrade-plan-icon { width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,var(--accent),var(--accent-light)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; }
 
-        .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-lg);
-        }
+        /* LIST ITEMS */
+        .list-item { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:var(--bg); border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:8px; transition:all 0.2s; }
+        .list-item:hover { border-color:var(--border-light); }
+        .badge { padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+        .badge-pending { background:rgba(245,158,11,0.12); color:var(--warning); }
+        .badge-active,.badge-approved,.badge-completed { background:rgba(16,185,129,0.12); color:var(--accent); }
+        .badge-banned,.badge-rejected { background:rgba(239,68,68,0.12); color:var(--danger); }
 
-        .stat-card:hover::before {
-            opacity: 1;
-        }
+        /* FORM */
+        .form-group { margin-bottom:14px; }
+        .form-group label { display:block; font-size:12px; font-weight:500; color:var(--text-secondary); margin-bottom:5px; }
+        .form-group input,.form-group select,.form-group textarea { width:100%; padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg-input); color:var(--text); font-size:13px; outline:none; transition:all 0.2s; }
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+        .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border:none; border-radius:var(--radius-sm); font-weight:600; cursor:pointer; transition:all 0.2s; font-size:12px; }
+        .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent-light)); color:#fff; }
+        .btn-primary:hover { transform:translateY(-1px); }
+        .btn-success { background:var(--accent); color:#fff; }
+        .btn-danger { background:var(--danger); color:#fff; }
+        .btn-warning { background:var(--warning); color:#1a1a2e; }
+        .btn-outline { border:1px solid var(--border); background:transparent; color:var(--text-secondary); }
+        .btn-sm { padding:4px 12px; font-size:11px; }
 
-        .stat-card .icon {
-            font-size: 26px;
-            color: var(--primary);
-            margin-bottom: 12px;
-            width: 48px;
-            height: 48px;
-            background: var(--primary-glow);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+        /* CHAT */
+        .chat-container { display:flex; height:480px; border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
+        .chat-sidebar { width:30%; border-right:1px solid var(--border); overflow-y:auto; background:var(--bg); }
+        .chat-user-item { padding:12px; border-bottom:1px solid var(--border); cursor:pointer; transition:0.2s; font-size:13px; }
+        .chat-user-item:hover,.chat-user-item.active { background:var(--bg-hover); }
+        .chat-main { width:70%; display:flex; flex-direction:column; background:var(--bg-card); }
+        .chat-messages { flex:1; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+        .chat-bubble { max-width:80%; padding:8px 12px; border-radius:10px; font-size:12px; }
+        .chat-bubble.user { align-self:flex-start; background:var(--bg); border:1px solid var(--border); color:var(--text); }
+        .chat-bubble.admin { align-self:flex-end; background:linear-gradient(135deg,var(--accent),var(--accent-light)); color:#fff; }
+        .chat-input-area { display:flex; padding:12px; border-top:1px solid var(--border); gap:8px; background:var(--bg); }
+        .chat-input-area input { flex:1; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-card); color:var(--text); outline:none; font-size:13px; }
 
-        .stat-card .num {
-            font-size: 30px;
-            font-weight: 800;
-            color: var(--text-primary);
-            margin-bottom: 4px;
-            letter-spacing: -0.5px;
-        }
+        /* LOGIN */
+        #loginContainer { position:fixed; inset:0; background:var(--bg); z-index:9999; display:flex; align-items:center; justify-content:center; }
+        .login-box { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:40px; max-width:400px; width:100%; }
+        .login-box h2 { text-align:center; margin-bottom:6px; font-size:24px; }
+        .login-box p { text-align:center; color:var(--text-muted); margin-bottom:24px; font-size:13px; }
 
-        .stat-card .label {
-            font-size: 13px;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
+        /* TOAST */
+        .toast { position:fixed; top:20px; right:20px; background:var(--bg-card); border:1px solid var(--border); padding:14px 20px; border-radius:var(--radius-sm); box-shadow:0 8px 30px rgba(0,0,0,0.3); z-index:99999; display:none; animation:slideIn 0.3s ease; font-size:13px; font-weight:500; }
+        .toast.show { display:block; }
+        @keyframes slideIn { from{opacity:0;transform:translateX(30px);} to{opacity:1;transform:translateX(0);} }
+        .loader { display:inline-block; width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.6s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg);} }
+        .hidden { display:none !important; }
 
-        .form-group {
-            margin-bottom: 16px;
-        }
-
-        .form-group label {
-            display: block;
-            font-weight: 500;
-            margin-bottom: 6px;
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-
-        .form-group input,
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 11px 16px;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border);
-            background: var(--bg-input);
-            color: var(--text-primary);
-            font-size: 14px;
-            transition: all 0.2s ease;
-            outline: none;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .form-group input:focus,
-        .form-group select:focus,
-        .form-group textarea:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px var(--primary-glow);
-        }
-
-        .form-group input::placeholder,
-        .form-group textarea::placeholder {
-            color: var(--text-muted);
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 22px;
-            border: none;
-            border-radius: var(--radius-sm);
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 13px;
-            letter-spacing: 0.2px;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: #fff;
-            box-shadow: 0 4px 15px var(--primary-glow);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px var(--primary-glow);
-        }
-
-        .btn-success {
-            background: var(--success);
-            color: #fff;
-        }
-
-        .btn-danger {
-            background: var(--danger);
-            color: #fff;
-        }
-
-        .btn-warning {
-            background: var(--warning);
-            color: #1a1a2e;
-        }
-
-        .btn-outline {
-            border: 1px solid var(--border);
-            background: transparent;
-            color: var(--text-secondary);
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: var(--primary-glow);
-        }
-
-        .btn-sm {
-            padding: 5px 14px;
-            font-size: 12px;
-        }
-
-        .list-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 18px;
-            background: var(--bg-input);
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border);
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-            gap: 10px;
-            transition: all 0.2s ease;
-        }
-
-        .list-item:hover {
-            border-color: var(--border-light);
-            transform: translateX(3px);
-        }
-
-        .list-item .actions {
-            display: flex;
-            gap: 8px;
-        }
-
-        .badge {
-            padding: 3px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .badge-pending {
-            background: rgba(245, 158, 11, 0.12);
-            color: var(--warning);
-        }
-
-        .badge-completed,
-        .badge-active,
-        .badge-approved {
-            background: rgba(16, 185, 129, 0.12);
-            color: var(--success);
-        }
-
-        .badge-rejected,
-        .badge-banned {
-            background: rgba(239, 68, 68, 0.12);
-            color: var(--danger);
-        }
-
-        /* Chat UI */
-        .chat-container {
-            display: flex;
-            height: 450px;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            overflow: hidden;
-            background: var(--bg-card);
-        }
-
-        .chat-sidebar {
-            width: 30%;
-            border-right: 1px solid var(--border);
-            overflow-y: auto;
-            background: var(--bg-input);
-        }
-
-        .chat-user-item {
-            padding: 14px;
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 14px;
-        }
-
-        .chat-user-item:hover,
-        .chat-user-item.active {
-            background: var(--bg-hover);
-        }
-
-        .chat-main {
-            width: 70%;
-            display: flex;
-            flex-direction: column;
-            background: var(--bg-card);
-        }
-
-        .chat-messages {
-            flex: 1;
-            padding: 18px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .chat-bubble {
-            max-width: 80%;
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-
-        .chat-bubble.user {
-            align-self: flex-start;
-            background: var(--bg-input);
-            color: var(--text-primary);
-            border: 1px solid var(--border);
-        }
-
-        .chat-bubble.admin {
-            align-self: flex-end;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: white;
-        }
-
-        .chat-input-area {
-            display: flex;
-            padding: 14px;
-            border-top: 1px solid var(--border);
-            gap: 10px;
-            background: var(--bg-input);
-        }
-
-        .chat-input-area input {
-            flex: 1;
-            padding: 11px 16px;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            background: var(--bg-card);
-            color: var(--text-primary);
-            outline: none;
-            font-size: 14px;
-        }
-
-        .chat-input-area input:focus {
-            border-color: var(--primary);
-        }
-
-        /* ========================================= */
-        /*               LOGIN PAGE                   */
-        /* ========================================= */
-        #loginContainer {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            padding: 20px;
-            position: fixed;
-            inset: 0;
-            background: var(--bg-body);
-            z-index: 9999;
-        }
-
-        .login-box {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            padding: 44px;
-            max-width: 420px;
-            width: 100%;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .login-box h2 {
-            text-align: center;
-            margin-bottom: 8px;
-            font-size: 26px;
-            font-weight: 700;
-        }
-
-        .login-box p {
-            text-align: center;
-            color: var(--text-muted);
-            margin-bottom: 28px;
-            font-size: 14px;
-        }
-
-        .login-box .form-group {
-            margin-bottom: 18px;
-        }
-
-        .login-box .btn {
-            width: 100%;
-            justify-content: center;
-            padding: 12px;
-            font-size: 14px;
-        }
-
-        /* ========================================= */
-        /*             TOAST NOTIFICATION             */
-        /* ========================================= */
-        .toast {
-            position: fixed;
-            top: 24px;
-            right: 24px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            padding: 16px 24px;
-            border-radius: var(--radius-sm);
-            box-shadow: var(--shadow-lg);
-            z-index: 99999;
-            display: none;
-            animation: slideIn 0.3s ease;
-            max-width: 400px;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .toast.show {
-            display: block;
-        }
-
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(40px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        .loader {
-            display: inline-block;
-            width: 18px;
-            height: 18px;
-            border: 2px solid var(--border);
-            border-top-color: var(--primary);
-            border-radius: 50%;
-            animation: spin 0.6s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            body { padding-left: 0; }
-            .sidebar { transform: translateX(-100%); width: 100%; }
-            .sidebar.open { transform: translateX(0); }
-            .mobile-toggle { display: flex !important; }
-            .chat-container { flex-direction: column; height: 600px; }
-            .chat-sidebar { width: 100%; height: 200px; }
-            .chat-main { width: 100%; flex: 1; }
-            .main-content { padding: 20px; }
-            .stats-grid { grid-template-columns: 1fr; }
-        }
-
-        .mobile-toggle {
-            display: none;
-            position: fixed;
-            top: 16px;
-            left: 16px;
-            z-index: 1100;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 10px 14px;
-            cursor: pointer;
-            color: var(--text-primary);
-            font-size: 16px;
-        }
+        .mobile-toggle { display:none; position:fixed; top:14px; left:14px; z-index:1100; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; cursor:pointer; color:var(--text); font-size:14px; }
+        @media(max-width:768px) { .mobile-toggle { display:block; } }
     </style>
 </head>
 <body>
 
-    <!-- TOAST -->
-    <div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div>
+<button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
 
-    <!-- MOBILE TOGGLE -->
-    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
+<!-- LOGIN -->
+<div id="loginContainer">
+    <div class="login-box">
+        <h2><i class="fas fa-crown" style="color:var(--accent);"></i> EarnWallet</h2>
+        <p>Admin Control Panel</p>
+        <form id="loginForm">
+            <div class="form-group"><label>Email Address</label><input type="email" id="loginEmail" placeholder="admin@example.com" required /></div>
+            <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" required minlength="6" /></div>
+            <div class="form-group" id="loginErr" style="color:var(--danger);font-size:12px;text-align:center;display:none;"></div>
+            <button class="btn btn-primary" type="submit" id="loginBtn" style="width:100%;justify-content:center;padding:12px;">
+                <span id="loginBtnText">Login</span>
+                <span class="loader" id="loginLoader" style="display:none;"></span>
+            </button>
+        </form>
+    </div>
+</div>
 
-    <!-- LOGIN CONTAINER -->
-    <div id="loginContainer">
-        <div class="login-box">
-            <h2><i class="fas fa-crown" style="color:var(--primary);"></i> EarnWallet</h2>
-            <p>Admin Control Panel</p>
-            <form id="loginForm">
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" id="loginEmail" placeholder="admin@example.com" required />
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="loginPassword" placeholder="••••••••" required minlength="6" />
-                </div>
-                <div class="form-group" id="loginErr" style="color:var(--danger); font-size:13px; text-align:center; display:none;"></div>
-                <button class="btn btn-primary" type="submit" id="loginBtn">
-                    <span id="loginBtnText">Login</span>
-                    <span class="loader" id="loginLoader" style="display:none;"></span>
-                </button>
-            </form>
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+    <div class="brand"><i class="fas fa-crown" style="color:var(--accent);font-size:22px;"></i><div>EarnWallet</div></div>
+    <div class="menu-label">Main</div>
+    <div class="nav-item active" data-page="pageDashboard"><i class="fas fa-chart-pie"></i> Dashboard</div>
+    <div class="menu-label">Management</div>
+    <div class="nav-item" data-page="pageUsers"><i class="fas fa-users"></i> Users</div>
+    <div class="nav-item" data-page="pageTasks"><i class="fas fa-tasks"></i> Tasks</div>
+    <div class="nav-item" data-page="pageSubmissions"><i class="fas fa-check-circle"></i> Submissions</div>
+    <div class="nav-item" data-page="pageWithdraw"><i class="fas fa-hand-holding-usd"></i> Withdrawals</div>
+    <div class="nav-item" data-page="pageAds"><i class="fas fa-ad"></i> Ads</div>
+    <div class="nav-item" data-page="pagePlacements"><i class="fas fa-th-large"></i> Ad Placements</div>
+    <div class="nav-item" data-page="pageLiveW"><i class="fas fa-bolt"></i> Live Withdraws</div>
+    <div class="menu-label">Features</div>
+    <div class="nav-item" data-page="pageBanners"><i class="fas fa-images"></i> Banners</div>
+    <div class="nav-item" data-page="pageFaq"><i class="fas fa-question-circle"></i> FAQ</div>
+    <div class="nav-item" data-page="pageSupport"><i class="fas fa-comments"></i> Support Chat</div>
+    <div class="nav-item" data-page="pageAnnouncement"><i class="fas fa-bullhorn"></i> Announcement</div>
+    <div class="nav-item" data-page="pageFees"><i class="fas fa-percentage"></i> Withdraw Fees</div>
+    <div class="menu-label">System</div>
+    <div class="nav-item" data-page="pageNotifications"><i class="fas fa-bell"></i> Notifications</div>
+    <div class="nav-item" data-page="pagePayments"><i class="fas fa-credit-card"></i> Payment Settings</div>
+    <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> App Settings</div>
+    <div class="logout-btn" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-wrap" id="appContainer" style="display:none;">
+    <div class="top-header">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Type to search..." />
+        </div>
+        <div class="header-actions">
+            <button onclick="toggleDarkMode()"><i class="fas fa-moon" id="themeIcon"></i></button>
+            <button onclick="refreshCurrentPage()"><i class="fas fa-sync-alt"></i></button>
+            <div class="user-avatar">A</div>
         </div>
     </div>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <i class="fas fa-crown"></i>
-            <div>EarnWallet</div>
-        </div>
-        <div class="menu-label">Main</div>
-        <div class="nav-item active" data-page="pageDashboard"><i class="fas fa-chart-pie"></i> Dashboard</div>
-
-        <div class="menu-label">Management</div>
-        <div class="nav-item" data-page="pageUsers"><i class="fas fa-users"></i> Users</div>
-        <div class="nav-item" data-page="pageTasks"><i class="fas fa-tasks"></i> Tasks</div>
-        <div class="nav-item" data-page="pageSubmissions"><i class="fas fa-check-circle"></i> Submissions</div>
-        <div class="nav-item" data-page="pageWithdraw"><i class="fas fa-hand-holding-usd"></i> Withdrawals</div>
-        <div class="nav-item" data-page="pageAds"><i class="fas fa-ad"></i> Ads</div>
-        <div class="nav-item" data-page="pagePlacements"><i class="fas fa-th-large"></i> Ad Placements</div>
-        <div class="nav-item" data-page="pageLiveW"><i class="fas fa-bolt"></i> Live Withdraws</div>
-
-        <div class="menu-label">NEW FEATURES</div>
-        <div class="nav-item" data-page="pageBanners"><i class="fas fa-images"></i> Manage Banners</div>
-        <div class="nav-item" data-page="pageFaq"><i class="fas fa-question-circle"></i> FAQ / Help Center</div>
-        <div class="nav-item" data-page="pageSupport"><i class="fas fa-comments"></i> Support Chat</div>
-        <div class="nav-item" data-page="pageAnnouncement"><i class="fas fa-bullhorn"></i> Announcement Popup</div>
-        <div class="nav-item" data-page="pageFees"><i class="fas fa-percentage"></i> Withdraw Fees</div>
-
-        <div class="menu-label">Communication & System</div>
-        <div class="nav-item" data-page="pageNotifications"><i class="fas fa-bell"></i> Notifications</div>
-        <div class="nav-item" data-page="pagePayments"><i class="fas fa-credit-card"></i> Payment Settings</div>
-        <div class="nav-item" data-page="pageSettings"><i class="fas fa-cogs"></i> App Settings</div>
-
-        <div class="logout-btn" onclick="handleLogout()">
-            <i class="fas fa-sign-out-alt"></i> Logout
-        </div>
-    </aside>
-
-    <!-- MAIN CONTENT -->
-    <div class="main-content" id="appContainer" style="display:none;">
-        <div class="top-bar">
-            <h1 class="page-title" id="pageTitle">Dashboard</h1>
-            <div class="actions">
-                <button onclick="toggleDarkMode()" title="Toggle Theme"><i class="fas fa-moon" id="themeIcon"></i></button>
-                <button onclick="refreshCurrentPage()" title="Refresh"><i class="fas fa-sync-alt"></i></button>
-            </div>
-        </div>
-
-        <!-- DASHBOARD -->
+    <div class="main-content">
+        <!-- ==================== DASHBOARD ==================== -->
         <div class="page active" id="pageDashboard">
-            <div class="stats-grid" id="dashStats">
-                <div class="stat-card">
-                    <div class="icon"><i class="fas fa-users"></i></div>
-                    <div class="num" id="totalUsers">0</div>
-                    <div class="label">Total Users</div>
+            <!-- Top stat cards row -->
+            <div class="dash-stats-row">
+                <div class="dash-stat-card">
+                    <div class="dash-stat-title">Total Users</div>
+                    <div class="dash-stat-period">All time</div>
+                    <div class="dash-stat-value" id="totalUsers">0</div>
+                    <div class="mini-bars">
+                        <div class="mini-bar" style="height:30%"></div>
+                        <div class="mini-bar fill" style="height:60%"></div>
+                        <div class="mini-bar" style="height:40%"></div>
+                        <div class="mini-bar fill" style="height:80%"></div>
+                        <div class="mini-bar" style="height:50%"></div>
+                        <div class="mini-bar fill" style="height:90%"></div>
+                        <div class="mini-bar" style="height:45%"></div>
+                    </div>
+                    <div class="dash-stat-change up"><i class="fas fa-arrow-up" style="font-size:9px;"></i> +18%</div>
                 </div>
-                <div class="stat-card">
-                    <div class="icon"><i class="fas fa-user-check"></i></div>
-                    <div class="num" id="activeUsers">0</div>
-                    <div class="label">Active Users</div>
+                <div class="dash-stat-card">
+                    <div class="dash-stat-title">Active Users</div>
+                    <div class="dash-stat-period">This week</div>
+                    <div class="dash-stat-value" id="activeUsers">0</div>
+                    <div class="mini-bars">
+                        <div class="mini-bar" style="height:25%"></div>
+                        <div class="mini-bar fill" style="height:50%"></div>
+                        <div class="mini-bar fill" style="height:75%"></div>
+                        <div class="mini-bar fill" style="height:60%"></div>
+                        <div class="mini-bar" style="height:35%"></div>
+                        <div class="mini-bar fill" style="height:85%"></div>
+                        <div class="mini-bar fill" style="height:95%"></div>
+                    </div>
+                    <div class="dash-stat-change up"><i class="fas fa-arrow-up" style="font-size:9px;"></i> +12.6%</div>
                 </div>
-                <div class="stat-card">
-                    <div class="icon"><i class="fas fa-dollar-sign"></i></div>
-                    <div class="num" id="totalBalance">$0</div>
-                    <div class="label">Total Balance</div>
+                <div class="dash-stat-card">
+                    <div class="dash-stat-title">Total Balance</div>
+                    <div class="dash-stat-period">All users</div>
+                    <div class="dash-stat-value" id="totalBalance">$0</div>
+                    <div class="mini-bars">
+                        <div class="mini-bar fill" style="height:45%"></div>
+                        <div class="mini-bar" style="height:30%"></div>
+                        <div class="mini-bar fill" style="height:60%"></div>
+                        <div class="mini-bar fill" style="height:75%"></div>
+                        <div class="mini-bar" style="height:40%"></div>
+                        <div class="mini-bar fill" style="height:70%"></div>
+                        <div class="mini-bar fill" style="height:85%"></div>
+                    </div>
+                    <div class="dash-stat-change up"><i class="fas fa-arrow-up" style="font-size:9px;"></i> +8.2%</div>
                 </div>
-                <div class="stat-card">
-                    <div class="icon"><i class="fas fa-clock"></i></div>
-                    <div class="num" id="pendingWithdraw">0</div>
-                    <div class="label">Pending Withdraw</div>
+                <div class="dash-stat-card">
+                    <div class="dash-stat-title">Pending Withdraw</div>
+                    <div class="dash-stat-period">Awaiting approval</div>
+                    <div class="dash-stat-value" id="pendingWithdraw">0</div>
+                    <div class="mini-bars">
+                        <div class="mini-bar" style="height:20%"></div>
+                        <div class="mini-bar" style="height:35%"></div>
+                        <div class="mini-bar fill" style="height:55%"></div>
+                        <div class="mini-bar fill" style="height:40%"></div>
+                        <div class="mini-bar" style="height:25%"></div>
+                        <div class="mini-bar fill" style="height:65%"></div>
+                        <div class="mini-bar" style="height:45%"></div>
+                    </div>
+                    <div class="dash-stat-change down"><i class="fas fa-arrow-down" style="font-size:9px;"></i> -3.1%</div>
+                </div>
+                <div class="dash-stat-card">
+                    <div class="dash-stat-title">Total Tasks</div>
+                    <div class="dash-stat-period">Active now</div>
+                    <div class="dash-stat-value" id="totalTasks">0</div>
+                    <div class="mini-bars">
+                        <div class="mini-bar fill" style="height:50%"></div>
+                        <div class="mini-bar fill" style="height:70%"></div>
+                        <div class="mini-bar" style="height:35%"></div>
+                        <div class="mini-bar fill" style="height:85%"></div>
+                        <div class="mini-bar fill" style="height:60%"></div>
+                        <div class="mini-bar" style="height:45%"></div>
+                        <div class="mini-bar fill" style="height:75%"></div>
+                    </div>
+                    <div class="dash-stat-change up"><i class="fas fa-arrow-up" style="font-size:9px;"></i> +15.4%</div>
+                </div>
+            </div>
+
+            <!-- Middle row -->
+            <div class="dash-grid">
+                <!-- Big bar chart card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div><div class="card-title">Total Transaction</div><div class="card-subtitle">Weekly overview</div></div>
+                        <button class="card-menu"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                    <div class="big-chart">
+                        <div class="big-bar-wrap"><div class="big-bar" style="height:55%"><span class="big-bar-val">36K</span></div><span class="big-bar-label">Jan</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar fill" style="height:80%"><span class="big-bar-val">52K</span></div><span class="big-bar-label">Feb</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar" style="height:48%"><span class="big-bar-val">32K</span></div><span class="big-bar-label">Mar</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar" style="height:18%"><span class="big-bar-val">12K</span></div><span class="big-bar-label">Apr</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar fill" style="height:68%"><span class="big-bar-val">45K</span></div><span class="big-bar-label">May</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar" style="height:42%"><span class="big-bar-val">28K</span></div><span class="big-bar-label">Jun</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar" style="height:52%"><span class="big-bar-val">33K</span></div><span class="big-bar-label">Jul</span></div>
+                        <div class="big-bar-wrap"><div class="big-bar" style="height:38%"><span class="big-bar-val">25K</span></div><span class="big-bar-label">Aug</span></div>
+                    </div>
+                </div>
+
+                <!-- Report card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div><div class="card-title">Report</div><div class="card-subtitle">Last month transactions</div></div>
+                        <button class="card-menu"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                    <div class="report-item">
+                        <div class="report-icon"><i class="fas fa-dollar-sign"></i></div>
+                        <div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--accent);">+82.46%</div></div>
+                    </div>
+                    <div class="report-item">
+                        <div class="report-icon" style="color:var(--danger);"><i class="fas fa-chart-line"></i></div>
+                        <div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--danger);">-24.8%</div></div>
+                    </div>
+                    <div style="margin-top:12px;">
+                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:3px;">Performance</div>
+                        <div style="font-size:18px;font-weight:700;color:var(--accent);">+94.13%</div>
+                    </div>
+                </div>
+
+                <!-- Total Sales with line chart -->
+                <div class="card">
+                    <div class="card-header">
+                        <div><div class="card-title">Total Sales</div><div class="card-subtitle">Weekly overview</div></div>
+                        <button class="card-menu"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                    <div style="font-size:24px;font-weight:700;margin-bottom:3px;">$2,150.00</div>
+                    <div style="font-size:11px;color:var(--accent);font-weight:600;margin-bottom:12px;">+5%</div>
+                    <div class="line-chart">
+                        <svg viewBox="0 0 280 70" preserveAspectRatio="none">
+                            <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.25"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+                            <path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12" fill="none" stroke="var(--accent)" stroke-width="2"/>
+                            <path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12 L280,70 L0,70 Z" fill="url(#areaGrad)"/>
+                            <circle cx="120" cy="32" r="3" fill="var(--accent)"/><circle cx="200" cy="22" r="3" fill="var(--accent)"/><circle cx="280" cy="12" r="3" fill="var(--accent)"/>
+                        </svg>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--text-muted);"><span>11:00</span><span>14:00</span><span>17:00</span><span>20:00</span></div>
+                </div>
+            </div>
+
+            <!-- Bottom row -->
+            <div class="dash-grid-bottom">
+                <div class="upgrade-card">
+                    <div class="card-header"><div class="card-title">Upgrade your plan</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
+                    <div class="upgrade-text">To fully enjoy all the amazing features and benefits of our premium plan.</div>
+                    <div class="upgrade-plan">
+                        <div class="upgrade-plan-icon"><i class="fas fa-crown"></i></div>
+                        <div style="flex:1;"><div style="font-size:13px;font-weight:600;">Platinum</div><div style="font-size:11px;color:var(--text-muted);">Last 9 months</div></div>
+                        <div style="font-size:14px;font-weight:700;">$5,550/Year</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title">Earning Report</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
+                    <div class="report-item" style="background:var(--bg-card);border:none;padding:8px 0;">
+                        <div class="report-icon" style="width:36px;height:36px;font-size:14px;"><i class="fas fa-wallet"></i></div>
+                        <div class="report-info"><div class="report-label">Net profit</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:700;">$1,623</span><span style="font-size:11px;color:var(--accent);font-weight:600;">+20.3%</span></div></div>
+                    </div>
+                    <div class="report-item" style="background:var(--bg-card);border:none;padding:8px 0;">
+                        <div class="report-icon" style="width:36px;height:36px;font-size:14px;"><i class="fas fa-chart-bar"></i></div>
+                        <div class="report-info"><div class="report-label">Total income</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:700;">$5,600</span><span style="font-size:11px;color:var(--accent);font-weight:600;">+16.2%</span></div></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title">Design strategy master class</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                        <div style="width:36px;height:36px;border-radius:50%;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;font-size:14px;"><i class="fas fa-user"></i></div>
+                        <div><div style="font-size:12px;font-weight:600;">Admin User</div><div style="font-size:11px;color:var(--text-muted);">07 Jun 2025 at 10:00 PM</div></div>
+                    </div>
+                    <div style="height:80px;background:linear-gradient(135deg,var(--bg-hover),var(--bg-input));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;">
+                        <i class="fas fa-image" style="margin-right:8px;"></i> Banner Preview
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- USERS -->
+        <!-- ==================== OTHER PAGES ==================== -->
         <div class="page" id="pageUsers">
-            <div class="flex-between mb-12">
-                <h2 style="font-size:20px; font-weight:700;">User Management</h2>
-                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()"
-                    style="padding:10px 16px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-input); color:var(--text-primary); outline:none; font-size:14px; min-width:240px;" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                <h2 style="font-size:18px;font-weight:700;">User Management</h2>
+                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" style="padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-input);color:var(--text);outline:none;font-size:13px;min-width:240px;" />
             </div>
             <div id="usersList"></div>
         </div>
 
-        <!-- TASKS -->
         <div class="page" id="pageTasks">
-            <div class="flex-between mb-12">
-                <h2 style="font-size:20px; font-weight:700;">Task Management</h2>
-            </div>
-            <div class="card" id="taskFormCard">
-                <div class="card-title" id="taskFormTitle">Create New Task</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Task Management</h2>
+            <div class="card" style="margin-bottom:18px;"><div class="card-title" id="taskFormTitle">Create New Task</div>
                 <form id="taskForm">
                     <input type="hidden" id="tEditId" />
                     <div class="form-group"><label>Task Title</label><input type="text" id="tTitle" required /></div>
@@ -797,34 +482,22 @@
                     <button type="button" class="btn btn-danger hidden" id="taskCancelBtn" onclick="resetTaskForm()">Cancel Edit</button>
                 </form>
             </div>
-            <div class="card">
-                <div class="card-title">All Tasks</div>
-                <div id="tasksList"></div>
-            </div>
+            <div class="card"><div class="card-title">All Tasks</div><div id="tasksList"></div></div>
         </div>
 
-        <!-- SUBMISSIONS -->
         <div class="page" id="pageSubmissions">
-            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Pending Task Submissions</h2>
-            <div class="card">
-                <div id="submissionsList"></div>
-            </div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Pending Task Submissions</h2>
+            <div class="card"><div id="submissionsList"></div></div>
         </div>
 
-        <!-- WITHDRAWALS -->
         <div class="page" id="pageWithdraw">
-            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Withdrawal Management</h2>
-            <div class="card">
-                <div class="card-title">Pending Requests</div>
-                <div id="withdrawList"></div>
-            </div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Withdrawal Management</h2>
+            <div class="card"><div class="card-title">Pending Requests</div><div id="withdrawList"></div></div>
         </div>
 
-        <!-- ADS -->
         <div class="page" id="pageAds">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Ad Management</h2></div>
-            <div class="card">
-                <div class="card-title">Create New Ad</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Ad Management</h2>
+            <div class="card" style="margin-bottom:18px;"><div class="card-title">Create New Ad</div>
                 <form id="adForm">
                     <div class="form-group"><label>Ad Title</label><input type="text" id="aTitle" required /></div>
                     <div class="form-group"><label>Target URL</label><input type="url" id="aUrl" required /></div>
@@ -834,43 +507,30 @@
                     <button type="submit" class="btn btn-primary">Create Ad</button>
                 </form>
             </div>
-            <div class="card">
-                <div class="card-title">Active Ads</div>
-                <div id="adsList"></div>
-            </div>
+            <div class="card"><div class="card-title">Active Ads</div><div id="adsList"></div></div>
         </div>
 
-        <!-- AD PLACEMENTS -->
         <div class="page" id="pagePlacements">
-            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Ad Placements (HTML/Script)</h2>
-            <div class="card" id="placementsContainer">Loading...</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Ad Placements (HTML/Script)</h2>
+            <div id="placementsContainer">Loading...</div>
         </div>
 
-        <!-- LIVE WITHDRAWS -->
         <div class="page" id="pageLiveW">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Live Withdrawals Feed</h2></div>
-            <div class="card">
-                <div class="card-title">Add New Entry</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Live Withdrawals Feed</h2>
+            <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New Entry</div>
                 <form id="liveWForm">
                     <div class="form-group"><label>User Name</label><input type="text" id="lwName" required /></div>
                     <div class="form-group"><label>Amount</label><input type="number" id="lwAmt" required /></div>
-                    <div class="form-group"><label>Method</label>
-                        <select id="lwM"><option>bKash</option><option>Nagad</option><option>USDT</option></select>
-                    </div>
+                    <div class="form-group"><label>Method</label><select id="lwM"><option>bKash</option><option>Nagad</option><option>USDT</option></select></div>
                     <button type="submit" class="btn btn-primary">Add to Feed</button>
                 </form>
             </div>
-            <div class="card">
-                <div class="card-title">Recent Entries</div>
-                <div id="liveWList"></div>
-            </div>
+            <div class="card"><div class="card-title">Recent Entries</div><div id="liveWList"></div></div>
         </div>
 
-        <!-- BANNERS -->
         <div class="page" id="pageBanners">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Home Banner Slider Management</h2></div>
-            <div class="card">
-                <div class="card-title">Add New Banner</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Banner Slider Management</h2>
+            <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New Banner</div>
                 <form id="bannerForm">
                     <div class="form-group"><label>Title (Optional)</label><input type="text" id="bTitle" placeholder="e.g. Special Offer!" /></div>
                     <div class="form-group"><label>Description (Optional)</label><input type="text" id="bDesc" placeholder="e.g. Get 50% bonus today" /></div>
@@ -879,69 +539,47 @@
                     <button type="submit" class="btn btn-primary">Add Banner</button>
                 </form>
             </div>
-            <div class="card">
-                <div class="card-title">Active Banners</div>
-                <div id="bannersList"></div>
-            </div>
+            <div class="card"><div class="card-title">Active Banners</div><div id="bannersList"></div></div>
         </div>
 
-        <!-- FAQ -->
         <div class="page" id="pageFaq">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">FAQ / Help Center Management</h2></div>
-            <div class="card">
-                <div class="card-title">Add New FAQ</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">FAQ / Help Center Management</h2>
+            <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New FAQ</div>
                 <form id="faqForm">
                     <div class="form-group"><label>Question</label><input type="text" id="faqQ" required /></div>
                     <div class="form-group"><label>Answer</label><textarea id="faqA" rows="3" required></textarea></div>
                     <button type="submit" class="btn btn-primary">Add FAQ</button>
                 </form>
             </div>
-            <div class="card">
-                <div class="card-title">Existing FAQs</div>
-                <div id="faqAdminList"></div>
-            </div>
+            <div class="card"><div class="card-title">Existing FAQs</div><div id="faqAdminList"></div></div>
         </div>
 
-        <!-- SUPPORT CHAT -->
         <div class="page" id="pageSupport">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Support Chat</h2></div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Support Chat</h2>
             <div class="chat-container">
-                <div class="chat-sidebar" id="chatUserList">
-                    <p class="text-center text-muted mt-12">Loading chats...</p>
-                </div>
+                <div class="chat-sidebar" id="chatUserList"><p style="text-align:center;color:var(--text-muted);margin-top:20px;font-size:13px;">Loading chats...</p></div>
                 <div class="chat-main">
-                    <div class="chat-messages" id="chatBox">
-                        <div class="text-center text-muted mt-12" style="width:100%;">Select a user to start chatting</div>
-                    </div>
-                    <div class="chat-input-area">
-                        <input type="text" id="adminReplyInput" placeholder="Type a message..." />
-                        <button class="btn btn-primary" onclick="sendAdminReply()"><i class="fas fa-paper-plane"></i></button>
-                    </div>
+                    <div class="chat-messages" id="chatBox"><div style="text-align:center;color:var(--text-muted);margin-top:20px;width:100%;font-size:13px;">Select a user to start chatting</div></div>
+                    <div class="chat-input-area"><input type="text" id="adminReplyInput" placeholder="Type a message..." /><button class="btn btn-primary" onclick="sendAdminReply()"><i class="fas fa-paper-plane"></i></button></div>
                 </div>
             </div>
         </div>
 
-        <!-- ANNOUNCEMENT -->
         <div class="page" id="pageAnnouncement">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Announcement Popup</h2></div>
-            <div class="card">
-                <div class="card-title">Configure Popup</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Announcement Popup</h2>
+            <div class="card"><div class="card-title">Configure Popup</div>
                 <form id="announcementForm">
                     <div class="form-group"><label>Title</label><input type="text" id="annTitle" placeholder="e.g. Big News!" /></div>
                     <div class="form-group"><label>Message</label><textarea id="annMsg" rows="4" placeholder="Write announcement details..." required></textarea></div>
-                    <div class="form-group">
-                        <label><input type="checkbox" id="annActive" style="margin-right:8px;" /> Show this popup to users on app open</label>
-                    </div>
+                    <div class="form-group"><label><input type="checkbox" id="annActive" style="margin-right:8px;" /> Show this popup to users on app open</label></div>
                     <button type="submit" class="btn btn-primary">Save Announcement</button>
                 </form>
             </div>
         </div>
 
-        <!-- WITHDRAW FEES -->
         <div class="page" id="pageFees">
-            <div class="flex-between mb-12"><h2 style="font-size:20px; font-weight:700;">Withdraw Fees (%)</h2></div>
-            <div class="card">
-                <div class="card-title">Configure Fees</div>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Withdraw Fees (%)</h2>
+            <div class="card"><div class="card-title">Configure Fees</div>
                 <form id="feesForm">
                     <div class="form-group"><label>Default Fee (%)</label><input type="number" id="feeDefault" step="0.1" value="2" required /></div>
                     <div class="form-group"><label>bKash Fee (%)</label><input type="number" id="feeBkash" step="0.1" value="2" /></div>
@@ -952,857 +590,120 @@
             </div>
         </div>
 
-        <!-- NOTIFICATIONS -->
         <div class="page" id="pageNotifications">
-            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Send Notification</h2>
-            <div class="card">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Send Notification</h2>
+            <div class="card" style="margin-bottom:18px;">
                 <form id="notifForm">
                     <div class="form-group"><label>Title</label><input type="text" id="nTitle" required /></div>
                     <div class="form-group"><label>Message</label><textarea id="nMsg" rows="3" required></textarea></div>
-                    <div class="form-group"><label>Target</label>
-                        <select id="nTarget" onchange="toggleNotifTarget()">
-                            <option value="all">All Users</option>
-                            <option value="user">Specific User ID</option>
-                        </select>
-                    </div>
+                    <div class="form-group"><label>Target</label><select id="nTarget" onchange="toggleNotifTarget()"><option value="all">All Users</option><option value="user">Specific User ID</option></select></div>
                     <div class="form-group" id="targetIdRow" style="display:none;"><label>Telegram ID</label><input type="text" id="nTargetId" /></div>
                     <button type="submit" class="btn btn-primary">Send Notification</button>
                 </form>
             </div>
-            <div class="card">
-                <div class="card-title">Recent Notifications</div>
-                <div id="notificationsHistory">Loading...</div>
-            </div>
+            <div class="card"><div class="card-title">Recent Notifications</div><div id="notificationsHistory">Loading...</div></div>
         </div>
 
-        <!-- PAYMENT SETTINGS -->
         <div class="page" id="pagePayments">
-            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">Payment Methods</h2>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">Payment Methods</h2>
             <div class="card" id="paymentSettingsContainer">Loading...</div>
         </div>
 
-        <!-- APP SETTINGS -->
         <div class="page" id="pageSettings">
-            <h2 style="font-size:20px; font-weight:700; margin-bottom:16px;">App Settings</h2>
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:18px;">App Settings</h2>
             <div class="card" id="settingsFormContainer">Loading...</div>
         </div>
     </div>
+</div>
 
-    <script>
-        // ==========================================
-        // 1. STATE & API HELPER
-        // ==========================================
-        let currentToken = null;
-        let cachedUsers = [], cachedTasks = [], cachedWithdrawals = [], cachedAds = [], cachedBanners = [], cachedFaqs = [];
-        let currentPage = 'pageDashboard';
-        let currentChatUserId = null;
+<script>
+let currentToken=null,cachedUsers=[],cachedTasks=[],cachedWithdrawals=[],cachedAds=[],cachedBanners=[],cachedFaqs=[];
+let currentPage='pageDashboard',currentChatUserId=null;
+const $=id=>document.getElementById(id);
+const toast=$('toast');
+function showToast(msg,isError=false){ toast.textContent=msg; toast.style.color=isError?'var(--danger)':'var(--text)'; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),3000); }
+async function api(path,options={}){ if(!currentToken) throw new Error("Not authenticated"); const res=await fetch(path,{...options,headers:{"Content-Type":"application/json","Authorization":`Bearer ${currentToken}`,...(options.headers||{})}}); const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.error||`HTTP ${res.status}`); return data; }
 
-        const $ = id => document.getElementById(id);
-        const toast = $('toast');
+$('loginForm').addEventListener('submit',async(e)=>{ e.preventDefault(); $('loginErr').style.display='none'; $('loginBtnText').style.display='none'; $('loginLoader').style.display='inline-block'; $('loginBtn').disabled=true; try{ const res=await fetch("/api/auth/basic-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$('loginEmail').value.trim(),password:$('loginPassword').value})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Invalid credentials"); currentToken=data.token; localStorage.setItem('adminToken',currentToken); $('loginContainer').style.display='none'; $('appContainer').style.display='block'; initAdmin(); }catch(err){ $('loginErr').textContent=err.message; $('loginErr').style.display='block'; }finally{ $('loginBtnText').style.display='inline'; $('loginLoader').style.display='none'; $('loginBtn').disabled=false; } });
+function handleLogout(){ currentToken=null; localStorage.removeItem('adminToken'); $('loginContainer').style.display='flex'; $('appContainer').style.display='none'; showToast('Logged out'); }
+window.addEventListener('DOMContentLoaded',()=>{ const saved=localStorage.getItem('adminToken'); if(saved){ currentToken=saved; $('loginContainer').style.display='none'; $('appContainer').style.display='block'; initAdmin(); } });
 
-        function showToast(msg, isError = false) {
-            toast.textContent = msg;
-            toast.style.color = isError ? 'var(--danger)' : 'var(--text-primary)';
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3000);
-        }
+document.querySelectorAll('.nav-item').forEach(item=>{ item.addEventListener('click',function(){ document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')); this.classList.add('active'); document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); currentPage=this.dataset.page; if($(currentPage)) $(currentPage).classList.add('active'); $('sidebar').classList.remove('open'); loadPageData(currentPage); }); });
+$('mobileToggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+function toggleDarkMode(){ document.documentElement.setAttribute('data-theme',document.documentElement.getAttribute('data-theme')==='light'?'dark':'light'); }
 
-        async function api(path, options = {}) {
-            if (!currentToken) throw new Error("Not authenticated");
-            const res = await fetch(path, {
-                ...options,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${currentToken}`,
-                    ...(options.headers || {})
-                }
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-            return data;
-        }
+function initAdmin(){ loadPageData('pageDashboard'); }
+function refreshCurrentPage(){ loadPageData(currentPage); }
+async function loadPageData(pageId){ try{ if(pageId==='pageDashboard') await loadDashboard(); if(pageId==='pageUsers') await loadUsers(); if(pageId==='pageTasks') await loadTasks(); if(pageId==='pageSubmissions') await loadSubmissions(); if(pageId==='pageWithdraw') await loadWithdrawals(); if(pageId==='pageAds') await loadAds(); if(pageId==='pagePlacements') await loadPlacements(); if(pageId==='pageLiveW') await loadLiveW(); if(pageId==='pageBanners') await loadBanners(); if(pageId==='pageFaq') await loadFaqs(); if(pageId==='pageSupport') await loadSupportChats(); if(pageId==='pageAnnouncement') await loadAnnouncement(); if(pageId==='pageFees') await loadFees(); if(pageId==='pageNotifications') await loadNotifications(); if(pageId==='pagePayments') await loadPaymentSettings(); if(pageId==='pageSettings') await loadSettings(); }catch(err){ if(err.message.includes('token')||err.message.includes('auth')) handleLogout(); else showToast(err.message,true); } }
 
-        // ==========================================
-        // 2. LOGIN & LOGOUT FLOW
-        // ==========================================
-        $('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            $('loginErr').style.display = 'none';
-            $('loginBtnText').style.display = 'none';
-            $('loginLoader').style.display = 'inline-block';
-            $('loginBtn').disabled = true;
+async function loadDashboard(){ const {data}=await api("/api/admin/stats"); $('totalUsers').textContent=data.totalUsers||0; $('activeUsers').textContent=data.activeUsers||0; $('totalBalance').textContent='$'+Number(data.totalBalance||0).toFixed(2); $('pendingWithdraw').textContent=data.pendingWithdraws||0; $('totalTasks').textContent=data.totalTasks||0; }
 
-            const email = $('loginEmail').value.trim();
-            const pass = $('loginPassword').value;
+async function loadUsers(){ const {data}=await api("/api/admin/users"); cachedUsers=data; renderUsers(); }
+function renderUsers(){ const search=$('userSearch').value.toLowerCase(); const filtered=cachedUsers.filter(u=>(u.firstName&&u.firstName.toLowerCase().includes(search))||(u.telegramId&&u.telegramId.includes(search))); $('usersList').innerHTML=filtered.map(u=>`<div class="list-item"><div><strong>${u.firstName||'User'} ${u.lastName||''}</strong> <span class="badge badge-${u.status==='banned'?'banned':'active'}">${u.status||'active'}</span><br><span style="font-size:11px;color:var(--text-muted);">ID: ${u.telegramId} | Balance: $${Number(u.balance||0).toFixed(2)}</span></div><div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="editBalance('${u.telegramId}')">Balance</button><button class="btn ${u.status==='banned'?'btn-success':'btn-danger'} btn-sm" onclick="toggleBan('${u.telegramId}','${u.status==='banned'?'active':'banned'}')">${u.status==='banned'?'Unban':'Ban'}</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No users found.</p>'; }
+async function toggleBan(id,status){ if(!confirm(`Change status to ${status}?`)) return; try{ await api("/api/admin/ban",{method:"POST",body:JSON.stringify({telegramId:id,status})}); showToast("Updated"); loadUsers(); }catch(e){ showToast(e.message,true); } }
+async function editBalance(id){ const amt=prompt("Enter amount (+ to add, - to deduct):"); if(!amt) return; try{ await api("/api/admin/update-balance",{method:"POST",body:JSON.stringify({telegramId:id,amount:Number(amt)})}); showToast("Updated"); loadUsers(); }catch(e){ showToast(e.message,true); } }
 
-            try {
-                const res = await fetch("/api/auth/basic-login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email: email, password: pass })
-                });
+async function loadTasks(){ const {data}=await api("/api/admin/tasks"); cachedTasks=data; $('tasksList').innerHTML=data.map(t=>`<div class="list-item"><div><strong>${t.title}</strong> <span class="badge badge-completed">$${t.reward}</span><br><span style="font-size:11px;color:var(--text-muted);">Status: ${t.status} | Proof: ${t.requiresProof?'Yes':'No'}</span></div><div style="display:flex;gap:8px;"><button class="btn btn-warning btn-sm" onclick="editTask('${t.id}')"><i class="fas fa-edit"></i> Edit</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')"><i class="fas fa-trash"></i> Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No tasks available.</p>'; }
+$('taskForm').addEventListener('submit',async(e)=>{ e.preventDefault(); const editId=$('tEditId').value; const payload={title:$('tTitle').value,instruction:$('tInstr').value,url:$('tUrl').value,logoUrl:$('tLogo').value,reward:Number($('tReward').value),requiresProof:$('tProof').checked}; try{ if(editId){ await api(`/api/admin/tasks/${editId}`,{method:"PATCH",body:JSON.stringify(payload)}); showToast("Task updated"); } else { await api("/api/admin/tasks",{method:"POST",body:JSON.stringify(payload)}); showToast("Task created"); } resetTaskForm(); loadTasks(); }catch(err){ showToast(err.message,true); } });
+function editTask(id){ const task=cachedTasks.find(t=>t.id===id); if(!task) return; $('tEditId').value=task.id; $('tTitle').value=task.title||''; $('tInstr').value=task.instruction||''; $('tUrl').value=task.url||''; $('tLogo').value=task.logoUrl||''; $('tReward').value=task.reward||''; $('tProof').checked=task.requiresProof||false; $('taskFormTitle').textContent="Edit Task"; $('taskSubmitBtn').textContent="Update Task"; $('taskCancelBtn').classList.remove('hidden'); $('taskFormCard').scrollIntoView({behavior:'smooth'}); }
+function resetTaskForm(){ $('taskForm').reset(); $('tEditId').value=''; $('taskFormTitle').textContent="Create New Task"; $('taskSubmitBtn').textContent="Create Task"; $('taskCancelBtn').classList.add('hidden'); }
+async function deleteTask(id){ if(!confirm("Delete task?")) return; try{ await api(`/api/admin/tasks/${id}`,{method:"DELETE"}); showToast("Deleted"); loadTasks(); }catch(e){ showToast(e.message,true); } }
 
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || "Invalid credentials");
+async function loadSubmissions(){ const {data}=await api("/api/admin/task-submissions?status=pending"); $('submissionsList').innerHTML=data.map(s=>`<div class="list-item"><div><strong>${s.userName}</strong> (ID: ${s.userTelegramId})<br><span style="font-size:11px;color:var(--text-muted);">Task: ${s.taskTitle} | Reward: $${s.taskReward}</span><br><span style="font-size:11px;color:var(--text-muted);">Proof: ${s.proof||'N/A'}</span></div><div style="display:flex;gap:8px;"><button class="btn btn-success btn-sm" onclick="processSubmission('${s.id}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="processSubmission('${s.id}','rejected')">Reject</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No pending submissions.</p>'; }
+async function processSubmission(id,status){ if(!confirm(`Mark as ${status}?`)) return; try{ await api(`/api/admin/task-submissions/${id}`,{method:"POST",body:JSON.stringify({status})}); showToast("Submission "+status); loadSubmissions(); }catch(e){ showToast(e.message,true); } }
 
-                currentToken = data.token;
-                localStorage.setItem('adminToken', currentToken);
+async function loadWithdrawals(){ const {data}=await api("/api/admin/withdrawals"); cachedWithdrawals=data; const pending=data.filter(w=>w.status==='pending'); $('withdrawList').innerHTML=pending.map(w=>`<div class="list-item"><div><strong>User: ${w.userId}</strong> - $${w.amount}<br><span style="font-size:11px;color:var(--text-muted);">Method: ${w.method} | Acc: ${w.account}</span></div><div style="display:flex;gap:8px;"><button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}','rejected')">Reject</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No pending withdrawals.</p>'; }
+async function processWithdraw(id,status){ if(!confirm(`Mark as ${status}?`)) return; try{ await api(`/api/admin/withdrawals/${id}`,{method:"POST",body:JSON.stringify({status})}); showToast("Withdrawal "+status); loadWithdrawals(); }catch(e){ showToast(e.message,true); } }
 
-                $('loginContainer').style.display = 'none';
-                $('appContainer').style.display = 'block';
-                initAdmin();
-            } catch (err) {
-                $('loginErr').textContent = err.message;
-                $('loginErr').style.display = 'block';
-            } finally {
-                $('loginBtnText').style.display = 'inline';
-                $('loginLoader').style.display = 'none';
-                $('loginBtn').disabled = false;
-            }
-        });
+async function loadAds(){ const {data}=await api("/api/admin/ads"); cachedAds=data; $('adsList').innerHTML=data.map(a=>`<div class="list-item"><div><strong>${a.title}</strong> - $${a.reward}<br><span style="font-size:11px;color:var(--text-muted);">Duration: ${a.duration}s</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No ads found.</p>'; }
+$('adForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/ads",{method:"POST",body:JSON.stringify({title:$('aTitle').value,url:$('aUrl').value,bannerUrl:$('aBanner').value,reward:Number($('aReward').value),duration:Number($('aDur').value)})}); showToast("Ad created"); e.target.reset(); loadAds(); }catch(err){ showToast(err.message,true); } });
+async function deleteAd(id){ if(!confirm("Delete ad?")) return; try{ await api(`/api/admin/ads/${id}`,{method:"DELETE"}); showToast("Deleted"); loadAds(); }catch(e){ showToast(e.message,true); } }
 
-        function handleLogout() {
-            currentToken = null;
-            localStorage.removeItem('adminToken');
-            $('loginContainer').style.display = 'flex';
-            $('appContainer').style.display = 'none';
-            showToast('Logged out');
-        }
+async function loadPlacements(){ const {data}=await api("/api/admin/ad-placements"); const slots=['top','middle','bottom','gate']; $('placementsContainer').innerHTML=slots.map(slot=>{ const p=data[slot]||{label:'Advertisement',html:'',enabled:false}; return `<div class="card" style="margin-bottom:16px;"><h3 style="text-transform:capitalize;margin-bottom:12px;font-size:15px;">${slot} Slot</h3><form onsubmit="savePlacement(event,'${slot}')"><div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}"/></div><div class="form-group"><label>HTML / Script</label><textarea name="html" rows="4">${p.html}</textarea></div><div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled?'checked':''} style="margin-right:8px;"/> Enabled</label></div><button type="submit" class="btn btn-primary btn-sm">Save</button>${p.enabled||p.html?` <button type="button" class="btn btn-danger btn-sm" onclick="clearPlacement('${slot}')">Clear</button>`:''}</form></div>`; }).join(''); }
+async function savePlacement(e,slot){ e.preventDefault(); const form=e.target; try{ await api(`/api/admin/ad-placements/${slot}`,{method:"PUT",body:JSON.stringify({label:form.label.value,html:form.html.value,enabled:form.enabled.checked})}); showToast("Saved"); loadPlacements(); }catch(err){ showToast(err.message,true); } }
+async function clearPlacement(slot){ if(!confirm("Clear this slot?")) return; try{ await api(`/api/admin/ad-placements/${slot}`,{method:"DELETE"}); showToast("Cleared"); loadPlacements(); }catch(e){ showToast(e.message,true); } }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            const saved = localStorage.getItem('adminToken');
-            if (saved) {
-                currentToken = saved;
-                $('loginContainer').style.display = 'none';
-                $('appContainer').style.display = 'block';
-                initAdmin();
-            }
-        });
+async function loadLiveW(){ try{ const {data}=await api("/api/admin/live-withdrawals"); $('liveWList').innerHTML=data.map(w=>`<div class="list-item"><div><strong>${w.name}</strong> - $${w.amount}<br><span style="font-size:11px;color:var(--text-muted);">${w.method} | ${new Date(w.createdAt).toLocaleString()}</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteLiveW('${w.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No entries found.</p>'; }catch(e){ showToast(e.message,true); } }
+async function deleteLiveW(id){ if(!confirm("Delete this entry?")) return; try{ await api(`/api/admin/live-withdrawals/${id}`,{method:"DELETE"}); showToast("Deleted"); loadLiveW(); }catch(e){ showToast(e.message,true); } }
+$('liveWForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/live-withdrawals",{method:"POST",body:JSON.stringify({name:$('lwName').value,amount:Number($('lwAmt').value),method:$('lwM').value})}); showToast("Entry added"); e.target.reset(); loadLiveW(); }catch(err){ showToast(err.message,true); } });
 
-        // ==========================================
-        // 3. NAVIGATION & THEME
-        // ==========================================
-        document.querySelectorAll('.nav-item').forEach(item => {
-            item.addEventListener('click', function() {
-                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-                this.classList.add('active');
+async function loadBanners(){ const {data}=await api("/api/admin/banners"); cachedBanners=data; $('bannersList').innerHTML=data.map(b=>`<div class="list-item"><div style="display:flex;align-items:center;gap:12px;"><img src="${b.imageUrl}" style="height:40px;border-radius:6px;" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/><div><strong>${b.title||'No Title'}</strong><br><span style="font-size:11px;color:var(--text-muted);">${b.linkUrl||'No Link'}</span></div></div><div><button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No banners added.</p>'; }
+$('bannerForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/banners",{method:"POST",body:JSON.stringify({title:$('bTitle').value,description:$('bDesc').value,imageUrl:$('bImg').value,linkUrl:$('bLink').value})}); showToast("Banner Added"); e.target.reset(); loadBanners(); }catch(err){ showToast(err.message,true); } });
+async function deleteBanner(id){ if(!confirm("Delete banner?")) return; try{ await api(`/api/admin/banners/${id}`,{method:"DELETE"}); showToast("Deleted"); loadBanners(); }catch(e){ showToast(e.message,true); } }
 
-                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-                const pageId = this.dataset.page;
-                currentPage = pageId;
-                if ($(pageId)) $(pageId).classList.add('active');
+async function loadFaqs(){ const {data}=await api("/api/admin/faq"); cachedFaqs=data; $('faqAdminList').innerHTML=data.map(f=>`<div class="list-item"><div><strong>Q: ${f.question}</strong><br><span style="font-size:11px;color:var(--text-muted);">A: ${f.answer}</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteFaq('${f.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No FAQs added.</p>'; }
+$('faqForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/faq",{method:"POST",body:JSON.stringify({question:$('faqQ').value,answer:$('faqA').value})}); showToast("FAQ Added"); e.target.reset(); loadFaqs(); }catch(err){ showToast(err.message,true); } });
+async function deleteFaq(id){ if(!confirm("Delete FAQ?")) return; try{ await api(`/api/admin/faq/${id}`,{method:"DELETE"}); showToast("Deleted"); loadFaqs(); }catch(e){ showToast(e.message,true); } }
 
-                $('pageTitle').textContent = this.textContent.trim();
-                $('sidebar').classList.remove('open');
-                loadPageData(pageId);
-            });
-        });
+async function loadSupportChats(){ const {data}=await api("/api/admin/support/chats"); $('chatUserList').innerHTML=data.map(u=>`<div class="chat-user-item" id="chat-user-${u.userId}" onclick="openChat('${u.userId}','${u.firstName}')"><strong>${u.firstName}</strong><br><small style="color:var(--text-muted);">${u.lastMessage.substring(0,20)}...</small></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);margin-top:20px;font-size:13px;">No chats found.</p>'; }
+async function openChat(userId,name){ currentChatUserId=userId; document.querySelectorAll('.chat-user-item').forEach(el=>el.classList.remove('active')); if($(`chat-user-${userId}`)) $(`chat-user-${userId}`).classList.add('active'); const {data}=await api(`/api/admin/support/messages/${userId}`); $('chatBox').innerHTML=data.map(m=>`<div class="chat-bubble ${m.sender==='admin'?'admin':'user'}">${m.message}</div>`).join(''); $('chatBox').scrollTop=$('chatBox').scrollHeight; }
+async function sendAdminReply(){ if(!currentChatUserId) return showToast("Select a user first",true); const msg=$('adminReplyInput').value; if(!msg) return; try{ await api('/api/admin/support/reply',{method:'POST',body:JSON.stringify({userId:currentChatUserId,message:msg})}); $('adminReplyInput').value=''; openChat(currentChatUserId); }catch(err){ showToast(err.message,true); } }
 
-        $('mobileToggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+async function loadAnnouncement(){ const {data}=await api("/api/admin/announcement"); $('annTitle').value=data.title||''; $('annMsg').value=data.message||''; $('annActive').checked=data.active===true; }
+$('announcementForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/announcement",{method:"POST",body:JSON.stringify({title:$('annTitle').value,message:$('annMsg').value,active:$('annActive').checked})}); showToast("Saved"); }catch(err){ showToast(err.message,true); } });
 
-        function toggleDarkMode() {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'light';
-            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-            $('themeIcon').className = isDark ? 'fas fa-moon' : 'fas fa-sun';
-        }
+async function loadFees(){ const {data}=await api("/api/admin/withdraw-fees"); $('feeDefault').value=data.default||2; $('feeBkash').value=data.bKash||2; $('feeNagad').value=data.Nagad||2; $('feeUSDT').value=data.USDT||1; }
+$('feesForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/withdraw-fees",{method:"PUT",body:JSON.stringify({defaultFee:$('feeDefault').value,bKash:$('feeBkash').value,Nagad:$('feeNagad').value,USDT:$('feeUSDT').value})}); showToast("Fees Saved"); }catch(err){ showToast(err.message,true); } });
 
-        // ==========================================
-        // 4. DATA LOADING & RENDERING
-        // ==========================================
-        function initAdmin() {
-            loadPageData('pageDashboard');
-        }
+async function loadNotifications(){ const {data}=await api("/api/admin/notifications"); $('notificationsHistory').innerHTML=data.map(n=>`<div class="list-item"><div><strong>${n.title}</strong> (To: ${n.target})<br><span style="font-size:11px;color:var(--text-muted);">${n.message}</span><br><small style="color:var(--text-muted);">${new Date(n.createdAt).toLocaleString()}</small></div><div><button class="btn btn-danger btn-sm" onclick="deleteNotification('${n.id}')"><i class="fas fa-trash"></i></button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No notifications sent yet.</p>'; }
+async function deleteNotification(id){ if(!confirm("Delete this notification?")) return; try{ await api(`/api/admin/notifications/${id}`,{method:"DELETE"}); showToast("Deleted"); loadNotifications(); }catch(e){ showToast(e.message,true); } }
+function toggleNotifTarget(){ $('targetIdRow').style.display=$('nTarget').value==='user'?'block':'none'; }
+$('notifForm').addEventListener('submit',async(e)=>{ e.preventDefault(); const target=$('nTarget').value==='user'?$('nTargetId').value:'all'; if(!target) return showToast("Enter a valid user ID",true); try{ await api("/api/admin/notifications",{method:"POST",body:JSON.stringify({title:$('nTitle').value,message:$('nMsg').value,target:target})}); showToast("Notification sent"); e.target.reset(); toggleNotifTarget(); loadNotifications(); }catch(err){ showToast(err.message,true); } });
 
-        function refreshCurrentPage() {
-            loadPageData(currentPage);
-        }
+async function loadPaymentSettings(){ const {data}=await api("/api/admin/payment-settings"); const methods=['bKash','Nagad','USDT','LTC','ETH']; $('paymentSettingsContainer').innerHTML=`<form onsubmit="savePaymentSettings(event)">${methods.map(m=>`<div class="form-group" style="border-bottom:1px solid var(--border);padding-bottom:10px;"><label style="font-weight:600;margin-bottom:6px;"><input type="checkbox" name="en_${m}" ${data[m]?.enabled?'checked':''} style="margin-right:8px;"/> ${m}</label><input type="text" name="lbl_${m}" value="${data[m]?.label||m}" placeholder="Label" /></div>`).join('')}<button type="submit" class="btn btn-primary" style="margin-top:10px;">Save Settings</button></form>`; }
+async function savePaymentSettings(e){ e.preventDefault(); const form=e.target; const body={}; ['bKash','Nagad','USDT','LTC','ETH'].forEach(m=>{ body[m]={enabled:form[`en_${m}`].checked,label:form[`lbl_${m}`].value}; }); try{ await api("/api/admin/payment-settings",{method:"PUT",body:JSON.stringify(body)}); showToast("Payment settings saved"); }catch(err){ showToast(err.message,true); } }
 
-        async function loadPageData(pageId) {
-            try {
-                if (pageId === 'pageDashboard') await loadDashboard();
-                if (pageId === 'pageUsers') await loadUsers();
-                if (pageId === 'pageTasks') await loadTasks();
-                if (pageId === 'pageSubmissions') await loadSubmissions();
-                if (pageId === 'pageWithdraw') await loadWithdrawals();
-                if (pageId === 'pageAds') await loadAds();
-                if (pageId === 'pagePlacements') await loadPlacements();
-                if (pageId === 'pageLiveW') await loadLiveW();
-
-                if (pageId === 'pageBanners') await loadBanners();
-                if (pageId === 'pageFaq') await loadFaqs();
-                if (pageId === 'pageSupport') await loadSupportChats();
-                if (pageId === 'pageAnnouncement') await loadAnnouncement();
-                if (pageId === 'pageFees') await loadFees();
-
-                if (pageId === 'pageNotifications') await loadNotifications();
-                if (pageId === 'pagePayments') await loadPaymentSettings();
-                if (pageId === 'pageSettings') await loadSettings();
-            } catch (err) {
-                if (err.message.includes('token') || err.message.includes('auth')) {
-                    handleLogout();
-                } else {
-                    showToast(err.message, true);
-                }
-            }
-        }
-
-        // ----- DASHBOARD -----
-        async function loadDashboard() {
-            const { data } = await api("/api/admin/stats");
-            $('totalUsers').textContent = data.totalUsers;
-            $('activeUsers').textContent = data.activeUsers;
-            $('totalBalance').textContent = '$' + Number(data.totalBalance).toFixed(2);
-            $('pendingWithdraw').textContent = data.pendingWithdraws;
-        }
-
-        // ----- USERS -----
-        async function loadUsers() {
-            const { data } = await api("/api/admin/users");
-            cachedUsers = data;
-            renderUsers();
-        }
-        function renderUsers() {
-            const search = $('userSearch').value.toLowerCase();
-            const filtered = cachedUsers.filter(u =>
-                (u.firstName && u.firstName.toLowerCase().includes(search)) ||
-                (u.telegramId && u.telegramId.includes(search))
-            );
-            $('usersList').innerHTML = filtered.map(u => `
-                <div class="list-item">
-                    <div>
-                        <strong>${u.firstName || 'User'} ${u.lastName || ''}</strong>
-                        <span class="badge badge-${u.status === 'banned' ? 'banned' : 'active'}">${u.status || 'active'}</span>
-                        <br><span class="text-muted">ID: ${u.telegramId} | Balance: $${Number(u.balance||0).toFixed(2)}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-primary btn-sm" onclick="editBalance('${u.telegramId}')">Balance</button>
-                        <button class="btn ${u.status === 'banned' ? 'btn-success' : 'btn-danger'} btn-sm" onclick="toggleBan('${u.telegramId}', '${u.status === 'banned' ? 'active' : 'banned'}')">
-                            ${u.status === 'banned' ? 'Unban' : 'Ban'}
-                        </button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No users found.</p>';
-        }
-        async function toggleBan(id, status) {
-            if(!confirm(`Change status to ${status}?`)) return;
-            try {
-                await api("/api/admin/ban", { method: "POST", body: JSON.stringify({ telegramId: id, status }) });
-                showToast("User status updated");
-                loadUsers();
-            } catch(e) { showToast(e.message, true); }
-        }
-        async function editBalance(id) {
-            const amt = prompt("Enter amount (+ to add, - to deduct):");
-            if (!amt) return;
-            try {
-                await api("/api/admin/update-balance", { method: "POST", body: JSON.stringify({ telegramId: id, amount: Number(amt) }) });
-                showToast("Balance updated");
-                loadUsers();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- TASKS (With Edit Feature) -----
-        async function loadTasks() {
-            const { data } = await api("/api/admin/tasks");
-            cachedTasks = data;
-            $('tasksList').innerHTML = data.map(t => `
-                <div class="list-item">
-                    <div>
-                        <strong>${t.title}</strong> <span class="badge badge-completed">$${t.reward}</span>
-                        <br><span class="text-muted">Status: ${t.status} | Proof: ${t.requiresProof ? 'Yes' : 'No'}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-warning btn-sm" onclick="editTask('${t.id}')"><i class="fas fa-edit"></i> Edit</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')"><i class="fas fa-trash"></i> Delete</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No tasks available.</p>';
-        }
-
-        $('taskForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const editId = $('tEditId').value;
-            const payload = {
-                title: $('tTitle').value,
-                instruction: $('tInstr').value,
-                url: $('tUrl').value,
-                logoUrl: $('tLogo').value,
-                reward: Number($('tReward').value),
-                requiresProof: $('tProof').checked
-            };
-
-            try {
-                if (editId) {
-                    await api(`/api/admin/tasks/${editId}`, { method: "PATCH", body: JSON.stringify(payload) });
-                    showToast("Task updated successfully");
-                } else {
-                    await api("/api/admin/tasks", { method: "POST", body: JSON.stringify(payload) });
-                    showToast("Task created");
-                }
-                resetTaskForm();
-                loadTasks();
-            } catch(err) { showToast(err.message, true); }
-        });
-
-        function editTask(id) {
-            const task = cachedTasks.find(t => t.id === id);
-            if (!task) return;
-
-            $('tEditId').value = task.id;
-            $('tTitle').value = task.title || '';
-            $('tInstr').value = task.instruction || '';
-            $('tUrl').value = task.url || '';
-            $('tLogo').value = task.logoUrl || '';
-            $('tReward').value = task.reward || '';
-            $('tProof').checked = task.requiresProof || false;
-
-            $('taskFormTitle').textContent = "Edit Task";
-            $('taskSubmitBtn').textContent = "Update Task";
-            $('taskCancelBtn').classList.remove('hidden');
-
-            $('taskFormCard').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function resetTaskForm() {
-            $('taskForm').reset();
-            $('tEditId').value = '';
-            $('taskFormTitle').textContent = "Create New Task";
-            $('taskSubmitBtn').textContent = "Create Task";
-            $('taskCancelBtn').classList.add('hidden');
-        }
-
-        async function deleteTask(id) {
-            if(!confirm("Delete task?")) return;
-            try {
-                await api(`/api/admin/tasks/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadTasks();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- SUBMISSIONS -----
-        async function loadSubmissions() {
-            const { data } = await api("/api/admin/task-submissions?status=pending");
-            $('submissionsList').innerHTML = data.map(s => `
-                <div class="list-item">
-                    <div>
-                        <strong>${s.userName}</strong> (ID: ${s.userTelegramId})<br>
-                        <span class="text-muted">Task: ${s.taskTitle} | Reward: $${s.taskReward}</span><br>
-                        <span class="text-muted" style="font-size:12px;">Proof: ${s.proof || 'N/A'}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-success btn-sm" onclick="processSubmission('${s.id}', 'approved')">Approve</button>
-                        <button class="btn btn-danger btn-sm" onclick="processSubmission('${s.id}', 'rejected')">Reject</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No pending submissions.</p>';
-        }
-        async function processSubmission(id, status) {
-            if(!confirm(`Mark as ${status}?`)) return;
-            try {
-                await api(`/api/admin/task-submissions/${id}`, { method: "POST", body: JSON.stringify({ status }) });
-                showToast("Submission " + status);
-                loadSubmissions();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- WITHDRAWALS -----
-        async function loadWithdrawals() {
-            const { data } = await api("/api/admin/withdrawals");
-            cachedWithdrawals = data;
-            const pending = data.filter(w => w.status === 'pending');
-            $('withdrawList').innerHTML = pending.map(w => `
-                <div class="list-item">
-                    <div>
-                        <strong>User: ${w.userId}</strong> - $${w.amount}
-                        <br><span class="text-muted">Method: ${w.method} | Acc: ${w.account}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}', 'approved')">Approve</button>
-                        <button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}', 'rejected')">Reject</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No pending withdrawals.</p>';
-        }
-        async function processWithdraw(id, status) {
-            if(!confirm(`Mark as ${status}?`)) return;
-            try {
-                await api(`/api/admin/withdrawals/${id}`, { method: "POST", body: JSON.stringify({ status }) });
-                showToast("Withdrawal " + status);
-                loadWithdrawals();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- ADS -----
-        async function loadAds() {
-            const { data } = await api("/api/admin/ads");
-            cachedAds = data;
-            $('adsList').innerHTML = data.map(a => `
-                <div class="list-item">
-                    <div>
-                        <strong>${a.title}</strong> - $${a.reward}
-                        <br><span class="text-muted">Duration: ${a.duration}s</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No ads found.</p>';
-        }
-        $('adForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await api("/api/admin/ads", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        title: $('aTitle').value,
-                        url: $('aUrl').value,
-                        bannerUrl: $('aBanner').value,
-                        reward: Number($('aReward').value),
-                        duration: Number($('aDur').value)
-                    })
-                });
-                showToast("Ad created");
-                e.target.reset();
-                loadAds();
-            } catch(err) { showToast(err.message, true); }
-        });
-        async function deleteAd(id) {
-            if(!confirm("Delete ad?")) return;
-            try {
-                await api(`/api/admin/ads/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadAds();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- AD PLACEMENTS -----
-        async function loadPlacements() {
-            const { data } = await api("/api/admin/ad-placements");
-            const slots = ['top', 'middle', 'bottom', 'gate'];
-            $('placementsContainer').innerHTML = slots.map(slot => {
-                const p = data[slot] || { label: 'Advertisement', html: '', enabled: false };
-                return `
-                    <div class="card" style="box-shadow:none; border:1px solid var(--border); margin-bottom:16px;">
-                        <h3 style="text-transform:capitalize;margin-bottom:12px; font-size:16px;">${slot} Slot</h3>
-                        <form onsubmit="savePlacement(event, '${slot}')">
-                            <div class="form-group"><label>Label</label><input type="text" name="label" value="${p.label}" /></div>
-                            <div class="form-group"><label>HTML / Script</label><textarea name="html" rows="4">${p.html}</textarea></div>
-                            <div class="form-group"><label><input type="checkbox" name="enabled" ${p.enabled ? 'checked' : ''} style="margin-right:8px;" /> Enabled</label></div>
-                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
-                            ${p.enabled || p.html ? `<button type="button" class="btn btn-danger btn-sm" onclick="clearPlacement('${slot}')">Clear</button>` : ''}
-                        </form>
-                    </div>
-                `;
-            }).join('');
-        }
-        async function savePlacement(e, slot) {
-            e.preventDefault();
-            const form = e.target;
-            try {
-                await api(`/api/admin/ad-placements/${slot}`, {
-                    method: "PUT",
-                    body: JSON.stringify({
-                        label: form.label.value,
-                        html: form.html.value,
-                        enabled: form.enabled.checked
-                    })
-                });
-                showToast("Placement saved");
-                loadPlacements();
-            } catch(err) { showToast(err.message, true); }
-        }
-        async function clearPlacement(slot) {
-            if(!confirm("Clear this slot?")) return;
-            try {
-                await api(`/api/admin/ad-placements/${slot}`, { method: "DELETE" });
-                showToast("Cleared");
-                loadPlacements();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- LIVE WITHDRAWS -----
-        async function loadLiveW() {
-            try {
-                const { data } = await api("/api/admin/live-withdrawals");
-                $('liveWList').innerHTML = data.map(w => `
-                    <div class="list-item">
-                        <div>
-                            <strong>${w.name}</strong> - $${w.amount}
-                            <br><span class="text-muted">${w.method} | ${new Date(w.createdAt).toLocaleString()}</span>
-                        </div>
-                        <div class="actions">
-                            <button class="btn btn-danger btn-sm" onclick="deleteLiveW('${w.id}')">Delete</button>
-                        </div>
-                    </div>
-                `).join('') || '<p class="text-muted text-center">No entries found.</p>';
-            } catch(e) { showToast(e.message, true); }
-        }
-        async function deleteLiveW(id) {
-            if(!confirm("Delete this entry?")) return;
-            try {
-                await api(`/api/admin/live-withdrawals/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadLiveW();
-            } catch(e) { showToast(e.message, true); }
-        }
-        $('liveWForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await api("/api/admin/live-withdrawals", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        name: $('lwName').value,
-                        amount: Number($('lwAmt').value),
-                        method: $('lwM').value
-                    })
-                });
-                showToast("Entry added to feed");
-                e.target.reset();
-                loadLiveW();
-            } catch(err) { showToast(err.message, true); }
-        });
-
-        // ==========================================
-        // NEW FEATURES LOGIC
-        // ==========================================
-
-        // ----- BANNERS -----
-        async function loadBanners() {
-            const { data } = await api("/api/admin/banners");
-            cachedBanners = data;
-            $('bannersList').innerHTML = data.map(b => `
-                <div class="list-item">
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <img src="${b.imageUrl}" style="height:44px; border-radius:8px;" onerror="this.src='https://via.placeholder.com/60x44?text=IMG'"/>
-                        <div>
-                            <strong>${b.title || 'No Title'}</strong><br>
-                            <span class="text-muted" style="font-size:12px;">${b.linkUrl || 'No Link'}</span>
-                        </div>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No banners added.</p>';
-        }
-        $('bannerForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await api("/api/admin/banners", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        title: $('bTitle').value,
-                        description: $('bDesc').value,
-                        imageUrl: $('bImg').value,
-                        linkUrl: $('bLink').value
-                    })
-                });
-                showToast("Banner Added");
-                e.target.reset();
-                loadBanners();
-            } catch(err) { showToast(err.message, true); }
-        });
-        async function deleteBanner(id) {
-            if(!confirm("Delete banner?")) return;
-            try {
-                await api(`/api/admin/banners/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadBanners();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- FAQ -----
-        async function loadFaqs() {
-            const { data } = await api("/api/admin/faq");
-            cachedFaqs = data;
-            $('faqAdminList').innerHTML = data.map(f => `
-                <div class="list-item">
-                    <div>
-                        <strong>Q: ${f.question}</strong><br>
-                        <span class="text-muted" style="font-size:12px;">A: ${f.answer}</span>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteFaq('${f.id}')">Delete</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No FAQs added.</p>';
-        }
-        $('faqForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await api("/api/admin/faq", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        question: $('faqQ').value,
-                        answer: $('faqA').value
-                    })
-                });
-                showToast("FAQ Added");
-                e.target.reset();
-                loadFaqs();
-            } catch(err) { showToast(err.message, true); }
-        });
-        async function deleteFaq(id) {
-            if(!confirm("Delete FAQ?")) return;
-            try {
-                await api(`/api/admin/faq/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadFaqs();
-            } catch(e) { showToast(e.message, true); }
-        }
-
-        // ----- SUPPORT CHAT -----
-        async function loadSupportChats() {
-            const { data } = await api("/api/admin/support/chats");
-            $('chatUserList').innerHTML = data.map(u => `
-                <div class="chat-user-item" id="chat-user-${u.userId}" onclick="openChat('${u.userId}', '${u.firstName}')">
-                    <strong>${u.firstName}</strong><br>
-                    <small class="text-muted">${u.lastMessage.substring(0, 20)}...</small>
-                </div>
-            `).join('') || '<p class="text-muted text-center mt-12">No chats found.</p>';
-        }
-        async function openChat(userId, name) {
-            currentChatUserId = userId;
-            document.querySelectorAll('.chat-user-item').forEach(el => el.classList.remove('active'));
-            if ($(`chat-user-${userId}`)) $(`chat-user-${userId}`).classList.add('active');
-
-            const { data } = await api(`/api/admin/support/messages/${userId}`);
-            $('chatBox').innerHTML = data.map(m => `
-                <div class="chat-bubble ${m.sender === 'admin' ? 'admin' : 'user'}">
-                    ${m.message}
-                </div>
-            `).join('');
-            $('chatBox').scrollTop = $('chatBox').scrollHeight;
-        }
-        async function sendAdminReply() {
-            if (!currentChatUserId) return showToast("Select a user first", true);
-            const msg = $('adminReplyInput').value;
-            if (!msg) return;
-
-            try {
-                await api('/api/admin/support/reply', {
-                    method: 'POST',
-                    body: JSON.stringify({ userId: currentChatUserId, message: msg })
-                });
-                $('adminReplyInput').value = '';
-                openChat(currentChatUserId);
-            } catch(err) { showToast(err.message, true); }
-        }
-
-        // ----- ANNOUNCEMENT -----
-        async function loadAnnouncement() {
-            const { data } = await api("/api/admin/announcement");
-            $('annTitle').value = data.title || '';
-            $('annMsg').value = data.message || '';
-            $('annActive').checked = data.active === true;
-        }
-        $('announcementForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await api("/api/admin/announcement", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        title: $('annTitle').value,
-                        message: $('annMsg').value,
-                        active: $('annActive').checked
-                    })
-                });
-                showToast("Announcement Saved");
-            } catch(err) { showToast(err.message, true); }
-        });
-
-        // ----- WITHDRAW FEES -----
-        async function loadFees() {
-            const { data } = await api("/api/admin/withdraw-fees");
-            $('feeDefault').value = data.default || 2;
-            $('feeBkash').value = data.bKash || 2;
-            $('feeNagad').value = data.Nagad || 2;
-            $('feeUSDT').value = data.USDT || 1;
-        }
-        $('feesForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await api("/api/admin/withdraw-fees", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                        defaultFee: $('feeDefault').value,
-                        bKash: $('feeBkash').value,
-                        Nagad: $('feeNagad').value,
-                        USDT: $('feeUSDT').value
-                    })
-                });
-                showToast("Fees Saved");
-            } catch(err) { showToast(err.message, true); }
-        });
-
-        // ==========================================
-        // NOTIFICATIONS
-        // ==========================================
-        async function loadNotifications() {
-            const { data } = await api("/api/admin/notifications");
-            $('notificationsHistory').innerHTML = data.map(n => `
-                <div class="list-item">
-                    <div>
-                        <strong>${n.title}</strong> (To: ${n.target})
-                        <br><span class="text-muted">${n.message}</span>
-                        <br><small class="text-muted">${new Date(n.createdAt).toLocaleString()}</small>
-                    </div>
-                    <div class="actions">
-                        <button class="btn btn-danger btn-sm" onclick="deleteNotification('${n.id}')"><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            `).join('') || '<p class="text-muted text-center">No notifications sent yet.</p>';
-        }
-        async function deleteNotification(id) {
-            if(!confirm("Delete this notification?")) return;
-            try {
-                await api(`/api/admin/notifications/${id}`, { method: "DELETE" });
-                showToast("Deleted");
-                loadNotifications();
-            } catch(e) { showToast(e.message, true); }
-        }
-        function toggleNotifTarget() {
-            $('targetIdRow').style.display = $('nTarget').value === 'user' ? 'block' : 'none';
-        }
-        $('notifForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const target = $('nTarget').value === 'user' ? $('nTargetId').value : 'all';
-            if (!target) return showToast("Enter a valid user ID", true);
-
-            try {
-                await api("/api/admin/notifications", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        title: $('nTitle').value,
-                        message: $('nMsg').value,
-                        target: target
-                    })
-                });
-                showToast("Notification sent");
-                e.target.reset();
-                toggleNotifTarget();
-                loadNotifications();
-            } catch(err) { showToast(err.message, true); }
-        });
-
-        // ==========================================
-        // PAYMENT SETTINGS
-        // ==========================================
-        async function loadPaymentSettings() {
-            const { data } = await api("/api/admin/payment-settings");
-            const methods = ['bKash', 'Nagad', 'USDT', 'LTC', 'ETH'];
-            $('paymentSettingsContainer').innerHTML = `
-                <form onsubmit="savePaymentSettings(event)">
-                    ${methods.map(m => `
-                        <div class="form-group" style="border-bottom:1px solid var(--border); padding-bottom:12px;">
-                            <label style="font-weight:600; margin-bottom:8px;"><input type="checkbox" name="en_${m}" ${data[m]?.enabled ? 'checked' : ''} style="margin-right:8px;"/> ${m}</label>
-                            <input type="text" name="lbl_${m}" value="${data[m]?.label || m}" placeholder="Label" />
-                        </div>
-                    `).join('')}
-                    <button type="submit" class="btn btn-primary mt-12">Save Settings</button>
-                </form>
-            `;
-        }
-        async function savePaymentSettings(e) {
-            e.preventDefault();
-            const form = e.target;
-            const body = {};
-            ['bKash', 'Nagad', 'USDT', 'LTC', 'ETH'].forEach(m => {
-                body[m] = {
-                    enabled: form[`en_${m}`].checked,
-                    label: form[`lbl_${m}`].value
-                };
-            });
-            try {
-                await api("/api/admin/payment-settings", { method: "PUT", body: JSON.stringify(body) });
-                showToast("Payment settings saved");
-            } catch(err) { showToast(err.message, true); }
-        }
-
-        // ==========================================
-        // APP SETTINGS
-        // ==========================================
-        let supportLinks = [];
-        let channelsList = [];
-
-        async function loadSettings() {
-            const { data } = await api("/api/admin/settings");
-            supportLinks = Array.isArray(data.supportUrl) ? data.supportUrl : (data.supportUrl ? [data.supportUrl] : []);
-            channelsList = Array.isArray(data.channels) ? data.channels : [];
-
-            $('settingsFormContainer').innerHTML = `
-                <div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName || 'EarnWallet'}" /></div>
-                <div class="form-group"><label>Maintenance Mode</label>
-                    <select id="setMaintenance">
-                        <option value="false" ${!data.maintenance ? 'selected' : ''}>Off</option>
-                        <option value="true" ${data.maintenance ? 'selected' : ''}>On</option>
-                    </select>
-                </div>
-                <div class="form-group"><label>Maintenance Message</label><textarea id="setMaintMsg" rows="2">${data.maintenanceMessage || ''}</textarea></div>
-
-                <div class="form-group">
-                    <label class="flex-between">Support Links <button type="button" class="btn btn-success btn-sm" onclick="addSupportField()">+ Add Link</button></label>
-                    <div id="supportLinksWrapper"></div>
-                </div>
-
-                <div class="form-group">
-                    <label class="flex-between">Channels / YouTube <button type="button" class="btn btn-success btn-sm" onclick="addChannelField()">+ Add Channel</button></label>
-                    <div id="channelsWrapper"></div>
-                </div>
-
-                <div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw || 100}" /></div>
-                <div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals || 10}" /></div>
-                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
-            `;
-            renderSupportFields();
-            renderChannelFields();
-        }
-
-        function addSupportField() { supportLinks.push(''); renderSupportFields(); }
-        function renderSupportFields() {
-            $('supportLinksWrapper').innerHTML = supportLinks.map((link, i) => `
-                <div class="list-item" style="padding: 6px; margin-bottom: 6px; background: transparent; border: none;">
-                    <input type="url" value="${link}" onchange="updateSupportField(${i}, this.value)" placeholder="https://t.me/Support" style="flex:1;" />
-                    <button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button>
-                </div>
-            `).join('');
-        }
-        function updateSupportField(index, value) { supportLinks[index] = value; }
-        function removeSupportField(index) { supportLinks.splice(index, 1); renderSupportFields(); }
-
-        function addChannelField() { channelsList.push(''); renderChannelFields(); }
-        function renderChannelFields() {
-            $('channelsWrapper').innerHTML = channelsList.map((ch, i) => `
-                <div class="list-item" style="padding: 6px; margin-bottom: 6px; background: transparent; border: none;">
-                    <input type="url" value="${ch}" onchange="updateChannelField(${i}, this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;" />
-                    <button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button>
-                </div>
-            `).join('');
-        }
-        function updateChannelField(index, value) { channelsList[index] = value; }
-        function removeChannelField(index) { channelsList.splice(index, 1); renderChannelFields(); }
-
-        async function saveSettings() {
-            try {
-                const cleanSupport = supportLinks.map(l => l.trim()).filter(Boolean);
-                const cleanChannels = channelsList.map(c => c.trim()).filter(Boolean);
-
-                await api("/api/admin/settings", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                        appName: $('setAppName').value,
-                        maintenance: $('setMaintenance').value === 'true',
-                        maintenanceMessage: $('setMaintMsg').value,
-                        supportUrl: cleanSupport,
-                        channels: cleanChannels,
-                        minWithdraw: Number($('setMinWithdraw').value),
-                        requiredReferrals: Number($('setReqRefs').value)
-                    })
-                });
-                showToast("Settings Saved!");
-            } catch(e) { showToast(e.message, true); }
-        }
-    </script>
+let supportLinks=[],channelsList=[];
+async function loadSettings(){ const {data}=await api("/api/admin/settings"); supportLinks=Array.isArray(data.supportUrl)?data.supportUrl:(data.supportUrl?[data.supportUrl]:[]); channelsList=Array.isArray(data.channels)?data.channels:[]; $('settingsFormContainer').innerHTML=`<div class="form-group"><label>App Name</label><input type="text" id="setAppName" value="${data.appName||'EarnWallet'}"/></div><div class="form-group"><label>Maintenance Mode</label><select id="setMaintenance"><option value="false" ${!data.maintenance?'selected':''}>Off</option><option value="true" ${data.maintenance?'selected':''}>On</option></select></div><div class="form-group"><label>Maintenance Message</label><textarea id="setMaintMsg" rows="2">${data.maintenanceMessage||''}</textarea></div><div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;">Support Links <button type="button" class="btn btn-success btn-sm" onclick="addSupportField()">+ Add Link</button></label><div id="supportLinksWrapper"></div></div><div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;">Channels / YouTube <button type="button" class="btn btn-success btn-sm" onclick="addChannelField()">+ Add Channel</button></label><div id="channelsWrapper"></div></div><div class="form-group"><label>Minimum Withdraw</label><input type="number" id="setMinWithdraw" value="${data.minWithdraw||100}"/></div><div class="form-group"><label>Required Referrals</label><input type="number" id="setReqRefs" value="${data.requiredReferrals||10}"/></div><button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>`; renderSupportFields(); renderChannelFields(); }
+function addSupportField(){ supportLinks.push(''); renderSupportFields(); }
+function renderSupportFields(){ $('supportLinksWrapper').innerHTML=supportLinks.map((link,i)=>`<div class="list-item" style="padding:5px;margin-bottom:5px;background:transparent;border:none;"><input type="url" value="${link}" onchange="updateSupportField(${i},this.value)" placeholder="https://t.me/Support" style="flex:1;"/><button type="button" class="btn btn-danger btn-sm" onclick="removeSupportField(${i})">X</button></div>`).join(''); }
+function updateSupportField(index,value){ supportLinks[index]=value; }
+function removeSupportField(index){ supportLinks.splice(index,1); renderSupportFields(); }
+function addChannelField(){ channelsList.push(''); renderChannelFields(); }
+function renderChannelFields(){ $('channelsWrapper').innerHTML=channelsList.map((ch,i)=>`<div class="list-item" style="padding:5px;margin-bottom:5px;background:transparent;border:none;"><input type="url" value="${ch}" onchange="updateChannelField(${i},this.value)" placeholder="https://t.me/Channel or YouTube" style="flex:1;"/><button type="button" class="btn btn-danger btn-sm" onclick="removeChannelField(${i})">X</button></div>`).join(''); }
+function updateChannelField(index,value){ channelsList[index]=value; }
+function removeChannelField(index){ channelsList.splice(index,1); renderChannelFields(); }
+async function saveSettings(){ try{ const cleanSupport=supportLinks.map(l=>l.trim()).filter(Boolean); const cleanChannels=channelsList.map(c=>c.trim()).filter(Boolean); await api("/api/admin/settings",{method:"PUT",body:JSON.stringify({appName:$('setAppName').value,maintenance:$('setMaintenance').value==='true',maintenanceMessage:$('setMaintMsg').value,supportUrl:cleanSupport,channels:cleanChannels,minWithdraw:Number($('setMinWithdraw').value),requiredReferrals:Number($('setReqRefs').value)})}); showToast("Settings Saved!"); }catch(e){ showToast(e.message,true); } }
+</script>
 </body>
 </html>
