@@ -28,16 +28,13 @@
   <h2 class="gate-title">Join Our Channels</h2>
   <p class="gate-desc">You must join <b>all</b> channels below to use the app.</p>
 
-  <!-- Dynamic channel list from admin -->
-  <div id="gateChannelList" class="gate-channel-list">
-    <!-- Render from JS -->
-  </div>
+  <div id="gateChannelList" class="gate-channel-list"></div>
 
   <button class="btn verify-btn" id="verifyBtn" onclick="verifyChannel()">I have joined all, Verify</button>
   <p id="verifyMsg" class="verify-msg"></p>
 </div>
 
-<!-- ========== HEADER (Feature 3: notification icon) ========== -->
+<!-- ========== HEADER ========== -->
 <header id="app-header" style="display:none;">
   <div class="header-left">
     <img id="userPic" src="" alt="User" onerror="this.src='https://ui-avatars.com/api/?name=U&background=141a29&color=ff7f00'" />
@@ -47,7 +44,6 @@
     </div>
   </div>
   <div class="header-right">
-    <!-- Feature 3: Notification bell with badge -->
     <button class="notif-icon-btn" onclick="openNotificationsModal()" aria-label="Notifications">
       🔔
       <span class="notif-badge" id="notifBadge" style="display:none;">0</span>
@@ -61,16 +57,13 @@
   <!-- ================= HOME PAGE ================= -->
   <section id="page-home" class="page active">
 
-    <!-- Feature 2: Auto-scroll Banner Slider (replaces notice marquee) -->
     <div class="banner-slider" id="homeBannerSlider">
       <div class="banner-track" id="bannerTrack">
-        <!-- Render from JS -->
         <div class="banner-slide skeleton-banner"></div>
       </div>
       <div class="banner-dots" id="bannerDots"></div>
     </div>
 
-    <!-- Balance Card -->
     <div class="balance-card">
       <div class="balance-label">Your Total Balance</div>
       <div class="wallet-balance" id="homeBalance">$0.00</div>
@@ -86,7 +79,6 @@
       </div>
     </div>
 
-    <!-- Live Feed -->
     <div class="live-feed-wrapper">
       <div class="live-feed" id="liveFeed">
         <div class="live-item">Loading...</div>
@@ -144,7 +136,6 @@
 
     <h3 class="section-title">Available Ads</h3>
     <div id="adsListPage">
-      <!-- Skeleton (Feature 27) -->
       <div class="skeleton-card"></div>
       <div class="skeleton-card"></div>
     </div>
@@ -264,7 +255,6 @@
       </div>
     </div>
 
-    <!-- Feature 13: Multiple Wallet Summary -->
     <div class="card wallet-summary">
       <div class="wallet-tabs" id="walletTabs">
         <button class="wallet-tab active" data-wallet="main" onclick="switchWalletTab('main', this)">
@@ -288,7 +278,6 @@
       <button class="btn withdraw-btn" onclick="switchPage('wallet', null)">💰 Withdraw</button>
     </div>
 
-    <!-- Menu List (Feature 20, 21, 23, 24, 25) -->
     <div class="menu-card">
       <div class="menu-item" onclick="switchPage('wallet', null)">
         <div class="menu-left">
@@ -345,7 +334,6 @@
       <label>Amount (Min: <span id="minW">$1.00</span>)</label>
       <input type="number" id="wdAmount" placeholder="Enter amount in USD" />
 
-      <!-- Feature 15: Withdraw fee display -->
       <div class="wd-fee-display" id="wdFeeDisplay">
         <div class="wd-fee-row">
           <span>Amount</span>
@@ -371,7 +359,6 @@
 
     <h3 class="section-title">History</h3>
 
-    <!-- Feature 18: Transaction Filter -->
     <div class="tx-filter-tabs">
       <button class="tx-filter-btn active" data-filter="all" onclick="filterHistory('all', this)">All</button>
       <button class="tx-filter-btn" data-filter="ad_reward" onclick="filterHistory('ad_reward', this)">Ads</button>
@@ -415,7 +402,7 @@
   </div>
 </nav>
 
-<!-- ========== FLOATING BUTTONS (Feature 4) ========== -->
+<!-- ========== FLOATING BUTTONS ========== -->
 <div class="floating-buttons" id="floatingButtons" style="display:none;">
   <button class="float-btn float-support" onclick="openSupportChat()" aria-label="Support">
     💬
@@ -427,17 +414,15 @@
   </button>
 </div>
 
-<!-- ========== PULL TO REFRESH (Feature 29) ========== -->
+<!-- ========== PULL TO REFRESH ========== -->
 <div class="pull-refresh-indicator" id="pullRefreshIndicator">
   <div class="pull-refresh-spinner"></div>
   <span class="pull-refresh-text">Pull to refresh</span>
 </div>
 
-<!-- =================================================== -->
 <!-- ===================== MODALS ====================== -->
-<!-- =================================================== -->
 
-<!-- Feature 3/21: Notifications Modal -->
+<!-- Notifications Modal -->
 <div class="modal" id="notifyModal">
   <div class="modal-content">
     <h3 class="modal-title">
@@ -450,7 +435,7 @@
   </div>
 </div>
 
-<!-- Announcement Popup (Feature 21) -->
+<!-- Announcement Popup -->
 <div class="modal" id="announcementModal">
   <div class="modal-content announcement-modal">
     <div class="announcement-icon">📣</div>
@@ -490,7 +475,7 @@
   </div>
 </div>
 
-<!-- Feature 20: Support Chat Modal (Bottom Sheet) -->
+<!-- Support Chat Modal -->
 <div class="modal bottom-sheet-modal" id="supportModal">
   <div class="bottom-sheet">
     <div class="bottom-sheet-handle"></div>
@@ -517,7 +502,7 @@
   </div>
 </div>
 
-<!-- Feature 23: FAQ Modal (Bottom Sheet) -->
+<!-- FAQ Modal -->
 <div class="modal bottom-sheet-modal" id="faqModal">
   <div class="bottom-sheet">
     <div class="bottom-sheet-handle"></div>
@@ -525,13 +510,11 @@
       <h3 class="bottom-sheet-title">❓ FAQ / Help Center</h3>
       <span class="modal-close" onclick="closeModal('faqModal')">&times;</span>
     </div>
-    <div class="faq-list" id="faqList">
-      <!-- Render from JS -->
-    </div>
+    <div class="faq-list" id="faqList"></div>
   </div>
 </div>
 
-<!-- Feature 24, 25, 26: Settings Modal (Bottom Sheet) -->
+<!-- Settings Modal -->
 <div class="modal bottom-sheet-modal" id="settingsModal">
   <div class="bottom-sheet">
     <div class="bottom-sheet-handle"></div>
@@ -540,7 +523,6 @@
       <span class="modal-close" onclick="closeModal('settingsModal')">&times;</span>
     </div>
     <div class="settings-list">
-      <!-- Theme (Dark/Light) -->
       <div class="settings-item">
         <div class="settings-item-left">
           <span class="settings-item-icon">🌙</span>
@@ -552,7 +534,6 @@
         </div>
       </div>
 
-      <!-- Language -->
       <div class="settings-item">
         <div class="settings-item-left">
           <span class="settings-item-icon">🌐</span>
@@ -565,7 +546,6 @@
         </select>
       </div>
 
-      <!-- Theme Color -->
       <div class="settings-item">
         <div class="settings-item-left">
           <span class="settings-item-icon">🎨</span>
@@ -584,7 +564,7 @@
   </div>
 </div>
 
-<!-- Channels Modal (from floating button) -->
+<!-- Channels Modal -->
 <div class="modal bottom-sheet-modal" id="channelsModal">
   <div class="bottom-sheet">
     <div class="bottom-sheet-handle"></div>
@@ -592,12 +572,23 @@
       <h3 class="bottom-sheet-title">📢 Official Channels</h3>
       <span class="modal-close" onclick="closeModal('channelsModal')">&times;</span>
     </div>
-    <div class="channels-list" id="channelsList">
-      <!-- Render from JS -->
-    </div>
+    <div class="channels-list" id="channelsList"></div>
   </div>
 </div>
 
+<!-- ===================================================== -->
+<!-- ====== PREMIUM EFFECTS HTML HOOKS =================== -->
+<!-- ===================================================== -->
+<div class="toast-container" id="toastContainer"></div>
+<div class="confetti-container" id="confettiContainer"></div>
+<div class="offline-banner" id="offlineBanner">
+  <span class="offline-dot"></span>
+  <span>You are offline — check your internet</span>
+</div>
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+<!-- ====== SCRIPTS (ORDER MATTERS) ====== -->
 <script src="app.js"></script>
+<script src="effects.js"></script>
 </body>
 </html>
