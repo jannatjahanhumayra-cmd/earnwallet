@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>EarnWallet</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ========== LOADER ========== -->
+<div id="loader">
+  <div class="loader-wrap">
+    <div class="loader-ring">
+      <div></div><div></div><div></div><div></div>
+    </div>
+    <div class="loader-text">EarnWallet</div>
+    <div class="loader-sub">Premium Edition</div>
+    <div class="loader-bar"><div class="loader-progress"></div></div>
+  </div>
+</div>
+
+<!-- ========== CHANNEL GATE (Feature 1) ========== -->
+<div id="channelGate">
+  <div class="gate-icon">📢</div>
+  <h2 class="gate-title">Join Our Channels</h2>
+  <p class="gate-desc">You must join <b>all</b> channels below to use the app.</p>
+
+  <div id="gateChannelList" class="gate-channel-list"></div>
+
+  <button class="btn verify-btn" id="verifyBtn" onclick="verifyChannel()">I have joined all, Verify</button>
+  <p id="verifyMsg" class="verify-msg"></p>
+</div>
+
+<!-- ========== HEADER ========== -->
+<header id="app-header" style="display:none;">
+  <div class="header-left">
+    <img id="userPic" src="" alt="User" onerror="this.src='https://ui-avatars.com/api/?name=U&background=141a29&color=ff7f00'" />
+    <div class="header-info">
+      <div class="name" id="userName">User</div>
+      <div class="id" id="headerId">ID: 0</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="notif-icon-btn" onclick="openNotificationsModal()" aria-label="Notifications">
+      🔔
+      <span class="notif-badge" id="notifBadge" style="display:none;">0</span>
+    </button>
+    <div class="balance-badge" id="headerBalance">$0.00</div>
+  </div>
+</header>
+
+<main id="app-main" style="display:none;">
+
+  <!-- ================= HOME PAGE ================= -->
+  <section id="page-home" class="page active">
+
+    <div class="banner-slider" id="homeBannerSlider">
+      <div class="banner-track" id="bannerTrack">
+        <div class="banner-slide skeleton-banner"></div>
+      </div>
+      <div class="banner-dots" id="bannerDots"></div>
+    </div>
+
+    <div class="balance-card">
+      <div class="balance-label">Your Total Balance</div>
+      <div class="wallet-balance" id="homeBalance">$0.00</div>
+      <div class="balance-grid">
+        <div class="balance-box">
+          <div class="balance-box-label">Today's Earn</div>
+          <div class="balance-box-value ok" id="todayEarn">$0.00</div>
+        </div>
+        <div class="balance-box">
+          <div class="balance-box-label">Total Earned</div>
+          <div class="balance-box-value" id="totalEarn">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="live-feed-wrapper">
+      <div class="live-feed" id="liveFeed">
+        <div class="live-item">Loading...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ADS PAGE ================= -->
+  <section id="page-ads" class="page">
+    <h2 class="page-title">Watch Ads</h2>
+    <p class="page-subtitle">Watch ads and earn rewards</p>
+
+    <div class="card daily-task-card">
+      <div class="daily-task-header">
+        <div class="daily-task-left">
+          <div class="daily-task-icon">🔥</div>
+          <div>
+            <div class="daily-task-title">Daily Task</div>
+            <div class="daily-task-subtitle">Watch 2 ads | Daily 1 day</div>
+          </div>
+        </div>
+        <div class="daily-task-right">
+          <div class="daily-task-coin">🪙 0</div>
+          <div class="daily-task-check">✓</div>
+        </div>
+      </div>
+      <div class="daily-task-progress-bar">
+        <div class="daily-task-progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="tabs-scroll">
+      <div class="tab-btn active" onclick="switchAdsTab('all', this)">All</div>
+      <div class="tab-btn" onclick="switchAdsTab('video', this)">Video</div>
+      <div class="tab-btn" onclick="switchAdsTab('banner', this)">Banner</div>
+      <div class="tab-btn" onclick="switchAdsTab('offer', this)">Offers</div>
+    </div>
+
+    <div class="card stats-card">
+      <div class="earn-stats">
+        <div class="earn-stat">
+          <div class="earn-stat-num" id="adsWatched">0/20</div>
+          <div class="earn-stat-label">Watched</div>
+        </div>
+        <div class="earn-stat">
+          <div class="earn-stat-num" id="adsEarnedUSDT">0</div>
+          <div class="earn-stat-label">USDT Earned</div>
+        </div>
+        <div class="earn-stat">
+          <div class="earn-stat-num" id="adsEarnedFG">0</div>
+          <div class="earn-stat-label">FG Earned</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-title">Available Ads</h3>
+    <div id="adsListPage">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  </section>
+
+  <!-- ================= TASKS PAGE ================= -->
+  <section id="page-tasks" class="page">
+    <div class="search-bar">
+      <input type="text" id="taskSearch" placeholder="Search tasks..." oninput="loadTasks()" />
+      <button class="search-btn" onclick="loadTasks()">🔍</button>
+    </div>
+    <div class="tabs-scroll">
+      <div class="tab-btn active" onclick="switchTaskTab('all', this)">All</div>
+      <div class="tab-btn" onclick="switchTaskTab('telegram', this)">Telegram</div>
+      <div class="tab-btn" onclick="switchTaskTab('twitter', this)">Twitter</div>
+      <div class="tab-btn" onclick="switchTaskTab('youtube', this)">YouTube</div>
+    </div>
+    <div id="tasksList">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  </section>
+
+  <!-- ================= RANK PAGE ================= -->
+  <section id="page-rank" class="page">
+    <h2 class="page-title">Leaderboard</h2>
+    <p class="page-subtitle">Top Withdrawers</p>
+
+    <div class="refer-card">
+      <h3 class="refer-card-title">Invite Friends</h3>
+      <div class="refer-stats-row">
+        <div class="refer-stat">
+          <div class="refer-stat-label">Commission</div>
+          <div class="refer-stat-value">$0.00</div>
+        </div>
+        <div class="refer-stat">
+          <div class="refer-stat-label">Invited</div>
+          <div class="refer-stat-value" id="refTotalTop">0</div>
+        </div>
+        <div class="refer-stat">
+          <div class="refer-stat-label">Rate</div>
+          <div class="refer-stat-value">10%</div>
+        </div>
+      </div>
+      <div class="refer-link-box">
+        <div class="refer-link-text" id="refLinkTop">...</div>
+        <button class="btn sm copy-btn" onclick="copyRef()">Copy</button>
+      </div>
+      <button class="btn share-btn" onclick="shareRef()">🔗 Share on Telegram</button>
+    </div>
+
+    <div id="leaderboardList">
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+    </div>
+  </section>
+
+  <!-- ================= REFER PAGE ================= -->
+  <section id="page-refer" class="page">
+    <h2 class="page-title">Campaign</h2>
+    <p class="page-subtitle">Complete tasks, earn rewards</p>
+
+    <div class="card">
+      <h3 class="card-subtitle">Your Referral Link</h3>
+      <div class="refer-link-box">
+        <div class="refer-link-text" id="refLink">...</div>
+        <button class="btn sm copy-btn" onclick="copyRef()">Copy</button>
+      </div>
+      <button class="btn share-btn" onclick="shareRef()">🔗 Share on Telegram</button>
+    </div>
+
+    <div class="card stats-card">
+      <div class="earn-stats">
+        <div class="earn-stat">
+          <div class="earn-stat-num" id="refCount">0/20</div>
+          <div class="earn-stat-label">Invites</div>
+        </div>
+        <div class="earn-stat">
+          <div class="earn-stat-num">0</div>
+          <div class="earn-stat-label">USDT Earned</div>
+        </div>
+        <div class="earn-stat">
+          <div class="earn-stat-num">0</div>
+          <div class="earn-stat-label">FG Earned</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-title">Your Referrals</h3>
+    <div id="refList">
+      <div class="skeleton-row"></div>
+    </div>
+  </section>
+
+  <!-- ================= PROFILE PAGE ================= -->
+  <section id="page-profile" class="page">
+    <h2 class="page-title">Profile</h2>
+    <p class="page-subtitle">Manage your account settings</p>
+
+    <div class="profile-card">
+      <div class="profile-top">
+        <img id="profPic" src="" onerror="this.src='https://ui-avatars.com/api/?name=U&background=141a29&color=ff7f00'" />
+        <div class="profile-info">
+          <h3 class="profile-name" id="profName">User</h3>
+          <div class="profile-level">👑 Lv.1 Newbie</div>
+        </div>
+        <div class="trust-badge">
+          Trust <span id="profBalanceTop">0</span> ›
+        </div>
+      </div>
+      <div class="profile-progress">
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-text">0/3</div>
+      </div>
+    </div>
+
+    <div class="card wallet-summary">
+      <div class="wallet-tabs" id="walletTabs">
+        <button class="wallet-tab active" data-wallet="main" onclick="switchWalletTab('main', this)">
+          <span class="wallet-tab-label">Main</span>
+          <span class="wallet-tab-value" id="wtMain">0</span>
+        </button>
+        <button class="wallet-tab" data-wallet="bonus" onclick="switchWalletTab('bonus', this)">
+          <span class="wallet-tab-label">Bonus</span>
+          <span class="wallet-tab-value" id="wtBonus">0</span>
+        </button>
+        <button class="wallet-tab" data-wallet="pending" onclick="switchWalletTab('pending', this)">
+          <span class="wallet-tab-label">Pending</span>
+          <span class="wallet-tab-value" id="wtPending">0</span>
+        </button>
+      </div>
+      <div class="wallet-amount-row">
+        <span class="wallet-currency">$</span>
+        <span class="wallet-amount" id="profWalletBalance">0</span>
+        <span class="wallet-unit">.00 USDT</span>
+      </div>
+      <button class="btn withdraw-btn" onclick="switchPage('wallet', null)">💰 Withdraw</button>
+    </div>
+
+    <div class="menu-card">
+      <div class="menu-item" onclick="switchPage('wallet', null)">
+        <div class="menu-left">
+          <span class="menu-icon">💼</span>
+          <span>My Wallet & Withdraw</span>
+        </div>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="openNotificationsModal()">
+        <div class="menu-left">
+          <span class="menu-icon">🔔</span>
+          <span>Notifications</span>
+        </div>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="openSupportChat()">
+        <div class="menu-left">
+          <span class="menu-icon">💬</span>
+          <span>Chat with Support</span>
+        </div>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="openFaqModal()">
+        <div class="menu-left">
+          <span class="menu-icon">❓</span>
+          <span>FAQ / Help Center</span>
+        </div>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="openSettingsModal()">
+        <div class="menu-left">
+          <span class="menu-icon">⚙️</span>
+          <span>App Settings</span>
+        </div>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="alert('EarnWallet v1.1.0\nDeveloped by Admin')">
+        <div class="menu-left">
+          <span class="menu-icon">ℹ️</span>
+          <span>About Us</span>
+        </div>
+        <span class="menu-arrow">›</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WALLET PAGE ================= -->
+  <section id="page-wallet" class="page">
+    <h2 class="page-title">Withdraw</h2>
+    <p class="page-subtitle">Request your earnings</p>
+
+    <div class="card withdraw-card">
+      <p class="wd-rule" id="wdRuleText"></p>
+      <label>Amount (Min: <span id="minW">$1.00</span>)</label>
+      <input type="number" id="wdAmount" placeholder="Enter amount in USD" />
+
+      <div class="wd-fee-display" id="wdFeeDisplay">
+        <div class="wd-fee-row">
+          <span>Amount</span>
+          <span id="wdFeeAmount">$0.00</span>
+        </div>
+        <div class="wd-fee-row">
+          <span>Fee (<span id="wdFeePercent">0</span>%)</span>
+          <span id="wdFeeCharge">$0.00</span>
+        </div>
+        <div class="wd-fee-row wd-fee-total">
+          <span>You will receive</span>
+          <span id="wdFeeReceive">$0.00</span>
+        </div>
+      </div>
+
+      <label>Payment Method</label>
+      <select id="wdMethod" onchange="updateWithdrawFee()"></select>
+
+      <label>Account Number / Wallet Address</label>
+      <input type="text" id="wdAccount" placeholder="bKash/Nagad/TRC20/LTC/ETH" />
+      <button class="btn withdraw-btn" onclick="requestWithdraw()">Request Withdraw</button>
+    </div>
+
+    <h3 class="section-title">History</h3>
+
+    <div class="tx-filter-tabs">
+      <button class="tx-filter-btn active" data-filter="all" onclick="filterHistory('all', this)">All</button>
+      <button class="tx-filter-btn" data-filter="ad_reward" onclick="filterHistory('ad_reward', this)">Ads</button>
+      <button class="tx-filter-btn" data-filter="task_reward" onclick="filterHistory('task_reward', this)">Tasks</button>
+      <button class="tx-filter-btn" data-filter="withdrawal" onclick="filterHistory('withdrawal', this)">Withdrawals</button>
+      <button class="tx-filter-btn" data-filter="referral_bonus" onclick="filterHistory('referral_bonus', this)">Referral</button>
+    </div>
+
+    <div id="historyList">
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ========== BOTTOM NAVIGATION ========== -->
+<nav class="bottom-nav" id="app-nav" style="display:none;">
+  <div class="nav-item active" onclick="switchPage('home', this)">
+    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    Home
+  </div>
+  <div class="nav-item" onclick="switchPage('tasks', this)">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+    Tasks
+  </div>
+  <div class="nav-item" onclick="switchPage('rank', this)">
+    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 9h-2V7h-2v5H6v2h2v5h2v-5h2v-2z"/></svg>
+    Rank
+  </div>
+  <div class="nav-item" onclick="switchPage('ads', this)">
+    <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/></svg>
+    Ads
+  </div>
+  <div class="nav-item" onclick="switchPage('refer', this)">
+    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+    Refer
+  </div>
+  <div class="nav-item" onclick="switchPage('profile', this)">
+    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+    Profile
+  </div>
+</nav>
+
+<!-- ========== FLOATING BUTTONS ========== -->
+<div class="floating-buttons" id="floatingButtons" style="display:none;">
+  <button class="float-btn float-support" onclick="openSupportChat()" aria-label="Support">
+    💬
+    <span class="float-tooltip">Support</span>
+  </button>
+  <button class="float-btn float-channel" onclick="openChannelsModal()" aria-label="Channels">
+    📢
+    <span class="float-tooltip">Channels</span>
+  </button>
+</div>
+
+<!-- ========== PULL TO REFRESH ========== -->
+<div class="pull-refresh-indicator" id="pullRefreshIndicator">
+  <div class="pull-refresh-spinner"></div>
+  <span class="pull-refresh-text">Pull to refresh</span>
+</div>
+
+<!-- ===================== MODALS ====================== -->
+
+<!-- Notifications Modal -->
+<div class="modal" id="notifyModal">
+  <div class="modal-content">
+    <h3 class="modal-title">
+      Notifications
+      <span class="modal-close" onclick="closeModal('notifyModal')">&times;</span>
+    </h3>
+    <div id="modalNotifyList" class="modal-list">
+      <div class="skeleton-row"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Announcement Popup -->
+<div class="modal" id="announcementModal">
+  <div class="modal-content announcement-modal">
+    <div class="announcement-icon">📣</div>
+    <h3 class="modal-title-sm" id="annTitle">Announcement</h3>
+    <p class="announcement-text" id="annMessage"></p>
+    <button class="btn" onclick="closeModal('announcementModal')">Got it</button>
+  </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal" id="taskModal">
+  <div class="modal-content">
+    <h3 id="tmTitle" class="modal-title-sm">Task Title</h3>
+    <div id="tmInst" class="task-inst"></div>
+    <div id="tmLinkWrap" class="task-link-wrap"></div>
+    <div id="tmProofWrap" class="task-proof-wrap">
+      <label>Upload Screenshot or Enter Code</label>
+      <div class="upload-box" onclick="document.getElementById('tmImage').click()">
+        <input type="file" id="tmImage" accept="image/*" style="display:none;" onchange="handleImageUpload(event)" />
+        <div id="uploadPreview" class="upload-preview">📸 Click to upload screenshot</div>
+      </div>
+      <input type="text" id="tmProof" placeholder="Enter Code/Link here (optional)" />
+    </div>
+    <button class="btn" onclick="submitTask()">Submit Task</button>
+    <button class="btn ghost" style="margin-top:6px;" onclick="closeModal('taskModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- Ad Modal -->
+<div class="modal" id="adModal">
+  <div class="modal-content" style="text-align:center;">
+    <h3 class="modal-title-sm">Watching Ad</h3>
+    <div class="ad-timer" id="adTimer">20s</div>
+    <p class="ad-url-text" id="adUrlText">Please wait...</p>
+    <button class="btn" id="adClaimBtn" style="display:none;" onclick="claimAd()">Claim Reward</button>
+    <button class="btn ghost" style="margin-top:6px;" onclick="closeModal('adModal')">Close</button>
+  </div>
+</div>
+
+<!-- Support Chat Modal -->
+<div class="modal bottom-sheet-modal" id="supportModal">
+  <div class="bottom-sheet">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 class="bottom-sheet-title">💬 Support Chat</h3>
+      <span class="modal-close" onclick="closeModal('supportModal')">&times;</span>
+    </div>
+    <div class="chat-container">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-empty">
+          <div class="chat-empty-icon">💬</div>
+          <p>No messages yet</p>
+          <p class="chat-empty-sub">Send us a message and we'll reply soon.</p>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Type your message..." maxlength="500" />
+        <button class="chat-send-btn" onclick="sendSupportMessage()">➤</button>
+      </div>
+      <button class="btn ghost chat-telegram-btn" onclick="openTelegramSupport()">
+        📱 Open Telegram Support
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ Modal -->
+<div class="modal bottom-sheet-modal" id="faqModal">
+  <div class="bottom-sheet">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 class="bottom-sheet-title">❓ FAQ / Help Center</h3>
+      <span class="modal-close" onclick="closeModal('faqModal')">&times;</span>
+    </div>
+    <div class="faq-list" id="faqList"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal bottom-sheet-modal" id="settingsModal">
+  <div class="bottom-sheet">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 class="bottom-sheet-title">⚙️ App Settings</h3>
+      <span class="modal-close" onclick="closeModal('settingsModal')">&times;</span>
+    </div>
+    <div class="settings-list">
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <span class="settings-item-icon">🌙</span>
+          <span>Theme</span>
+        </div>
+        <div class="theme-toggle" id="themeToggle">
+          <button class="theme-btn active" data-theme="dark" onclick="setTheme('dark')">🌙 Dark</button>
+          <button class="theme-btn" data-theme="light" onclick="setTheme('light')">☀️ Light</button>
+        </div>
+      </div>
+
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <span class="settings-item-icon">🌐</span>
+          <span>Language</span>
+        </div>
+        <select class="settings-select" id="langSelect" onchange="setLanguage(this.value)">
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+      </div>
+
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <span class="settings-item-icon">🎨</span>
+          <span>Accent Color</span>
+        </div>
+        <div class="color-picker-row" id="colorPickerRow">
+          <button class="color-dot active" style="background:#ff6b35" onclick="setAccentColor('#ff6b35', this)"></button>
+          <button class="color-dot" style="background:#2ecc71" onclick="setAccentColor('#2ecc71', this)"></button>
+          <button class="color-dot" style="background:#3498db" onclick="setAccentColor('#3498db', this)"></button>
+          <button class="color-dot" style="background:#9b59b6" onclick="setAccentColor('#9b59b6', this)"></button>
+          <button class="color-dot" style="background:#e91e63" onclick="setAccentColor('#e91e63', this)"></button>
+          <button class="color-dot" style="background:#f1c40f" onclick="setAccentColor('#f1c40f', this)"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Channels Modal -->
+<div class="modal bottom-sheet-modal" id="channelsModal">
+  <div class="bottom-sheet">
+    <div class="bottom-sheet-handle"></div>
+    <div class="bottom-sheet-header">
+      <h3 class="bottom-sheet-title">📢 Official Channels</h3>
+      <span class="modal-close" onclick="closeModal('channelsModal')">&times;</span>
+    </div>
+    <div class="channels-list" id="channelsList"></div>
+  </div>
+</div>
+
+<!-- ===================================================== -->
+<!-- ====== PREMIUM EFFECTS HTML HOOKS =================== -->
+<!-- ===================================================== -->
+<div class="toast-container" id="toastContainer"></div>
+<div class="confetti-container" id="confettiContainer"></div>
+<div class="offline-banner" id="offlineBanner">
+  <span class="offline-dot"></span>
+  <span>You are offline — check your internet</span>
+</div>
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+<!-- ====== SCRIPTS (ORDER MATTERS) ====== -->
+<script src="app.js"></script>
+<script src="effects.js"></script>
+</body>
+</html>
