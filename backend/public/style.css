@@ -1,5 +1,5 @@
 /* ============================================================
-   EARNWALLET — AURORA GLASS PREMIUM STYLE.CSS (v5.0)
+   EARNWALLET — AURORA GLASS PREMIUM STYLE.CSS (v6.0)
    ============================================================ */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 
@@ -17,6 +17,7 @@
   --accent2:#22d3ee;
   --accent-light:#a78bfa;
   --accent-glow:rgba(124,92,255,0.35);
+  --accent-glow-strong:rgba(124,92,255,0.55);
   --ok:#34d399;
   --danger:#fb7185;
   --warning:#fbbf24;
@@ -27,7 +28,7 @@
 
 body.light{
   --bg:#f4f6fb; --bg2:#ffffff; --bg3:#eef2f9;
-  --card:#ffffff; --card-solid:#ffffff;
+  --card:rgba(255,255,255,0.78); --card-solid:#ffffff;
   --border:#e2e8f0; --border-glow:#7c5cff;
   --text:#111827; --muted:#64748b;
   --shadow:0 8px 24px rgba(0,0,0,0.08);
@@ -40,6 +41,7 @@ body{
   background:
     radial-gradient(1200px 600px at -10% -10%, rgba(124,92,255,0.18), transparent 60%),
     radial-gradient(900px 500px at 110% 0%, rgba(34,211,238,0.14), transparent 55%),
+    radial-gradient(800px 600px at 50% 120%, rgba(244,114,182,0.12), transparent 60%),
     var(--bg);
   background-attachment:fixed;
   color:var(--text);
@@ -50,6 +52,7 @@ body{
 
 img{max-width:100%;display:block}
 button,input,select{font-family:inherit;outline:none;border:none}
+
 input,select{
   width:100%; padding:10px 12px; border-radius:var(--radius-sm);
   background:rgba(255,255,255,0.04); color:var(--text);
@@ -128,7 +131,7 @@ label{display:block;font-size:11px;color:var(--muted);margin:10px 0 5px;font-wei
   position:sticky;top:0;z-index:100;
   display:flex;align-items:center;justify-content:space-between;
   padding:10px 14px;
-  background:rgba(10,15,26,0.75);
+  background:rgba(10,15,26,0.78);
   backdrop-filter:blur(20px) saturate(180%);
   -webkit-backdrop-filter:blur(20px) saturate(180%);
   border-bottom:1px solid var(--border);
@@ -188,6 +191,22 @@ main{max-width:480px;margin:0 auto;padding:14px 12px 30px 12px}
 .banner-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);cursor:pointer;transition:all .25s}
 .banner-dot.active{background:var(--accent);width:16px;border-radius:3px;box-shadow:0 0 8px var(--accent-glow)}
 
+/* ============ STATIC BANNER ============ */
+#staticBannerWrap{margin-bottom:12px}
+.static-banner{
+  position:relative;border-radius:16px;overflow:hidden;
+  border:1px solid var(--border);
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+  cursor:pointer;transition:transform .2s;
+}
+.static-banner:active{transform:scale(.98)}
+.static-banner img{width:100%;height:auto;display:block;border-radius:16px}
+.static-banner-title{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:14px;background:linear-gradient(transparent,rgba(0,0,0,.85));
+  color:#fff;font-size:14px;font-weight:700;
+}
+
 /* ============ PREMIUM BALANCE CARD ============ */
 .balance-card.premium{
   position:relative;
@@ -244,6 +263,18 @@ main{max-width:480px;margin:0 auto;padding:14px 12px 30px 12px}
 .quick-action-icon{font-size:20px;margin-bottom:4px}
 .quick-action-label{font-size:9px;font-weight:600;color:var(--muted)}
 
+/* ============ PUBLISHER BUTTON ============ */
+.publisher-btn{
+  width:100%;padding:12px;margin-bottom:12px;
+  border-radius:12px;font-size:13px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,#22d3ee,#7c5cff);
+  border:none;cursor:pointer;
+  box-shadow:0 6px 20px rgba(34,211,238,0.35);
+  transition:all .25s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.publisher-btn:active{transform:scale(.97)}
+
 /* ============ LIVE FEED ============ */
 .live-feed-wrapper{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;margin-bottom:12px;overflow:hidden;backdrop-filter:blur(18px)}
 .live-feed-title{font-size:11px;font-weight:700;color:var(--ok);margin-bottom:7px}
@@ -290,7 +321,7 @@ main{max-width:480px;margin:0 auto;padding:14px 12px 30px 12px}
 .skeleton-card{height:68px}
 .skeleton-row{height:48px}
 
-/* ============ RANK / LEADERBOARD CARD ============ */
+/* ============ RANK / LEADERBOARD ============ */
 .rank-item{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   background:var(--card);border:1px solid var(--border);
@@ -316,7 +347,7 @@ main{max-width:480px;margin:0 auto;padding:14px 12px 30px 12px}
   border:1px solid rgba(52,211,153,0.25);
 }
 
-/* ============ TASK / ADS / HISTORY CARD ============ */
+/* ============ TASK / ADS / HISTORY ============ */
 .list-item,.ad-list-item{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   background:var(--card);border:1px solid var(--border);
@@ -438,7 +469,7 @@ main{max-width:480px;margin:0 auto;padding:14px 12px 30px 12px}
   box-shadow:0 4px 12px var(--accent-glow);
 }
 
-/* ============ BOTTOM NAV (GLASS) ============ */
+/* ============ BOTTOM NAV ============ */
 .bottom-nav{
   position:fixed;bottom:0;left:0;right:0;z-index:200;
   display:flex;
