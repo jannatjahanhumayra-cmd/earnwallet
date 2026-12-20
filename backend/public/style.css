@@ -1,36 +1,63 @@
 /* ============================================================
-   EARNWALLET — COMPACT & FIXED STYLE.CSS (v3.0)
+   EARNWALLET — FINAL COMPACT STYLE.CSS (v4.0)
+   Fixes: Bottom scroll cut, Offline banner, Trust badge, small UI
    ============================================================ */
+
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 
 :root{
-  --bg:#0b0f1a; --bg2:#111827; --bg3:#1a2233;
-  --card:#141a29; --card2:#1a2233; --border:#232c40;
-  --text:#e8edf7; --muted:#7d8aa3;
-  --accent:#ff6b35; --accent2:#ff7f00;
-  --ok:#2ecc71; --danger:#e74c3c; --warning:#f1c40f;
+  --bg:#0b0f1a;
+  --bg2:#111827;
+  --bg3:#1a2233;
+  --card:#141a29;
+  --card2:#1a2233;
+  --border:#232c40;
+  --text:#e8edf7;
+  --muted:#7d8aa3;
+  --accent:#ff6b35;
+  --accent2:#ff7f00;
+  --ok:#2ecc71;
+  --danger:#e74c3c;
+  --warning:#f1c40f;
   --radius:12px;
 }
+
 body.light{
-  --bg:#f4f6fb; --bg2:#ffffff; --bg3:#eef2f9;
-  --card:#ffffff; --card2:#f0f3f9; --border:#e2e8f0;
-  --text:#111827; --muted:#64748b;
+  --bg:#f4f6fb;
+  --bg2:#ffffff;
+  --bg3:#eef2f9;
+  --card:#ffffff;
+  --card2:#f0f3f9;
+  --border:#e2e8f0;
+  --text:#111827;
+  --muted:#64748b;
 }
 
 html,body{height:100%}
+
 body{
-  font-family:'Hind Siliguri',system-ui,sans-serif;
-  background:var(--bg); color:var(--text);
-  overflow-x:hidden; padding-bottom:68px;
+  font-family:'Hind Siliguri',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  padding-bottom:96px; /* নিচের নেভবারের জন্য 충েফ space */
+  transition:background .3s,color .3s;
 }
 
 img{max-width:100%;display:block}
 button,input,select{font-family:inherit;outline:none;border:none}
+
 input,select{
-  width:100%; padding:9px 11px; border-radius:8px;
-  background:var(--bg3); color:var(--text);
-  border:1px solid var(--border); font-size:12px;
+  width:100%;
+  padding:9px 11px;
+  border-radius:8px;
+  background:var(--bg3);
+  color:var(--text);
+  border:1px solid var(--border);
+  font-size:12px;
 }
+
+input::placeholder{color:var(--muted)}
 label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px;font-weight:600}
 .muted{color:var(--muted)}
 
@@ -43,7 +70,7 @@ label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px;font-weig
 .loader-ring div:nth-child(3){inset:12px;border-top-color:#3498db;animation-delay:.3s}
 .loader-ring div:nth-child(4){inset:18px;border-top-color:#9b59b6;animation-delay:.45s}
 @keyframes spin{to{transform:rotate(360deg)}}
-.loader-text{font-size:18px;font-weight:700}
+.loader-text{font-size:18px;font-weight:700;letter-spacing:1px}
 .loader-sub{font-size:10px;color:var(--muted);margin-top:2px}
 .loader-bar{width:130px;height:3px;background:var(--card2);border-radius:3px;margin:12px auto 0;overflow:hidden}
 .loader-progress{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
@@ -82,8 +109,8 @@ label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px;font-weig
 .notif-badge{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;background:var(--danger);color:#fff;font-size:9px;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px}
 .balance-badge{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:11px;font-weight:700;padding:7px 10px;border-radius:8px}
 
-/* ============ PAGES ============ */
-main{max-width:480px;margin:0 auto;padding:12px}
+/* ============ MAIN / PAGES ============ */
+main{max-width:480px;margin:0 auto;padding:12px 12px 30px 12px}
 .page{display:none;animation:fadeIn .25s ease}
 .page.active{display:block}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -199,7 +226,7 @@ main{max-width:480px;margin:0 auto;padding:12px}
 .profile-top{display:flex;align-items:center;gap:10px}
 #profPic{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)}
 .profile-info{flex:1;min-width:0}
-.profile-name{font-size:14px;font-weight:700}
+.profile-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .profile-level{font-size:10px;color:var(--muted);margin-top:2px}
 .trust-badge{font-size:10px;color:var(--muted);background:var(--bg3);border:1px solid var(--border);padding:5px 8px;border-radius:7px;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
 .trust-badge span{color:var(--accent);font-weight:700}
@@ -249,18 +276,14 @@ main{max-width:480px;margin:0 auto;padding:12px}
 .nav-item.active{color:var(--accent)}
 
 /* ============ FLOATING BUTTONS ============ */
-.floating-buttons{position:fixed;right:10px;bottom:76px;z-index:150;display:flex;flex-direction:column;gap:8px}
+.floating-buttons{position:fixed;right:10px;bottom:88px;z-index:150;display:flex;flex-direction:column;gap:8px}
 .float-btn{position:relative;width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:15px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
 .float-support{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none}
 .float-channel{background:linear-gradient(135deg,#229ed9,#1c8fc4);border:none}
 .float-tooltip{display:none}
 
-/* ============ OFFLINE BANNER FIX ============ */
-.offline-banner{
-  position:fixed;top:0;left:0;right:0;z-index:3000;
-  display:none;align-items:center;justify-content:center;gap:6px;
-  padding:6px 10px;background:var(--danger);color:#fff;font-size:11px;font-weight:600;
-}
+/* ============ OFFLINE BANNER ============ */
+.offline-banner{position:fixed;top:0;left:0;right:0;z-index:3000;display:none;align-items:center;justify-content:center;gap:6px;padding:6px 10px;background:var(--danger);color:#fff;font-size:11px;font-weight:600}
 .offline-banner.show{display:flex}
 .offline-dot{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
@@ -319,11 +342,14 @@ main{max-width:480px;margin:0 auto;padding:12px}
 .chat-input-row{display:flex;gap:6px}
 .chat-input-row input{flex:1}
 .chat-send-btn{width:40px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:14px;cursor:pointer}
+.chat-telegram-btn{margin-top:4px}
 
 /* ============ FAQ & SETTINGS ============ */
 .faq-list{display:flex;flex-direction:column;gap:6px}
 .faq-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;cursor:pointer}
 .faq-question{font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.faq-q-icon{font-size:10px;color:var(--muted);transition:transform .2s}
+.faq-item.open .faq-q-icon{transform:rotate(180deg)}
 .faq-answer{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;display:none}
 .faq-item.open .faq-answer{display:block}
 .settings-list{display:flex;flex-direction:column;gap:8px}
@@ -360,12 +386,17 @@ main{max-width:480px;margin:0 auto;padding:12px}
 @keyframes confettiFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
 
 /* ============ BACK TO TOP ============ */
-.back-to-top{position:fixed;right:10px;bottom:124px;z-index:140;width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:15px;cursor:pointer;display:none;align-items:center;justify-content:center}
+.back-to-top{position:fixed;right:10px;bottom:136px;z-index:140;width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:15px;cursor:pointer;display:none;align-items:center;justify-content:center}
 .back-to-top.show{display:flex}
 
+/* ============ RESPONSIVE ============ */
 @media(max-width:360px){
   .wallet-balance{font-size:20px}
   .wallet-amount{font-size:22px}
   .earn-stats,.refer-stats-row{grid-template-columns:1fr 1fr 1fr;gap:4px}
   .earn-stat-num{font-size:11px}
 }
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
