@@ -6,8 +6,8 @@
 <title>EarnWallet</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- Cache bypass added (?v=999) -->
-<link rel="stylesheet" href="style.css?v=999">
+<!-- Cache bypass added (?v=1004) -->
+<link rel="stylesheet" href="style.css?v=1004">
 </head>
 <body>
 
@@ -23,12 +23,14 @@
   </div>
 </div>
 
-<!-- ========== CHANNEL GATE ========== -->
+<!-- ========== CHANNEL GATE (Feature 1) ========== -->
 <div id="channelGate">
   <div class="gate-icon">📢</div>
   <h2 class="gate-title">Join Our Channels</h2>
   <p class="gate-desc">You must join <b>all</b> channels below to use the app.</p>
+
   <div id="gateChannelList" class="gate-channel-list"></div>
+
   <button class="btn verify-btn" id="verifyBtn" onclick="verifyChannel()">I have joined all, Verify</button>
   <p id="verifyMsg" class="verify-msg"></p>
 </div>
@@ -55,6 +57,7 @@
 
   <!-- ================= HOME PAGE ================= -->
   <section id="page-home" class="page active">
+
     <div class="banner-slider" id="homeBannerSlider">
       <div class="banner-track" id="bannerTrack">
         <div class="banner-slide skeleton-banner"></div>
@@ -586,7 +589,7 @@
 <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
 
 <!-- ====== SCRIPTS (ORDER MATTERS) ====== -->
-<script src="app.js?v=999"></script>
-<script src="effects.js?v=999"></script>
+<script src="app.js?v=1004"></script>
+<script src="effects.js?v=1004"></script>
 </body>
 </html>
