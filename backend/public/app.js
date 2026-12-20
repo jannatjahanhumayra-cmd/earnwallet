@@ -1,729 +1,1656 @@
-/* ============================================================
-   EARNWALLET — FULL STYLE.CSS (MATCHED WITH app.js v1.2.0)
-   ============================================================ */
+/* =========================================================
+   EarnWallet - User App Logic v1.3.0 (UI FIXED)
+   Features: 1-4, 13-30 + Premium Effects Integration
+   ========================================================= */
 
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+try { tg?.setHeaderColor?.('#0a0a0f'); } catch (_) {}
+try { tg?.setBackgroundColor?.('#0a0a0f'); } catch (_) {}
 
-:root{
-  --bg:#0a0a0f;
-  --bg-2:#101018;
-  --bg-3:#181824;
-  --card:#14141f;
-  --card2:#1a1a28;
-  --border:#252536;
-  --text:#e8edf7;
-  --text-muted:#7d8aa3;
-  --accent:#7c5cff;
-  --accent-light:#9d84ff;
-  --accent2:#ff6b35;
-  --success:#2ecc71;
-  --danger:#e74c3c;
-  --warning:#f1c40f;
-  --radius:14px;
-  --shadow:0 8px 24px rgba(0,0,0,.4);
-}
+const INIT = tg?.initData || '';
 
-[data-theme="light"]{
-  --bg:#f4f6fb;
-  --bg-2:#ffffff;
-  --bg-3:#eef2f9;
-  --card:#ffffff;
-  --card2:#f0f3f9;
-  --border:#e2e8f0;
-  --text:#111827;
-  --text-muted:#64748b;
-  --shadow:0 8px 24px rgba(0,0,0,.08);
-}
+/* ---------- Global State ---------- */
+const state = {
+  user: {},
+  config: {},
+  ads: [],
+  tasks: [],
+  banners: [],
+  channels: [],
+  wallet: { main: 0, bonus: 0, pending: 0, activeTab: 'main' },
+  currentAd: null,
+  currentTask: null,
+  uploadedImageBase64: null,
+  filterType: 'all',
+  adsFilterType: 'all',
+  historyFilter: 'all',
+  historyCache: [],
+  adInterval: null,
+  bannerIndex: 0,
+  bannerTimer: null,
+  notifCount: 0,
+  booted: false,
+  lastAnnouncementShown: null
+};
 
-html,body{height:100%}
+/* =========================================================
+   SAFE HELPERS
+   ========================================================= */
+const el = (id) => document.getElementById(id);
 
-body{
-  font-family:'Hind Siliguri',system-ui,-apple-system,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  overflow-x:hidden;
-  padding-bottom:84px;
-  transition:background .3s,color .3s;
-}
-
-img{max-width:100%;display:block}
-button,input,select{font-family:inherit;outline:none;border:none}
-
-input,select{
-  width:100%;
-  padding:12px 14px;
-  border-radius:10px;
-  background:var(--bg-3);
-  color:var(--text);
-  border:1px solid var(--border);
-  font-size:14px;
-}
-input::placeholder{color:var(--text-muted)}
-label{display:block;font-size:12px;color:var(--text-muted);margin:12px 0 6px;font-weight:600}
-
-.muted{color:var(--text-muted)}
-
-/* ============ LOADER ============ */
-#loader{
-  position:fixed;inset:0;z-index:9999;background:var(--bg);
-  display:flex;align-items:center;justify-content:center;
-}
-.loader-wrap{text-align:center}
-.loader-ring{position:relative;width:70px;height:70px;margin:0 auto 18px}
-.loader-ring div{
-  position:absolute;inset:0;border-radius:50%;
-  border:4px solid transparent;border-top-color:var(--accent);
-  animation:spin 1.2s linear infinite;
-}
-.loader-ring div:nth-child(2){inset:8px;border-top-color:#2ecc71;animation-delay:.15s}
-.loader-ring div:nth-child(3){inset:16px;border-top-color:#3498db;animation-delay:.3s}
-.loader-ring div:nth-child(4){inset:24px;border-top-color:#9b59b6;animation-delay:.45s}
-@keyframes spin{to{transform:rotate(360deg)}}
-.loader-text{font-size:24px;font-weight:700;letter-spacing:1px}
-.loader-sub{font-size:12px;color:var(--text-muted);margin-top:4px}
-.loader-bar{width:160px;height:4px;background:var(--bg-3);border-radius:4px;margin:18px auto 0;overflow:hidden}
-.loader-progress{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
-
-/* ============ CHANNEL GATE ============ */
-#channelGate{
-  position:fixed;inset:0;z-index:9000;background:var(--bg);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:24px;text-align:center;gap:10px;
-}
-.gate-icon{font-size:56px}
-.gate-title{font-size:22px;font-weight:700}
-.gate-desc{font-size:14px;color:var(--text-muted);max-width:300px}
-.gate-channel-list{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;margin:14px 0}
-.gate-channel-item{
-  display:flex;align-items:center;gap:10px;
-  background:var(--card);border:1px solid var(--border);
-  padding:12px 14px;border-radius:12px;text-decoration:none;color:var(--text);
-}
-.gate-ch-icon{font-size:18px}
-.gate-ch-name{flex:1;font-size:14px;font-weight:600;text-align:left}
-.gate-ch-arrow{color:var(--text-muted);font-size:18px}
-.verify-btn{width:100%;max-width:340px;margin-top:6px}
-.verify-msg{font-size:13px;color:var(--success);min-height:18px}
-
-/* ============ BUTTONS ============ */
-.btn{
-  width:100%;padding:14px;border-radius:12px;cursor:pointer;
-  font-size:15px;font-weight:700;color:#fff;
-  background:linear-gradient(135deg,var(--accent),var(--accent-light));
-  transition:transform .15s,opacity .2s;
-}
-.btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
-.btn.sm{padding:8px 14px;font-size:12px;width:auto;border-radius:9px}
-.withdraw-btn{margin-top:16px}
-.copy-btn{background:var(--bg-3);color:var(--text);border:1px solid var(--border)}
-.share-btn{margin-top:10px;background:linear-gradient(135deg,#229ed9,#1c8fc4)}
-
-/* ============ HEADER ============ */
-#app-header{
-  position:sticky;top:0;z-index:100;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:12px 16px;background:var(--bg-2);
-  border-bottom:1px solid var(--border);
-}
-.header-left{display:flex;align-items:center;gap:10px}
-#userPic{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)}
-.header-info .name{font-size:14px;font-weight:700}
-.header-info .id{font-size:11px;color:var(--text-muted)}
-.header-right{display:flex;align-items:center;gap:10px}
-.notif-icon-btn{
-  position:relative;background:var(--card);border:1px solid var(--border);
-  width:38px;height:38px;border-radius:10px;font-size:16px;cursor:pointer;color:var(--text);
-}
-.notif-badge{
-  position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;
-  background:var(--danger);color:#fff;font-size:10px;font-weight:700;
-  border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;
-}
-.balance-badge{
-  background:linear-gradient(135deg,var(--accent),var(--accent-light));
-  color:#fff;font-size:13px;font-weight:700;
-  padding:9px 14px;border-radius:10px;
+function h(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
 }
 
-/* ============ MAIN / PAGES ============ */
-main{max-width:480px;margin:0 auto;padding:16px}
-.page{display:none;animation:fadeIn .25s ease}
-.page.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.page-title{font-size:20px;font-weight:700;margin-bottom:4px}
-.page-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:16px}
-.section-title{font-size:15px;font-weight:700;margin:18px 0 10px}
-.card{
-  background:var(--card);border:1px solid var(--border);
-  border-radius:var(--radius);padding:16px;margin-bottom:14px;
-}
-.card-subtitle{font-size:14px;font-weight:700;margin-bottom:10px}
-
-/* ============ BANNER SLIDER ============ */
-.banner-slider{position:relative;border-radius:var(--radius);overflow:hidden;margin-bottom:14px;background:var(--card);border:1px solid var(--border)}
-.banner-track{display:flex;transition:transform .4s ease}
-.banner-slide{min-width:100%;height:140px;position:relative;background:linear-gradient(135deg,var(--card2),var(--card));overflow:hidden}
-.banner-slide img{width:100%;height:100%;object-fit:cover}
-.banner-content{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(transparent,rgba(0,0,0,.7))}
-.banner-content h4{font-size:15px;font-weight:700;color:#fff}
-.banner-content p{font-size:12px;color:rgba(255,255,255,.8)}
-.skeleton-banner{
-  background:linear-gradient(90deg,var(--card2) 25%,var(--card) 50%,var(--card2) 75%);
-  background-size:200% 100%;animation:shimmer 1.4s infinite;
-}
-@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.banner-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
-.banner-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);cursor:pointer}
-.banner-dot.active{background:var(--accent);width:18px;border-radius:4px}
-
-/* ============ BALANCE CARD ============ */
-.balance-card{
-  background:linear-gradient(135deg,var(--accent),var(--accent-light));
-  border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);
-}
-.balance-label{font-size:12px;color:rgba(255,255,255,.85)}
-.wallet-balance{font-size:30px;font-weight:700;color:#fff;margin:4px 0 14px}
-.balance-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.balance-box{background:rgba(0,0,0,.2);border-radius:10px;padding:10px 12px}
-.balance-box-label{font-size:11px;color:rgba(255,255,255,.8)}
-.balance-box-value{font-size:16px;font-weight:700;color:#fff;margin-top:2px}
-.balance-box-value.ok{color:#b8ffcf}
-
-/* ============ LIVE FEED ============ */
-.live-feed-wrapper{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;overflow:hidden}
-.live-feed{display:flex;flex-direction:column;gap:8px}
-.live-item{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* ============ DAILY TASK CARD ============ */
-.daily-task-card{padding:14px}
-.daily-task-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.daily-task-left{display:flex;align-items:center;gap:10px}
-.daily-task-icon{
-  width:38px;height:38px;border-radius:10px;background:var(--bg-3);
-  display:flex;align-items:center;justify-content:center;font-size:18px;
-}
-.daily-task-title{font-size:14px;font-weight:700}
-.daily-task-subtitle{font-size:11px;color:var(--text-muted)}
-.daily-task-right{display:flex;align-items:center;gap:8px}
-.daily-task-coin{font-size:12px;font-weight:700;color:var(--accent-light)}
-.daily-task-check{
-  width:22px;height:22px;border-radius:50%;background:var(--bg-3);
-  color:var(--text-muted);font-size:12px;display:flex;align-items:center;justify-content:center;
-}
-.daily-task-progress-bar{height:6px;background:var(--bg-3);border-radius:6px;overflow:hidden}
-.daily-task-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-light));transition:width .3s}
-
-/* ============ TABS ============ */
-.tabs-scroll{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;scrollbar-width:none}
-.tabs-scroll::-webkit-scrollbar{display:none}
-.tab-btn{
-  flex-shrink:0;padding:8px 16px;border-radius:20px;background:var(--card);
-  border:1px solid var(--border);color:var(--text-muted);font-size:13px;font-weight:600;
-  cursor:pointer;white-space:nowrap;transition:all .2s;
-}
-.tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#fff;border-color:transparent}
-
-/* ============ STATS ============ */
-.stats-card{padding:14px}
-.earn-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.earn-stat-num{font-size:16px;font-weight:700}
-.earn-stat-label{font-size:11px;color:var(--text-muted);margin-top:2px}
-
-/* ============ SKELETONS ============ */
-#adsListPage,#tasksList,#leaderboardList,#refList,#historyList{display:flex;flex-direction:column;gap:10px}
-.skeleton-card{
-  height:84px;border-radius:var(--radius);
-  background:linear-gradient(90deg,var(--card2) 25%,var(--card) 50%,var(--card2) 75%);
-  background-size:200% 100%;animation:shimmer 1.4s infinite;
-}
-.skeleton-row{
-  height:56px;border-radius:12px;
-  background:linear-gradient(90deg,var(--card2) 25%,var(--card) 50%,var(--card2) 75%);
-  background-size:200% 100%;animation:shimmer 1.4s infinite;
+function fmt(n) {
+  return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
-/* ============================================================
-   ✅ TASK / ADS / REF / HISTORY LIST ITEM FIX
-   (app.js uses .list-item, .ad-list-item, .left, .right etc.)
-   ============================================================ */
-.list-item,
-.ad-list-item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:12px;
+function toUSD(coins, digits = 2) {
+  return (Number(coins) / 100).toFixed(digits);
 }
 
-.list-item .left,
-.ad-list-item .left{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  flex:1;
-  min-width:0;
+function safeSet(id, text) {
+  const node = el(id);
+  if (!node) return false;
+  node.textContent = text;
+  return true;
 }
 
-.list-item .left img,
-.ad-list-item .left img{
-  width:44px;
-  height:44px;
-  min-width:44px;
-  border-radius:10px;
-  object-fit:cover;
-  background:var(--bg-3);
-  border:1px solid var(--border);
+function safeHtml(id, html) {
+  const node = el(id);
+  if (!node) return false;
+  node.innerHTML = html;
+  return true;
 }
 
-.list-item .left > div,
-.ad-list-item .left > div{
-  min-width:0;
-  flex:1;
+function safeShow(id, display = 'block') {
+  const node = el(id);
+  if (!node) return false;
+  node.style.display = display;
+  return true;
 }
 
-.list-item .title,
-.ad-list-item .title{
-  font-size:14px;
-  font-weight:700;
-  color:var(--text);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
+function safeOnclickId(s) {
+  return String(s ?? '').replace(/[^a-zA-Z0-9_\-]/g, '');
 }
 
-.list-item .subtitle,
-.ad-list-item .subtitle{
-  font-size:12px;
-  color:var(--text-muted);
-  margin-top:2px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
+/* =========================================================
+   TOAST — Premium Effects integration
+   ========================================================= */
+function toast(msg, type = 'info') {
+  if (window.showToast) {
+    const map = { success: 'success', error: 'error', warning: 'warning', info: 'info' };
+    window.showToast(String(msg), map[type] || 'info');
+    return;
+  }
+  const div = document.createElement('div');
+  div.textContent = String(msg).slice(0, 200);
+  const bg = type === 'error' ? '#ff4757'
+           : type === 'success' ? '#2ecc71'
+           : '#15151e';
+  div.style.cssText = `
+    position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+    background:${bg};color:#fff;padding:10px 18px;border-radius:8px;
+    font-size:13px;z-index:9999;box-shadow:0 4px 15px rgba(0,0,0,0.5);
+    border:1px solid rgba(255,255,255,0.1);max-width:90%;
+    word-break:break-word;pointer-events:none;text-align:center;
+  `;
+  document.body.appendChild(div);
+  setTimeout(() => {
+    div.style.transition = 'opacity 0.3s';
+    div.style.opacity = '0';
+    setTimeout(() => div.remove(), 300);
+  }, 2500);
 }
 
-.list-item .right,
-.ad-list-item .right{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-end;
-  gap:4px;
-  flex-shrink:0;
+/* ========== HAPTIC FEEDBACK ========== */
+function haptic(type = 'light') {
+  try {
+    if (!tg?.HapticFeedback) return;
+    if (type === 'success' || type === 'error' || type === 'warning') {
+      tg.HapticFeedback.notificationOccurred(type);
+    } else {
+      tg.HapticFeedback.impactOccurred(type);
+    }
+  } catch (_) {}
 }
 
-.list-item .right .reward{
-  font-size:13px;
-  font-weight:700;
-  color:var(--success);
-  white-space:nowrap;
+/* =========================================================
+   API HELPER
+   ========================================================= */
+async function api(path, opts = {}) {
+  if (!INIT) throw new Error('Open from Telegram bot');
+
+  const res = await fetch(path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `tma ${INIT}`,
+      ...(opts.headers || {})
+    },
+    cache: 'no-store'
+  });
+
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+
+  if (!res.ok || data.success === false) {
+    const err = new Error(data.error || `API Error (${res.status})`);
+    err.status = res.status;
+    err.payload = data;
+    throw err;
+  }
+  return data;
 }
 
-/* Reward row in ads */
-.ad-list-item .reward-row{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  margin-top:3px;
-  font-size:11px;
-  font-weight:700;
-  white-space:nowrap;
-}
-.ad-list-item .reward-usdt{color:var(--success)}
-.ad-list-item .reward-coin{color:var(--warning)}
-
-/* Watch button in ads */
-.watch-btn{
-  padding:8px 14px;
-  border-radius:9px;
-  font-size:12px;
-  font-weight:700;
-  color:#fff;
-  background:linear-gradient(135deg,var(--accent),var(--accent-light));
-  border:none;
-  cursor:pointer;
-  white-space:nowrap;
-  transition:transform .15s;
-}
-.watch-btn:active{transform:scale(.95)}
-.watch-btn:disabled{opacity:.5;cursor:not-allowed;background:var(--border)}
-
-/* ============================================================
-   ✅ LEADERBOARD FIX (matches app.js rank-item / rank-left)
-   ============================================================ */
-.rank-item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:12px 14px;
+/* =========================================================
+   THEME (Dark/Light)
+   ========================================================= */
+function initTheme() {
+  const saved = localStorage.getItem('ew_theme') || 'dark';
+  applyTheme(saved);
 }
 
-.rank-item .rank-left{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  min-width:0;
-  flex:1;
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+  try { tg?.setHeaderColor?.(theme === 'light' ? '#f0f3fa' : '#05070d'); } catch (_) {}
+  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f0f3fa' : '#05070d'); } catch (_) {}
+
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === theme);
+  });
 }
 
-.rank-item .rank-num{
-  width:36px;
-  height:36px;
-  min-width:36px;
-  border-radius:50%;
-  background:var(--bg-3);
-  border:1px solid var(--border);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:12px;
-  font-weight:700;
-  color:var(--text-muted);
+function setTheme(theme) {
+  haptic('light');
+  localStorage.setItem('ew_theme', theme);
+  localStorage.setItem('theme_manual', '1');
+  applyTheme(theme);
 }
 
-.rank-item .rank-num.top1{
-  background:linear-gradient(135deg,#ffd700,#ffb300);
-  color:#111;
-  border:none;
-}
-.rank-item .rank-num.top2{
-  background:linear-gradient(135deg,#c0c0c0,#9e9e9e);
-  color:#111;
-  border:none;
-}
-.rank-item .rank-num.top3{
-  background:linear-gradient(135deg,#cd7f32,#a05a2c);
-  color:#fff;
-  border:none;
+/* =========================================================
+   LANGUAGE SWITCHER
+   ========================================================= */
+const LANG_STRINGS = {
+  en: { welcome: 'Welcome', balance: 'Balance', home: 'Home', tasks: 'Tasks', rank: 'Rank', ads: 'Ads', refer: 'Refer', profile: 'Profile', withdraw: 'Withdraw', support: 'Support', notifications: 'Notifications' },
+  bn: { welcome: 'স্বাগতম', balance: 'ব্যালেন্স', home: 'হোম', tasks: 'টাস্ক', rank: 'র‍্যাংক', ads: 'বিজ্ঞাপন', refer: 'রেফার', profile: 'প্রোফাইল', withdraw: 'উত্তোলন', support: 'সাপোর্ট', notifications: 'নোটিফিকেশন' },
+  hi: { welcome: 'स्वागत है', balance: 'बैलेंस', home: 'होम', tasks: 'टास्क', rank: 'रैंक', ads: 'विज्ञापन', refer: 'रेफर', profile: 'प्रोफ़ाइल', withdraw: 'निकासी', support: 'सहायता', notifications: 'सूचनाएं' }
+};
+
+function t(key) {
+  const lang = localStorage.getItem('ew_lang') || 'en';
+  return (LANG_STRINGS[lang] || LANG_STRINGS.en)[key] || key;
 }
 
-.rank-item .rank-name{
-  font-size:14px;
-  font-weight:700;
-  color:var(--text);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
+function initLanguage() {
+  const saved = localStorage.getItem('ew_lang') || 'en';
+  const select = el('langSelect');
+  if (select) select.value = saved;
 }
 
-.rank-item .rank-amount{
-  font-size:14px;
-  font-weight:700;
-  color:var(--success);
-  white-space:nowrap;
+function setLanguage(lang) {
+  haptic('light');
+  localStorage.setItem('ew_lang', lang);
+  toast(`Language set to ${lang === 'bn' ? 'বাংলা' : lang === 'hi' ? 'हिन्दी' : 'English'}`);
 }
 
-/* ============ SEARCH ============ */
-.search-bar{display:flex;gap:8px;margin-bottom:14px}
-.search-bar input{flex:1}
-.search-btn{
-  width:48px;border-radius:10px;background:var(--card);border:1px solid var(--border);
-  color:var(--text);font-size:16px;cursor:pointer;
+/* =========================================================
+   ACCENT COLOR
+   ========================================================= */
+function initAccentColor() {
+  const saved = localStorage.getItem('ew_accent') || '#7c5cff';
+  applyAccentColor(saved);
 }
 
-/* ============ REFER / RANK ============ */
-.refer-card{
-  background:var(--card);border:1px solid var(--border);
-  border-radius:var(--radius);padding:16px;margin-bottom:14px;
-}
-.refer-card-title{font-size:14px;font-weight:700;margin-bottom:12px}
-.refer-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.refer-stat{text-align:center}
-.refer-stat-label{font-size:11px;color:var(--text-muted)}
-.refer-stat-value{font-size:15px;font-weight:700;margin-top:2px}
-.refer-link-box{
-  display:flex;align-items:center;gap:8px;background:var(--bg-3);
-  border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;
-}
-.refer-link-text{flex:1;font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+function applyAccentColor(color) {
+  const hex = color.replace('#', '');
+  const r = parseInt(hex.substr(0, 2), 16);
+  const g = parseInt(hex.substr(2, 2), 16);
+  const b = parseInt(hex.substr(4, 2), 16);
+  const lighter = `#${Math.min(255, r + 30).toString(16).padStart(2, '0')}${Math.min(255, g + 30).toString(16).padStart(2, '0')}${Math.min(255, b + 30).toString(16).padStart(2, '0')}`;
 
-/* ============ PROFILE ============ */
-.profile-card{
-  background:var(--card);border:1px solid var(--border);
-  border-radius:var(--radius);padding:16px;margin-bottom:14px;
-}
-.profile-top{display:flex;align-items:center;gap:12px}
-#profPic{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)}
-.profile-info{flex:1}
-.profile-name{font-size:16px;font-weight:700}
-.profile-level{font-size:12px;color:var(--text-muted);margin-top:2px}
-.trust-badge{
-  font-size:12px;color:var(--text-muted);background:var(--bg-3);
-  border:1px solid var(--border);padding:6px 10px;border-radius:8px;
-}
-.trust-badge span{color:var(--accent-light);font-weight:700}
-.profile-progress{margin-top:14px}
-.progress-bar{height:6px;background:var(--bg-3);border-radius:6px;overflow:hidden}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-light));transition:width .3s}
-.progress-text{font-size:11px;color:var(--text-muted);margin-top:6px;text-align:right}
+  document.documentElement.style.setProperty('--accent', color);
+  document.documentElement.style.setProperty('--accent-light', lighter);
+  document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.25)`);
+  document.documentElement.style.setProperty('--accent-glow-strong', `rgba(${r},${g},${b},0.45)`);
 
-/* ============ WALLET ============ */
-.wallet-summary{padding:16px}
-.wallet-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
-.wallet-tab{
-  background:var(--bg-3);border:1px solid var(--border);border-radius:10px;
-  padding:10px 8px;color:var(--text-muted);cursor:pointer;text-align:center;transition:all .2s;
-}
-.wallet-tab.active{background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#fff;border-color:transparent}
-.wallet-tab-label{display:block;font-size:11px;opacity:.85}
-.wallet-tab-value{display:block;font-size:14px;font-weight:700;margin-top:2px}
-.wallet-amount-row{display:flex;align-items:baseline;justify-content:center;gap:2px;padding:10px 0}
-.wallet-currency{font-size:20px;font-weight:700;color:var(--text-muted)}
-.wallet-amount{font-size:34px;font-weight:700}
-.wallet-unit{font-size:12px;color:var(--text-muted)}
-
-/* ============ MENU ============ */
-.menu-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
-.menu-item{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .2s;
-}
-.menu-item:last-child{border-bottom:none}
-.menu-item:active{background:var(--bg-3)}
-.menu-left{display:flex;align-items:center;gap:12px;font-size:14px}
-.menu-icon{font-size:18px}
-.menu-arrow{color:var(--text-muted);font-size:18px}
-
-/* ============ WITHDRAW ============ */
-.withdraw-card{padding:16px}
-.wd-rule{
-  font-size:12px;color:var(--text-muted);background:var(--bg-3);
-  border-radius:8px;padding:10px;margin-bottom:6px;line-height:1.5;
-}
-.wd-fee-display{
-  background:var(--bg-3);border-radius:10px;padding:12px;margin-top:12px;
-  display:none;
-}
-.wd-fee-display.active{display:block}
-.wd-fee-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);padding:3px 0}
-.wd-fee-total{color:var(--text);font-weight:700;border-top:1px dashed var(--border);margin-top:6px;padding-top:8px}
-
-/* ============ TX FILTER ============ */
-.tx-filter-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
-.tx-filter-tabs::-webkit-scrollbar{display:none}
-.tx-filter-btn{
-  flex-shrink:0;padding:7px 14px;border-radius:16px;background:var(--card);
-  border:1px solid var(--border);color:var(--text-muted);font-size:12px;font-weight:600;
-  cursor:pointer;white-space:nowrap;
-}
-.tx-filter-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#fff;border-color:transparent}
-
-/* ============ BOTTOM NAV ============ */
-.bottom-nav{
-  position:fixed;bottom:0;left:0;right:0;z-index:200;display:flex;
-  background:var(--bg-2);border-top:1px solid var(--border);padding:6px 4px;
-  padding-bottom:calc(6px + env(safe-area-inset-bottom));
-}
-.nav-item{
-  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:6px 0;font-size:10px;color:var(--text-muted);cursor:pointer;transition:color .2s;
-}
-.nav-item svg{width:22px;height:22px;fill:currentColor}
-.nav-item.active{color:var(--accent-light)}
-
-/* ============ FLOATING BUTTONS ============ */
-.floating-buttons{position:fixed;right:14px;bottom:90px;z-index:150;display:flex;flex-direction:column;gap:10px}
-.float-btn{
-  position:relative;width:46px;height:46px;border-radius:50%;background:var(--card);
-  border:1px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;
-  box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;
-}
-.float-support{background:linear-gradient(135deg,var(--accent),var(--accent-light));border:none}
-.float-channel{background:linear-gradient(135deg,#229ed9,#1c8fc4);border:none}
-.float-tooltip{
-  position:absolute;right:56px;top:50%;transform:translateY(-50%);
-  background:var(--card);border:1px solid var(--border);color:var(--text);
-  font-size:11px;padding:5px 9px;border-radius:6px;white-space:nowrap;
-  opacity:0;pointer-events:none;transition:opacity .2s;
-}
-.float-btn:hover .float-tooltip{opacity:1}
-
-/* ============ PULL TO REFRESH ============ */
-.pull-refresh-indicator{
-  position:fixed;top:0;left:50%;z-index:300;display:flex;
-  align-items:center;justify-content:center;gap:8px;padding:10px 16px;
-  background:var(--bg-2);border:1px solid var(--border);border-radius:12px;
-  transform:translate(-50%, -100px);transition:transform .25s;
-}
-.pull-refresh-indicator.active{transform:translate(-50%, 12px)}
-.pull-refresh-spinner{
-  width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);
-  border-radius:50%;animation:spin .8s linear infinite;
-}
-.pull-refresh-text{font-size:12px;color:var(--text-muted)}
-
-/* ============ MODALS ============ */
-.modal{
-  position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);
-  display:none;align-items:center;justify-content:center;padding:20px;
-}
-.modal.active{display:flex}
-.modal-content{
-  width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
-  border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);
-  animation:modalIn .25s ease;max-height:85vh;overflow-y:auto;
-}
-@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:none}}
-.modal-title{
-  font-size:17px;font-weight:700;display:flex;align-items:center;
-  justify-content:space-between;margin-bottom:14px;
-}
-.modal-title-sm{font-size:16px;font-weight:700;margin-bottom:10px}
-.modal-close{font-size:24px;color:var(--text-muted);cursor:pointer;line-height:1}
-.modal-list{display:flex;flex-direction:column;gap:8px}
-
-/* ============ ANNOUNCEMENT ============ */
-.announcement-modal{text-align:center}
-.announcement-icon{font-size:44px;margin-bottom:8px}
-.announcement-text{font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:16px}
-
-/* ============ TASK MODAL ============ */
-.task-inst{font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:12px}
-.task-link-wrap{margin-bottom:12px}
-.task-proof-wrap{margin-bottom:14px}
-.upload-box{
-  border:1px dashed var(--border);border-radius:10px;padding:18px;
-  text-align:center;cursor:pointer;margin-bottom:10px;background:var(--bg-3);
-}
-.upload-preview{font-size:13px;color:var(--text-muted)}
-.upload-preview img{max-height:100px;margin:0 auto;border-radius:8px}
-
-/* ============ AD MODAL ============ */
-.ad-timer{font-size:42px;font-weight:700;color:var(--accent-light);margin:14px 0}
-.ad-url-text{font-size:12px;color:var(--text-muted);margin-bottom:16px}
-.ad-url-text a{color:var(--accent-light);text-decoration:underline}
-
-/* ============ BOTTOM SHEETS ============ */
-.bottom-sheet-modal{align-items:flex-end;padding:0}
-.bottom-sheet{
-  width:100%;max-width:480px;background:var(--card);border-radius:20px 20px 0 0;
-  padding:10px 18px 24px;max-height:85vh;overflow-y:auto;animation:sheetUp .3s ease;
-}
-@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
-.bottom-sheet-handle{width:40px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 14px}
-.bottom-sheet-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.bottom-sheet-title{font-size:16px;font-weight:700}
-
-/* ============ SUPPORT CHAT ============ */
-.chat-container{display:flex;flex-direction:column;gap:10px}
-.chat-messages{
-  min-height:180px;max-height:320px;overflow-y:auto;
-  display:flex;flex-direction:column;gap:8px;padding:4px 0;
-}
-.chat-empty{text-align:center;padding:30px 10px;color:var(--text-muted)}
-.chat-empty-icon{font-size:34px;margin-bottom:8px}
-.chat-empty p{font-size:14px}
-.chat-empty-sub{font-size:12px;margin-top:4px;opacity:.8}
-.chat-bubble{
-  max-width:80%;padding:10px 12px;border-radius:12px;font-size:13px;
-  line-height:1.5;position:relative;word-break:break-word;
-}
-.chat-bubble.user{
-  background:linear-gradient(135deg,var(--accent),var(--accent-light));
-  color:#fff;align-self:flex-end;border-bottom-right-radius:4px;
-}
-.chat-bubble.admin{
-  background:var(--bg-3);border:1px solid var(--border);
-  color:var(--text);align-self:flex-start;border-bottom-left-radius:4px;
-}
-.chat-time{display:block;font-size:10px;opacity:.7;margin-top:4px;text-align:right}
-.chat-input-row{display:flex;gap:8px}
-.chat-input-row input{flex:1}
-.chat-send-btn{
-  width:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-light));
-  color:#fff;font-size:16px;cursor:pointer;
-}
-.chat-telegram-btn{margin-top:4px}
-
-/* ============ FAQ ============ */
-.faq-list{display:flex;flex-direction:column;gap:8px}
-.faq-item{background:var(--bg-3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer}
-.faq-question{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
-.faq-q-icon{font-size:11px;color:var(--text-muted);transition:transform .2s}
-.faq-item.open .faq-q-icon{transform:rotate(180deg)}
-.faq-answer{font-size:13px;color:var(--text-muted);line-height:1.6;margin-top:8px;display:none}
-.faq-item.open .faq-answer{display:block}
-
-/* ============ SETTINGS ============ */
-.settings-list{display:flex;flex-direction:column;gap:10px}
-.settings-item{
-  display:flex;align-items:center;justify-content:space-between;
-  background:var(--bg-3);border:1px solid var(--border);border-radius:10px;
-  padding:12px 14px;gap:10px;
-}
-.settings-item-left{display:flex;align-items:center;gap:10px;font-size:14px}
-.settings-item-icon{font-size:18px}
-.theme-toggle{display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
-.theme-btn{padding:7px 10px;background:transparent;color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer}
-.theme-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#fff}
-.settings-select{width:auto;padding:7px 10px;font-size:12px;border-radius:8px}
-.color-picker-row{display:flex;gap:8px}
-.color-dot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .15s}
-.color-dot.active{border-color:#fff;transform:scale(1.15)}
-
-/* ============ CHANNELS ============ */
-.channels-list{display:flex;flex-direction:column;gap:10px}
-.channel-item{
-  display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);
-  background:var(--bg-3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;
-}
-.channel-item-icon{font-size:18px}
-.channel-item-info{flex:1}
-.channel-item-name{font-size:14px;font-weight:600}
-.channel-item-sub{font-size:11px;color:var(--text-muted)}
-.channel-item-arrow{color:var(--text-muted);font-size:18px}
-
-/* ============ TOAST ============ */
-.toast-container{
-  position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:2000;
-  display:flex;flex-direction:column;gap:8px;width:90%;max-width:360px;pointer-events:none;
-}
-.toast{
-  background:var(--card);border:1px solid var(--border);border-radius:10px;
-  padding:12px 14px;font-size:13px;box-shadow:var(--shadow);animation:toastIn .25s ease;
-}
-.toast.ok{border-left:3px solid var(--success)}
-.toast.err{border-left:3px solid var(--danger)}
-@keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
-
-/* ============ CONFETTI ============ */
-.confetti-container{position:fixed;inset:0;z-index:2500;pointer-events:none;overflow:hidden}
-.confetti-piece{position:absolute;width:8px;height:8px;border-radius:2px;animation:confettiFall 2.2s linear forwards}
-@keyframes confettiFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
-
-/* ============ OFFLINE BANNER ============ */
-.offline-banner{
-  position:fixed;top:0;left:0;right:0;z-index:3000;display:none;
-  align-items:center;justify-content:center;gap:8px;padding:8px;
-  background:var(--danger);color:#fff;font-size:12px;font-weight:600;
-}
-.offline-banner.show{display:flex}
-.offline-dot{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-
-/* ============ BACK TO TOP ============ */
-.back-to-top{
-  position:fixed;right:14px;bottom:150px;z-index:140;width:40px;height:40px;border-radius:50%;
-  background:var(--card);border:1px solid var(--border);color:var(--text);font-size:18px;
-  cursor:pointer;box-shadow:var(--shadow);display:none;align-items:center;justify-content:center;
-}
-.back-to-top.show{display:flex}
-
-/* ============ RESPONSIVE ============ */
-@media(max-width:360px){
-  .wallet-balance{font-size:26px}
-  .wallet-amount{font-size:28px}
-  .earn-stats,.refer-stats-row{grid-template-columns:1fr 1fr 1fr;gap:4px}
-  .earn-stat-num{font-size:14px}
+  document.querySelectorAll('.color-dot').forEach(dot => {
+    dot.classList.toggle('active', dot.style.background && dot.style.background.includes(color));
+  });
 }
 
-::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
-::-webkit-scrollbar-track{background:transparent}
+function setAccentColor(color, btn) {
+  haptic('light');
+  localStorage.setItem('ew_accent', color);
+  applyAccentColor(color);
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+/* =========================================================
+   MODAL OPEN/CLOSE
+   ========================================================= */
+function openModal(id) {
+  haptic('light');
+  const node = el(id);
+  if (!node) return;
+  node.classList.add('active');
+}
+
+function closeModal(id) {
+  const node = el(id);
+  if (!node) return;
+  node.classList.remove('active');
+
+  if (id === 'adModal' && state.adInterval) {
+    clearInterval(state.adInterval);
+    state.adInterval = null;
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal')) {
+    e.target.classList.remove('active');
+    if (e.target.id === 'adModal' && state.adInterval) {
+      clearInterval(state.adInterval);
+      state.adInterval = null;
+    }
+  }
+});
+
+/* =========================================================
+   PULL TO REFRESH
+   ========================================================= */
+let pullStartY = 0;
+let pullActive = false;
+let pullTriggered = false;
+
+function initPullToRefresh() {
+  const indicator = el('pullRefreshIndicator');
+  if (!indicator) return;
+
+  document.addEventListener('touchstart', (e) => {
+    if (window.scrollY === 0 && e.touches.length === 1) {
+      pullStartY = e.touches[0].clientY;
+      pullActive = true;
+      pullTriggered = false;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!pullActive) return;
+    const dy = e.touches[0].clientY - pullStartY;
+    if (dy > 0 && window.scrollY === 0) {
+      const pull = Math.min(dy * 0.5, 100);
+      indicator.style.transform = `translate(-50%, ${pull - 100}px)`;
+      if (pull > 60 && !pullTriggered) {
+        indicator.classList.add('active');
+      }
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    if (!pullActive) return;
+    pullActive = false;
+
+    const transform = indicator.style.transform;
+    if (transform && indicator.classList.contains('active')) {
+      pullTriggered = true;
+      haptic('medium');
+      refreshAppData();
+      setTimeout(() => {
+        indicator.classList.remove('active');
+        indicator.style.transform = 'translate(-50%, -100px)';
+      }, 800);
+    } else {
+      indicator.style.transform = 'translate(-50%, -100px)';
+    }
+  }, { passive: true });
+}
+
+async function refreshAppData() {
+  try {
+    await loadProfile();
+    await Promise.allSettled([
+      loadLiveFeed(), loadBanners(), loadNotifications(),
+      loadAdsForPage(), loadTasks(), loadLeaderboard(), loadReferrals()
+    ]);
+    toast('Refreshed!', 'success');
+  } catch (_) {
+    toast('Refresh failed', 'error');
+  }
+}
+
+/* =========================================================
+   SKELETON HELPERS
+   ========================================================= */
+function showSkeleton(containerId, count = 2) {
+  const container = el(containerId);
+  if (!container) return;
+  container.innerHTML = Array(count).fill('<div class="skeleton-card"></div>').join('');
+}
+
+function showSkeletonRows(containerId, count = 3) {
+  const container = el(containerId);
+  if (!container) return;
+  container.innerHTML = Array(count).fill('<div class="skeleton-row"></div>').join('');
+}
+
+/* =========================================================
+   CHANNEL GATE
+   ========================================================= */
+async function checkChannelGate() {
+  try {
+    const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
+    return {
+      joined: res.joined === true,
+      channels: Array.isArray(res.channels) ? res.channels : [],
+      missing: Array.isArray(res.missing) ? res.missing : []
+    };
+  } catch (e) {
+    return { joined: false, channels: [], missing: [], error: e.message };
+  }
+}
+
+async function renderChannelGate(channels) {
+  const container = el('gateChannelList');
+  if (!container) return;
+
+  let list = channels;
+  if (!list || !list.length) {
+    try {
+      const cfg = state.config.channels || [];
+      list = cfg.map(c => ({ url: c, name: extractChannelName(c), joined: false }));
+    } catch (_) { list = []; }
+  }
+
+  if (!list.length) {
+    container.innerHTML = '<p class="muted" style="font-size:12px;">No channels configured. Please contact support.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map((ch) => {
+    const url = typeof ch === 'string' ? ch : (ch.url || '');
+    const name = typeof ch === 'string' ? extractChannelName(ch) : (ch.name || extractChannelName(url));
+    const joined = ch.joined === true;
+    return `
+      <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="gate-channel-item" onclick="haptic('light')">
+        <span class="gate-ch-icon">${joined ? '✅' : '📢'}</span>
+        <span class="gate-ch-name">${h(name)}</span>
+        <span class="gate-ch-arrow">›</span>
+      </a>
+    `;
+  }).join('');
+}
+
+function extractChannelName(url) {
+  if (!url) return 'Channel';
+  const s = String(url);
+  if (s.includes('t.me/')) {
+    const name = s.split('t.me/')[1].split('?')[0].replace(/^@/, '');
+    return '@' + name;
+  }
+  if (s.includes('youtube.com/') || s.includes('youtu.be/')) return 'YouTube Channel';
+  return 'Channel';
+}
+
+async function verifyChannel() {
+  const btn = el('verifyBtn');
+  const msg = el('verifyMsg');
+  if (!btn || !msg) return;
+
+  haptic('medium');
+  btn.textContent = 'Verifying...';
+  btn.disabled = true;
+  msg.textContent = '';
+  msg.style.color = 'var(--text-muted)';
+
+  try {
+    const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
+    if (res.joined) {
+      msg.textContent = '✅ Verified! Loading...';
+      msg.style.color = 'var(--success)';
+      haptic('success');
+      safeShow('channelGate', 'none');
+      safeShow('loader', 'flex');
+      state.booted = false;
+      boot();
+    } else {
+      const missing = Array.isArray(res.missing) ? res.missing.join(', ') : '';
+      throw new Error(missing ? `Please join: ${missing}` : (res.error || 'Join all channels first.'));
+    }
+  } catch (e) {
+    msg.style.color = 'var(--danger)';
+    msg.textContent = String(e.message || 'Verification failed').slice(0, 200);
+    btn.textContent = 'Try Again';
+    btn.disabled = false;
+    haptic('error');
+  }
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+async function boot() {
+  if (state.booted) return;
+  state.booted = true;
+
+  if (!INIT) {
+    safeSet('loader', '❌ Open from Telegram Bot.');
+    return;
+  }
+
+  try {
+    await api('/api/auth', { method: 'POST', body: '{}' });
+
+    const cfg = await api('/api/app-config');
+    state.config = cfg.data || {};
+
+    if (state.config.maintenance) {
+      safeHtml('loader', `🛠 Maintenance<br><span style="font-size:14px;color:#888;margin-top:10px;display:block;">${h(state.config.maintenanceMessage)}</span>`);
+      return;
+    }
+
+    state.channels = Array.isArray(state.config.channels) ? state.config.channels : [];
+
+    const gateRes = await checkChannelGate();
+    if (!gateRes.joined) {
+      await renderChannelGate(gateRes.channels.length ? gateRes.channels : null);
+      safeShow('loader', 'none');
+      safeShow('channelGate', 'flex');
+      return;
+    }
+
+    await loadProfile();
+
+    safeShow('loader', 'none');
+    safeShow('app-header', 'flex');
+    safeShow('app-main', 'block');
+    safeShow('app-nav', 'flex');
+    safeShow('floatingButtons', 'flex');
+
+    await Promise.allSettled([
+      loadLiveFeed(),
+      loadBanners(),
+      loadAdsForPage(),
+      loadTasks(),
+      loadReferrals(),
+      loadWallet(),
+      loadNotifications(),
+      loadLeaderboard(),
+      loadFaq(),
+      loadChatMessages()
+    ]);
+
+    updatePaymentOptions();
+    initTheme();
+    initLanguage();
+    initAccentColor();
+    initPullToRefresh();
+
+    setTimeout(checkAnnouncementPopup, 1500);
+
+  } catch (e) {
+    console.error('Boot failed:', e);
+    if (e.status === 503) {
+      safeHtml('loader', `🛠 ${h(e.message || 'Maintenance')}`);
+    } else if (e.status === 403) {
+      safeSet('loader', '❌ ' + String(e.message || 'Access denied').slice(0, 200));
+    } else {
+      safeSet('loader', '❌ Error: ' + String(e.message || 'Unknown').slice(0, 200));
+    }
+    state.booted = false;
+  }
+}
+
+/* =========================================================
+   PROFILE
+   ========================================================= */
+async function loadProfile() {
+  const { data } = await api('/api/me');
+  state.user = data;
+
+  const picUrl = (typeof data.photoUrl === 'string' && data.photoUrl.startsWith('https://'))
+    ? data.photoUrl
+    : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(data.firstName || 'U') + '&background=141a29&color=ff7f00';
+
+  const usdBalance = toUSD(data.balance);
+
+  safeSet('userName', data.firstName || 'User');
+  safeSet('headerId', 'ID: ' + String(data.telegramId || '0').slice(0, 20));
+  const up = el('userPic'); if (up) up.src = picUrl;
+  safeHtml('headerBalance', `<span style="font-size:10px">$</span> ${usdBalance}`);
+
+  safeHtml('homeBalance', `$${usdBalance}`);
+  safeSet('todayEarn', '$' + toUSD(data.todayEarnings));
+  safeSet('totalEarn', '$' + toUSD(data.totalEarnings));
+
+  const pp = el('profPic'); if (pp) pp.src = picUrl;
+  safeSet('profName', data.firstName || 'User');
+  safeSet('profBalanceTop', String(data.balance || 0));
+
+  updateWalletDisplay({
+    main: Number(data.balance || 0),
+    bonus: Number(data.bonusBalance || 0),
+    pending: Number(data.pendingBalance || 0)
+  });
+}
+
+/* =========================================================
+   MULTI WALLET
+   ========================================================= */
+function updateWalletDisplay(wallet) {
+  state.wallet.main = wallet.main || 0;
+  state.wallet.bonus = wallet.bonus || 0;
+  state.wallet.pending = wallet.pending || 0;
+
+  safeSet('wtMain', toUSD(state.wallet.main));
+  safeSet('wtBonus', toUSD(state.wallet.bonus));
+  safeSet('wtPending', toUSD(state.wallet.pending));
+
+  const current = state.wallet[state.wallet.activeTab] || 0;
+  const mainPart = Math.floor(current / 100);
+  const subPart = (current % 100).toString().padStart(2, '0').slice(0, 2);
+  safeSet('profWalletBalance', String(mainPart));
+  const unitEl = document.querySelector('.wallet-unit');
+  if (unitEl) unitEl.textContent = `.${subPart} USDT`;
+}
+
+function switchWalletTab(tab, btn) {
+  haptic('light');
+  if (!['main', 'bonus', 'pending'].includes(tab)) return;
+  state.wallet.activeTab = tab;
+  document.querySelectorAll('.wallet-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  updateWalletDisplay(state.wallet);
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function switchPage(pageId, navEl) {
+  haptic('light');
+  const allowed = ['home', 'tasks', 'rank', 'ads', 'refer', 'profile', 'wallet'];
+  if (!allowed.includes(pageId)) return;
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const target = el('page-' + pageId);
+  if (target) target.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+
+  if (pageId === 'ads') loadAdsForPage();
+  else if (pageId === 'tasks') loadTasks();
+  else if (pageId === 'rank') loadLeaderboard();
+  else if (pageId === 'refer') loadReferrals();
+  else if (pageId === 'wallet') loadWallet();
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================
+   BANNER SLIDER
+   ========================================================= */
+async function loadBanners() {
+  const track = el('bannerTrack');
+  const dots = el('bannerDots');
+  if (!track) return;
+
+  try {
+    const { data } = await api('/api/banners');
+    const banners = Array.isArray(data) ? data : [];
+    state.banners = banners;
+
+    if (!banners.length) {
+      track.innerHTML = `<div class="banner-slide"><div class="banner-content"><h4>Welcome to EarnWallet!</h4><p>Start earning now</p></div></div>`;
+      if (dots) dots.innerHTML = '';
+      return;
+    }
+
+    track.innerHTML = banners.map(b => {
+      const img = (typeof b.imageUrl === 'string' && b.imageUrl.startsWith('http')) ? b.imageUrl : '';
+      const link = (typeof b.linkUrl === 'string' && b.linkUrl.startsWith('http')) ? b.linkUrl : '';
+      const safeLink = link ? h(link) : 'javascript:void(0)';
+      return `
+        <div class="banner-slide" ${link ? `onclick="openBannerLink('${safeLink}')"` : ''}>
+          ${img ? `<img src="${h(img)}" alt="${h(b.title || '')}" onerror="this.style.display='none'" />` : ''}
+          <div class="banner-content">
+            ${b.title ? `<h4>${h(b.title)}</h4>` : ''}
+            ${b.description ? `<p>${h(b.description)}</p>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (dots) {
+      dots.innerHTML = banners.map((_, i) =>
+        `<span class="banner-dot ${i === 0 ? 'active' : ''}" onclick="goToBanner(${i})"></span>`
+      ).join('');
+    }
+
+    state.bannerIndex = 0;
+    updateBannerPosition();
+    startBannerAutoSlide();
+
+  } catch (_) {
+    track.innerHTML = `<div class="banner-slide"><div class="banner-content"><h4>Welcome to EarnWallet!</h4></div></div>`;
+  }
+}
+
+function updateBannerPosition() {
+  const track = el('bannerTrack');
+  if (!track || !state.banners.length) return;
+  track.style.transform = `translateX(-${state.bannerIndex * 100}%)`;
+  document.querySelectorAll('.banner-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === state.bannerIndex);
+  });
+}
+
+function goToBanner(i) {
+  state.bannerIndex = i;
+  updateBannerPosition();
+  startBannerAutoSlide();
+}
+
+function startBannerAutoSlide() {
+  if (state.bannerTimer) clearInterval(state.bannerTimer);
+  if (state.banners.length <= 1) return;
+  state.bannerTimer = setInterval(() => {
+    state.bannerIndex = (state.bannerIndex + 1) % state.banners.length;
+    updateBannerPosition();
+  }, 4000);
+}
+
+function openBannerLink(url) {
+  haptic('light');
+  if (!url || url === 'javascript:void(0)') return;
+  try {
+    if (tg?.openLink) tg.openLink(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (_) {}
+}
+
+/* =========================================================
+   NOTIFICATIONS
+   ========================================================= */
+async function loadNotifications() {
+  try {
+    const { data } = await api('/api/notifications');
+    const items = Array.isArray(data) ? data : [];
+
+    const badge = el('notifBadge');
+    state.notifCount = items.length;
+    if (badge) {
+      if (items.length > 0) {
+        badge.textContent = items.length > 99 ? '99+' : String(items.length);
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    if (!items.length) {
+      safeHtml('modalNotifyList', '<p class="muted" style="text-align:center;font-size:12px;">No notifications.</p>');
+      return;
+    }
+
+    safeHtml('modalNotifyList', items.map(n => {
+      const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
+      return `
+        <div style="background:var(--bg-3);padding:10px;border-radius:8px;border-left:3px solid var(--accent);">
+          <div style="font-weight:700;color:var(--accent-light);margin-bottom:4px;font-size:13px;">${h(n.title)}</div>
+          <div style="font-size:12px;margin-bottom:6px;">${h(n.message)}</div>
+          <div style="font-size:10px;color:var(--text-muted);">${h(dt)}</div>
+        </div>
+      `;
+    }).join(''));
+  } catch (_) {}
+}
+
+function openNotificationsModal() {
+  haptic('light');
+  openModal('notifyModal');
+}
+
+/* =========================================================
+   ANNOUNCEMENT POPUP
+   ========================================================= */
+function checkAnnouncementPopup() {
+  try {
+    const ann = state.config.announcement;
+    if (!ann || !ann.active || !ann.message) return;
+
+    const key = 'ew_last_ann_' + (ann.id || ann.message.slice(0, 20));
+    if (localStorage.getItem(key) === '1') return;
+
+    safeSet('annTitle', ann.title || '📣 Announcement');
+    safeSet('annMessage', ann.message);
+    openModal('announcementModal');
+    localStorage.setItem(key, '1');
+  } catch (_) {}
+}
+
+/* =========================================================
+   FLOATING BUTTONS
+   ========================================================= */
+function openSupportChat() {
+  haptic('light');
+  openModal('supportModal');
+  loadChatMessages();
+}
+
+function openChannelsModal() {
+  haptic('light');
+  const container = el('channelsList');
+  if (!container) return;
+
+  const channels = state.config.channels || [];
+  if (!channels.length) {
+    container.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;">No channels configured.</p>';
+  } else {
+    container.innerHTML = channels.map(ch => {
+      const url = typeof ch === 'string' ? ch : ch.url;
+      if (!url) return '';
+      const name = extractChannelName(url);
+      return `
+        <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="channel-item" onclick="haptic('light')">
+          <span class="channel-item-icon">📢</span>
+          <div class="channel-item-info">
+            <div class="channel-item-name">${h(name)}</div>
+            <div class="channel-item-sub">Tap to join</div>
+          </div>
+          <span class="channel-item-arrow">›</span>
+        </a>
+      `;
+    }).join('');
+  }
+
+  openModal('channelsModal');
+}
+
+/* =========================================================
+   SUPPORT CHAT
+   ========================================================= */
+async function loadChatMessages() {
+  const container = el('chatMessages');
+  if (!container) return;
+
+  try {
+    const { data } = await api('/api/support/messages');
+    const messages = Array.isArray(data) ? data : [];
+
+    if (!messages.length) {
+      container.innerHTML = `
+        <div class="chat-empty">
+          <div class="chat-empty-icon">💬</div>
+          <p>No messages yet</p>
+          <p class="chat-empty-sub">Send us a message and we'll reply soon.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = messages.map(m => {
+      const isUser = m.sender === 'user';
+      const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+        <div class="chat-bubble ${isUser ? 'user' : 'admin'}">
+          ${h(m.message)}
+          <span class="chat-time">${h(time)}</span>
+        </div>
+      `;
+    }).join('');
+
+    container.scrollTop = container.scrollHeight;
+  } catch (_) {}
+}
+
+async function sendSupportMessage() {
+  const input = el('chatInput');
+  if (!input) return;
+  const message = (input.value || '').trim();
+
+  if (!message) return;
+  if (message.length > 500) {
+    toast('Message too long (max 500)', 'error');
+    return;
+  }
+
+  haptic('medium');
+  input.value = '';
+  input.disabled = true;
+
+  try {
+    await api('/api/support/messages', {
+      method: 'POST',
+      body: JSON.stringify({ message })
+    });
+    await loadChatMessages();
+    toast('Message sent!', 'success');
+  } catch (e) {
+    toast(String(e.message || 'Send failed').slice(0, 150), 'error');
+    input.value = message;
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+function openTelegramSupport() {
+  haptic('light');
+  const support = state.config.supportUrl || [];
+  const url = Array.isArray(support) && support.length ? support[0] : 'https://t.me';
+  try {
+    if (tg?.openLink) tg.openLink(url);
+    else window.open(url, '_blank');
+  } catch (_) {}
+}
+
+/* =========================================================
+   FAQ
+   ========================================================= */
+async function loadFaq() {
+  const container = el('faqList');
+  if (!container) return;
+
+  try {
+    const { data } = await api('/api/faq');
+    const items = Array.isArray(data) ? data : [];
+
+    if (!items.length) {
+      container.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;">No FAQ available.</p>';
+      return;
+    }
+
+    container.innerHTML = items.map((f, i) => `
+      <div class="faq-item" id="faq_${i}">
+        <div class="faq-question" onclick="toggleFaq(${i})">
+          <span>${h(f.question)}</span>
+          <span class="faq-q-icon">▼</span>
+        </div>
+        <div class="faq-answer">${h(f.answer)}</div>
+      </div>
+    `).join('');
+  } catch (_) {}
+}
+
+function toggleFaq(i) {
+  haptic('light');
+  const item = el('faq_' + i);
+  if (!item) return;
+  item.classList.toggle('open');
+}
+
+function openFaqModal() {
+  haptic('light');
+  openModal('faqModal');
+}
+
+function openSettingsModal() {
+  haptic('light');
+  openModal('settingsModal');
+}
+
+/* =========================================================
+   LEADERBOARD (FIXED WITH AVATAR)
+   ========================================================= */
+async function loadLeaderboard() {
+  const container = el('leaderboardList');
+  if (!container) return;
+  showSkeletonRows('leaderboardList', 3);
+
+  try {
+    const { data } = await api('/api/leaderboard');
+    const items = Array.isArray(data) ? data : [];
+    if (!items.length) {
+      if (window.showEmptyState) {
+        window.showEmptyState(container, 'No leaderboard data', 'Be the first to top the chart!');
+      } else {
+        safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">No data.</p>');
+      }
+      return;
+    }
+
+    safeHtml('leaderboardList', items.map(u => {
+      const rank = Number(u.rank) || 0;
+      const cls = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
+      const avatar = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name || 'U') + '&background=141a29&color=ff7f00';
+      
+      return `
+        <div class="rank-item">
+          <div class="rank-left">
+            <div class="rank-num ${cls}">#${rank}</div>
+            <img src="${h(avatar)}" onerror="this.src='https://ui-avatars.com/api/?name=U'" 
+                 style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border)">
+            <div class="rank-name">${h(u.name || 'Anonymous')}</div>
+          </div>
+          <div class="rank-amount">$${toUSD(u.amount)}</div>
+        </div>
+      `;
+    }).join(''));
+  } catch (_) {
+    safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">Could not load.</p>');
+  }
+}
+
+/* =========================================================
+   TASKS
+   ========================================================= */
+function switchTaskTab(type, elm) {
+  haptic('light');
+  const allowed = ['all', 'telegram', 'twitter', 'youtube'];
+  if (!allowed.includes(type)) return;
+  document.querySelectorAll('#page-tasks .tab-btn').forEach(t => t.classList.remove('active'));
+  if (elm) elm.classList.add('active');
+  state.filterType = type;
+  loadTasks();
+}
+
+async function loadTasks() {
+  const container = el('tasksList');
+  if (!container) return;
+  showSkeleton('tasksList', 2);
+
+  try {
+    const { data } = await api('/api/tasks');
+    state.tasks = Array.isArray(data) ? data : [];
+
+    const q = (el('taskSearch')?.value || '').toLowerCase().trim();
+    let filtered = state.tasks;
+
+    if (state.filterType !== 'all') {
+      filtered = filtered.filter(t =>
+        String(t.title || '').toLowerCase().includes(state.filterType) ||
+        String(t.instruction || '').toLowerCase().includes(state.filterType) ||
+        String(t.url || '').toLowerCase().includes(state.filterType)
+      );
+    }
+    if (q) {
+      filtered = filtered.filter(t =>
+        String(t.title || '').toLowerCase().includes(q) ||
+        String(t.instruction || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (!filtered.length) {
+      if (window.showEmptyState) {
+        window.showEmptyState(container, 'No tasks found', 'Check back later for new tasks!');
+      } else {
+        safeHtml('tasksList', '<p class="muted" style="text-align:center;">No tasks found.</p>');
+      }
+      return;
+    }
+
+    safeHtml('tasksList', filtered.map(t => {
+      const isDone = t.submissionStatus === 'pending' || t.submissionStatus === 'approved';
+      const statusStr = t.submissionStatus === 'pending' ? 'Under Review'
+                     : t.submissionStatus === 'approved' ? 'Completed'
+                     : 'Available';
+      const idSafe = safeOnclickId(t.id);
+      const logo = (typeof t.logoUrl === 'string' && t.logoUrl.startsWith('http')) ? t.logoUrl : '';
+      const defaultLogo = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(t.title || 'T') + '&background=141a29&color=ff7f00';
+
+      return `
+        <div class="list-item">
+          <div class="left">
+            <img src="${h(logo || defaultLogo)}" onerror="this.onerror=null;this.src='${h(defaultLogo)}'" alt="task" />
+            <div>
+              <div class="title">${h(t.title || 'Task')}</div>
+              <div class="subtitle">${h(statusStr)}</div>
+            </div>
+          </div>
+          <div class="right">
+            <div class="reward">+${h(t.reward)}</div>
+            ${isDone
+              ? `<button class="btn sm ghost" disabled style="margin-top:4px;">Done</button>`
+              : `<button class="btn sm" style="margin-top:4px;" onclick="openTask('${idSafe}')">Start</button>`}
+          </div>
+        </div>
+      `;
+    }).join(''));
+  } catch (_) {
+    safeHtml('tasksList', '<p class="muted" style="text-align:center;">Could not load tasks.</p>');
+  }
+}
+
+function openTask(id) {
+  haptic('light');
+  const cleanId = safeOnclickId(id);
+  const t = state.tasks.find(x => safeOnclickId(x.id) === cleanId);
+  if (!t) return;
+
+  state.currentTask = t;
+  state.uploadedImageBase64 = null;
+
+  safeSet('tmTitle', t.title || 'Task');
+  safeSet('tmInst', t.instruction || 'Complete the task to earn reward.');
+
+  const linkWrap = el('tmLinkWrap');
+  if (linkWrap) {
+    linkWrap.innerHTML = (typeof t.url === 'string' && /^https?:\/\//i.test(t.url))
+      ? `<a href="${h(t.url)}" target="_blank" rel="noopener noreferrer" class="btn ghost" style="text-decoration:none;font-size:12px;padding:8px 14px;">Go to Link 🔗</a>`
+      : '';
+  }
+
+  const proofWrap = el('tmProofWrap');
+  if (proofWrap) proofWrap.style.display = t.requiresProof ? 'block' : 'none';
+
+  if (el('tmProof')) el('tmProof').value = '';
+  if (el('uploadPreview')) el('uploadPreview').innerHTML = '📸 Click to upload screenshot';
+  if (el('tmImage')) el('tmImage').value = '';
+
+  openModal('taskModal');
+}
+
+function handleImageUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+
+  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (!validTypes.includes(file.type)) {
+    toast('Only JPG/PNG/WEBP/GIF allowed', 'error');
+    event.target.value = '';
+    return;
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    toast('Image too large (max 3MB)', 'error');
+    event.target.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const result = e.target?.result;
+    if (typeof result !== 'string') return;
+    state.uploadedImageBase64 = result;
+
+    const preview = el('uploadPreview');
+    if (preview) {
+      const img = document.createElement('img');
+      img.src = result;
+      img.alt = 'preview';
+      preview.innerHTML = '';
+      preview.appendChild(img);
+    }
+  };
+  reader.onerror = () => toast('Failed to read image', 'error');
+  reader.readAsDataURL(file);
+}
+
+async function submitTask() {
+  const task = state.currentTask;
+  if (!task) return;
+
+  const textProof = (el('tmProof')?.value || '').trim().slice(0, 1000);
+  const hasImage = state.uploadedImageBase64 !== null;
+
+  if (task.requiresProof && !textProof && !hasImage) {
+    toast('Please provide screenshot or code as proof', 'error');
+    haptic('error');
+    return;
+  }
+
+  const finalProof = hasImage ? state.uploadedImageBase64 : textProof;
+  if (hasImage && finalProof.length > 800000) {
+    toast('Image too large. Pick smaller screenshot.', 'error');
+    return;
+  }
+
+  const btn = document.querySelector('#taskModal .btn:not(.ghost)');
+  if (btn?.disabled) return;
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+    haptic('medium');
+
+    await api(`/api/tasks/${encodeURIComponent(safeOnclickId(task.id))}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ proof: finalProof })
+    });
+
+    toast('Task submitted! Wait for admin approval.', 'success');
+    haptic('success');
+    if (window.burstConfetti) window.burstConfetti(30);
+    if (window.playDing) window.playDing();
+
+    closeModal('taskModal');
+    state.currentTask = null;
+    state.uploadedImageBase64 = null;
+    loadTasks();
+  } catch (e) {
+    toast(String(e.message || 'Submit failed').slice(0, 150), 'error');
+    haptic('error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit Task'; }
+  }
+}
+
+/* =========================================================
+   ADS
+   ========================================================= */
+function switchAdsTab(type, elm) {
+  haptic('light');
+  const allowed = ['all', 'video', 'banner', 'offer'];
+  if (!allowed.includes(type)) return;
+  document.querySelectorAll('#page-ads .tab-btn').forEach(t => t.classList.remove('active'));
+  if (elm) elm.classList.add('active');
+  state.adsFilterType = type;
+  loadAdsForPage();
+}
+
+async function loadAdsForPage() {
+  const container = el('adsListPage');
+  if (!container) return;
+  showSkeleton('adsListPage', 2);
+
+  try {
+    const { data } = await api('/api/ads');
+    state.ads = Array.isArray(data) ? data : [];
+
+    let filtered = state.ads;
+    if (state.adsFilterType !== 'all') {
+      filtered = filtered.filter(a =>
+        String(a.type || '').toLowerCase() === state.adsFilterType ||
+        String(a.title || '').toLowerCase().includes(state.adsFilterType) ||
+        String(a.category || '').toLowerCase() === state.adsFilterType
+      );
+    }
+
+    if (!filtered.length) {
+      if (window.showEmptyState) {
+        window.showEmptyState(container, 'No ads available', 'New ads will appear soon. Stay tuned!');
+      } else {
+        safeHtml('adsListPage', '<p class="muted" style="text-align:center;padding:20px;">No ads available.</p>');
+      }
+      return;
+    }
+
+    safeHtml('adsListPage', filtered.map(a => {
+      const idSafe = safeOnclickId(a.id);
+      const banner = (typeof a.bannerUrl === 'string' && a.bannerUrl.startsWith('http')) ? a.bannerUrl : '';
+      const duration = Math.max(20, Math.min(300, Number(a.duration) || 20));
+      const isWatched = a.watched === true || a.status === 'completed';
+      const defaultIcon = `<div style="width:44px;height:44px;background:var(--bg-3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`;
+
+      return `
+        <div class="ad-list-item">
+          <div class="left">
+            ${banner ? `<img src="${h(banner)}" onerror="this.style.display='none'" alt="" />` : defaultIcon}
+            <div>
+              <div class="title">${h(a.title || 'Ad')}</div>
+              <div class="subtitle">${duration}s • ${h(a.category || 'Video')}</div>
+              <div class="reward-row">
+                <span class="reward-usdt">💲 +${h(a.usdtReward || '0.04')}</span>
+                <span class="reward-coin">🪙 +${h(a.reward || '0.32')}</span>
+              </div>
+            </div>
+          </div>
+          <div class="right">
+            ${isWatched
+              ? `<button class="watch-btn" disabled>✓ Done</button>`
+              : `<button class="watch-btn" onclick="startAd('${idSafe}')">Watch</button>`}
+          </div>
+        </div>
+      `;
+    }).join(''));
+
+    const watchedCount = state.ads.filter(a => a.watched === true || a.status === 'completed').length;
+    safeSet('adsWatched', `${watchedCount}/${state.ads.length || 20}`);
+
+    const totalUsdt = state.ads.reduce((sum, a) => sum + (parseFloat(a.usdtReward) || 0), 0);
+    const totalFg = state.ads.reduce((sum, a) => sum + (parseFloat(a.reward) || 0), 0);
+    safeSet('adsEarnedUSDT', totalUsdt.toFixed(2));
+    safeSet('adsEarnedFG', totalFg.toFixed(2));
+
+  } catch (_) {
+    safeHtml('adsListPage', '<p class="muted" style="text-align:center;">Could not load ads.</p>');
+  }
+}
+
+async function startAd(id) {
+  const cleanId = safeOnclickId(id);
+  if (!cleanId) return;
+
+  haptic('medium');
+
+  try {
+    if (state.adInterval) { clearInterval(state.adInterval); state.adInterval = null; }
+
+    const { data } = await api(`/api/ads/${encodeURIComponent(cleanId)}/start`, {
+      method: 'POST', body: '{}'
+    });
+
+    if (!data?.sessionId) throw new Error('Invalid ad session');
+    state.currentAd = data;
+
+    if (typeof data.url === 'string' && /^https?:\/\//i.test(data.url)) {
+      try {
+        if (tg?.openLink) tg.openLink(data.url);
+        else window.open(data.url, '_blank', 'noopener,noreferrer');
+      } catch (_) { window.open(data.url, '_blank', 'noopener,noreferrer'); }
+    }
+
+    openModal('adModal');
+
+    const urlText = el('adUrlText');
+    if (urlText) {
+      urlText.innerHTML = `Opening link...<br><a href="${h(data.url)}" target="_blank" rel="noopener noreferrer">Click here if not opened</a>`;
+    }
+
+    let timeLeft = Math.max(1, Math.floor(Number(data.duration) || 20));
+    safeSet('adTimer', timeLeft + 's');
+    safeShow('adClaimBtn', 'none');
+    const claimBtn = el('adClaimBtn');
+    if (claimBtn) claimBtn.disabled = true;
+
+    state.adInterval = setInterval(() => {
+      timeLeft--;
+      safeSet('adTimer', timeLeft > 0 ? timeLeft + 's' : 'Done!');
+      if (timeLeft <= 0) {
+        clearInterval(state.adInterval);
+        state.adInterval = null;
+        safeShow('adClaimBtn', 'flex');
+        if (claimBtn) claimBtn.disabled = false;
+        haptic('success');
+      }
+    }, 1000);
+
+  } catch (e) {
+    toast(String(e.message || 'Could not start ad').slice(0, 150), 'error');
+    haptic('error');
+  }
+}
+
+async function claimAd() {
+  if (!state.currentAd?.sessionId) {
+    toast('No active session', 'error');
+    return;
+  }
+
+  const btn = el('adClaimBtn');
+  if (btn?.disabled) return;
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Claiming...'; }
+    haptic('medium');
+
+    const { data } = await api('/api/ads/complete', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId: state.currentAd.sessionId })
+    });
+
+    toast(`Success! Earned ${data.reward} coins.`, 'success');
+    haptic('success');
+    if (window.burstConfetti) window.burstConfetti(50);
+    if (window.playDing) window.playDing();
+
+    closeModal('adModal');
+    state.currentAd = null;
+
+    await loadProfile();
+    loadAdsForPage();
+  } catch (e) {
+    toast(String(e.message || 'Claim failed').slice(0, 150), 'error');
+    haptic('error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Claim Reward'; }
+  }
+}
+
+/* =========================================================
+   LIVE FEED
+   ========================================================= */
+async function loadLiveFeed() {
+  if (!el('liveFeed')) return;
+  try {
+    const { data } = await api('/api/live-withdrawals');
+    const items = Array.isArray(data) ? data : [];
+    if (!items.length) {
+      safeHtml('liveFeed', '<div class="live-item" style="color:var(--text-muted)">No recent withdrawals.</div>');
+      return;
+    }
+    safeHtml('liveFeed', items.map(x => `
+      <div class="live-item">
+        🟢 <b>${h(x.name || 'User')}</b> withdrew <b>${h(x.amount)}$</b> via ${h(x.method || '')}
+      </div>
+    `).join(''));
+  } catch (_) {}
+}
+
+/* =========================================================
+   REFERRALS
+   ========================================================= */
+async function loadReferrals() {
+  try {
+    const { data } = await api('/api/referrals');
+    const link = (typeof data.link === 'string' && data.link.startsWith('https://')) ? data.link : '...';
+
+    safeSet('refLink', link);
+    safeSet('refLinkTop', link);
+    safeSet('refTotalTop', String(Math.max(0, Number(data.totalCount) || 0)));
+    safeSet('refCount', `${Math.max(0, Number(data.totalCount) || 0)}/20`);
+
+    const refList = el('refList');
+    if (!refList) return;
+
+    if (!Array.isArray(data.referrals) || !data.referrals.length) {
+      if (window.showEmptyState) {
+        window.showEmptyState(refList, 'No referrals yet', 'Invite friends to start earning!');
+      } else {
+        safeHtml('refList', '<p class="muted" style="text-align:center;font-size:12px;">No referrals yet.</p>');
+      }
+      return;
+    }
+
+    safeHtml('refList', data.referrals.map(r => {
+      const success = r.status === 'successful';
+      return `
+        <div class="list-item" style="padding:10px;">
+          <div class="left">
+            <div>
+              <div class="title" style="font-size:13px;">${h(r.firstName)} ${h(r.lastName || '')}</div>
+              <div class="subtitle" style="font-size:11px;">ID: ${h(r.telegramId)} • ${Number(r.completedAds) || 0}/${Number(r.requiredAds) || 20} ads</div>
+            </div>
+          </div>
+          <div class="right">
+            <div style="font-size:11px;font-weight:bold;color:${success ? 'var(--success)' : 'var(--warning)'}">
+              ${h(r.status)}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join(''));
+  } catch (_) {}
+}
+
+async function copyRef() {
+  haptic('light');
+  const link = el('refLink')?.textContent || el('refLinkTop')?.textContent || '';
+  if (!link || !link.startsWith('https://')) {
+    toast('Referral link not ready', 'error');
+    return;
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(link);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    toast('Referral link copied!', 'success');
+    haptic('success');
+  } catch (_) {
+    toast('Copy failed', 'error');
+  }
+}
+
+function shareRef() {
+  haptic('light');
+  const link = el('refLink')?.textContent || el('refLinkTop')?.textContent || '';
+  if (!link || !link.startsWith('https://')) {
+    toast('Referral link not ready', 'error');
+    return;
+  }
+  const text = encodeURIComponent('Join EarnWallet and start earning! 🚀');
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
+  try {
+    if (tg?.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url, '_blank');
+  } catch (_) { window.open(url, '_blank'); }
+}
+
+/* =========================================================
+   WALLET
+   ========================================================= */
+function updatePaymentOptions() {
+  const select = el('wdMethod');
+  if (!select) return;
+
+  const payments = state.config.payments || {};
+  select.innerHTML = '';
+
+  const methods = [
+    { key: 'PayPal', label: 'PayPal' },
+    { key: 'USDT', label: 'USDT (Crypto)' }
+  ];
+
+  let hasMethod = false;
+  methods.forEach(m => {
+    if (payments[m.key]?.enabled === true) {
+      const opt = document.createElement('option');
+      opt.value = m.key;
+      opt.textContent = m.label;
+      select.appendChild(opt);
+      hasMethod = true;
+    }
+  });
+
+  if (!hasMethod) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No payment methods available';
+    select.appendChild(opt);
+  }
+
+  updateWithdrawFee();
+}
+
+function updateWithdrawFee() {
+  const amountInput = el('wdAmount');
+  const display = el('wdFeeDisplay');
+  if (!amountInput || !display) return;
+
+  const amount = Number(amountInput.value) || 0;
+  if (amount <= 0) {
+    display.classList.remove('active');
+    return;
+  }
+
+  display.classList.add('active');
+
+  const fees = state.config.withdrawFees || {};
+  const method = el('wdMethod')?.value || '';
+  const feePercent = Number(fees[method] || fees.default || 2);
+  const feeAmount = (amount * feePercent) / 100;
+  const receive = amount - feeAmount;
+
+  safeSet('wdFeeAmount', '$' + amount.toFixed(2));
+  safeSet('wdFeePercent', String(feePercent));
+  safeSet('wdFeeCharge', '$' + feeAmount.toFixed(2));
+  safeSet('wdFeeReceive', '$' + receive.toFixed(2));
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.id === 'wdAmount') updateWithdrawFee();
+});
+
+async function loadWallet() {
+  safeSet('minW', '$' + toUSD(state.config.minWithdraw || 100));
+  const reqRef = state.config.requiredReferrals !== undefined ? Number(state.config.requiredReferrals) : 10;
+  safeSet('wdRuleText', `You need at least ${reqRef} successful referral(s) to enable withdrawal.`);
+
+  updateWithdrawFee();
+  await loadHistory();
+}
+
+async function loadHistory() {
+  const container = el('historyList');
+  if (!container) return;
+  showSkeletonRows('historyList', 2);
+
+  try {
+    const { data } = await api('/api/history');
+    state.historyCache = Array.isArray(data) ? data : [];
+    renderHistory();
+  } catch (_) {
+    safeHtml('historyList', '<p class="muted" style="text-align:center;">Could not load history.</p>');
+  }
+}
+
+/* =========================================================
+   TRANSACTION FILTER
+   ========================================================= */
+function filterHistory(type, btn) {
+  haptic('light');
+  state.historyFilter = type;
+  document.querySelectorAll('.tx-filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  const container = el('historyList');
+  if (!container) return;
+
+  let items = state.historyCache;
+  if (state.historyFilter !== 'all') {
+    items = items.filter(x => String(x.type || '').toLowerCase() === state.historyFilter);
+  }
+
+  if (!items.length) {
+    if (window.showEmptyState) {
+      window.showEmptyState(container, 'No transactions', 'Your transaction history will appear here.');
+    } else {
+      safeHtml('historyList', '<p class="muted" style="text-align:center;">No transactions.</p>');
+    }
+    return;
+  }
+
+  safeHtml('historyList', items.map(x => {
+    const typeName = String(x.type || '').toUpperCase().replace(/_/g, ' ');
+    const amt = Number(x.amount) || 0;
+    const isPos = amt >= 0;
+    const dt = x.createdAt ? new Date(x.createdAt).toLocaleString() : '';
+    return `
+      <div class="list-item" style="padding:10px;">
+        <div class="left">
+          <div>
+            <div class="title" style="font-size:13px;">${h(typeName)}</div>
+            <div class="subtitle" style="font-size:11px;">${h(dt)}</div>
+          </div>
+        </div>
+        <div class="right">
+          <div style="font-size:14px;font-weight:bold;color:${isPos ? 'var(--success)' : 'var(--danger)'}">
+            ${isPos ? '+' : ''}${amt}
+          </div>
+          <div style="font-size:10px;color:var(--text-muted);">${h(x.status || '')}</div>
+        </div>
+      </div>
+    `;
+  }).join(''));
+}
+
+async function requestWithdraw() {
+  const amount = Number(el('wdAmount')?.value);
+  const method = el('wdMethod')?.value || '';
+  const account = (el('wdAccount')?.value || '').trim();
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    toast('Enter a valid amount', 'error');
+    haptic('error');
+    return;
+  }
+  if (!account || account.length < 5) {
+    toast('Enter a valid account', 'error');
+    haptic('error');
+    return;
+  }
+  if (!method) {
+    toast('Select a payment method', 'error');
+    haptic('error');
+    return;
+  }
+
+  const btn = document.querySelector('#page-wallet .btn');
+  if (btn?.disabled) return;
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+    haptic('medium');
+
+    await api('/api/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ amount, method, account })
+    });
+
+    toast('Withdrawal requested! Wait for admin approval.', 'success');
+    haptic('success');
+    if (window.burstConfetti) window.burstConfetti(60);
+    if (window.playDing) window.playDing();
+
+    if (el('wdAmount')) el('wdAmount').value = '';
+    if (el('wdAccount')) el('wdAccount').value = '';
+    if (el('wdFeeDisplay')) el('wdFeeDisplay').classList.remove('active');
+
+    await loadProfile();
+    await loadWallet();
+  } catch (e) {
+    toast(String(e.message || 'Withdraw failed').slice(0, 150), 'error');
+    haptic('error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Request Withdraw'; }
+  }
+}
+
+/* =========================================================
+   STARTUP
+   ========================================================= */
+window.addEventListener('load', async () => {
+  initTheme();
+  initLanguage();
+  initAccentColor();
+
+  if (!tg) {
+    safeSet('loader', '❌ Open this app from Telegram');
+    return;
+  }
+  if (!INIT) {
+    safeSet('loader', '❌ Open this app from Telegram bot');
+    return;
+  }
+  boot();
+});
+
+/* Global exports for HTML onclick handlers */
+window.switchPage = switchPage;
+window.verifyChannel = verifyChannel;
+window.switchTaskTab = switchTaskTab;
+window.switchAdsTab = switchAdsTab;
+window.openTask = openTask;
+window.startAd = startAd;
+window.claimAd = claimAd;
+window.handleImageUpload = handleImageUpload;
+window.submitTask = submitTask;
+window.copyRef = copyRef;
+window.shareRef = shareRef;
+window.openNotificationsModal = openNotificationsModal;
+window.closeModal = closeModal;
+window.openSupportChat = openSupportChat;
+window.openChannelsModal = openChannelsModal;
+window.openFaqModal = openFaqModal;
+window.openSettingsModal = openSettingsModal;
+window.sendSupportMessage = sendSupportMessage;
+window.openTelegramSupport = openTelegramSupport;
+window.toggleFaq = toggleFaq;
+window.setTheme = setTheme;
+window.setLanguage = setLanguage;
+window.setAccentColor = setAccentColor;
+window.switchWalletTab = switchWalletTab;
+window.filterHistory = filterHistory;
+window.requestWithdraw = requestWithdraw;
+window.updateWithdrawFee = updateWithdrawFee;
+window.openBannerLink = openBannerLink;
+window.goToBanner = goToBanner;
+window.haptic = haptic;
+window.toast = toast;
