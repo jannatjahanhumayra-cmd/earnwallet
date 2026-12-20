@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="publisher.css?v=7001">
+<link rel="stylesheet" href="publisher.css?v=8002">
 </head>
 <body>
 <div class="app-shell">
@@ -163,11 +163,11 @@
         <textarea id="taskInstruction" rows="4" required placeholder="Explain exactly what workers must do and what proof to submit."></textarea>
       </label>
       <div class="form-two">
-        <label>Reward per worker ($)
-          <input id="taskReward" type="number" min="0.01" step="0.01" required placeholder="0.25">
+        <label>Admin-fixed reward per worker
+          <div class="fixed-rate" id="fixedReward">$0.00 <small>Set by Admin</small></div>
         </label>
         <label>Worker slots
-          <input id="taskSlots" type="number" min="1" step="1" required placeholder="20">
+          <input id="taskSlots" type="number" min="1" step="1" required placeholder="10">
         </label>
       </div>
       <label class="check-row">
@@ -185,6 +185,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="publisher.js?v=7001"></script>
+<script src="publisher.js?v=8002"></script>
 </body>
 </html>
