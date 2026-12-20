@@ -1654,3 +1654,29 @@ window.openBannerLink = openBannerLink;
 window.goToBanner = goToBanner;
 window.haptic = haptic;
 window.toast = toast;
+/* ========== OFFLINE BANNER AUTO-HIDE FIX ========== */
+(function(){
+  const b = document.getElementById('offlineBanner');
+  if (!b) return;
+
+  // পেজ লোডে অনলাইন থাকলে কখনোই দেখাবে না
+  b.classList.remove('show');
+  b.style.display = 'none';
+
+  window.addEventListener('online', () => {
+    b.classList.remove('show');
+    b.style.display = 'none';
+  });
+  window.addEventListener('offline', () => {
+    b.classList.add('show');
+    b.style.display = 'flex';
+  });
+
+  // ৫ সেকেন্ড পর জোর করে হাইড
+  setTimeout(() => {
+    if (navigator.onLine) {
+      b.classList.remove('show');
+      b.style.display = 'none';
+    }
+  }, 5000);
+})();
