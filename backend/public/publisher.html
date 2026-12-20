@@ -1,28 +1,190 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Earn Wallet Publisher</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="publisher.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="publisher.css?v=7001">
 </head>
 <body>
 <div class="app-shell">
-  <header class="topbar"><a class="brand" href="/publisher"><span class="brand-mark">EW</span><span>Earn Wallet <small>Publisher Studio</small></span></a><div class="profile-chip"><span id="publisherAvatar">P</span><span id="publisherName">Publisher</span></div></header>
+  <header class="topbar">
+    <a class="brand" href="/publisher">
+      <span class="brand-mark">EW</span>
+      <span>Earn Wallet <small>Publisher Studio</small></span>
+    </a>
+    <div class="profile-chip">
+      <span id="publisherAvatar">P</span>
+      <span id="publisherName">Publisher</span>
+    </div>
+  </header>
+
   <main>
-    <section class="hero"><div><p class="eyebrow">CAMPAIGN CONTROL CENTER</p><h1>Reach real people.<br><em>Get things done.</em></h1><p class="hero-copy">Launch tasks, manage submissions and track every dollar from one clean workspace.</p><button class="primary-btn" onclick="openCreate()">＋ Create a campaign</button></div><div class="hero-orbit"><div class="orbit-core">EW</div><span class="orbit-dot dot-a">↗</span><span class="orbit-dot dot-b">✓</span><span class="orbit-dot dot-c">$</span></div></section>
-    <section class="stats-grid"><article class="stat-card"><span>Available balance</span><strong id="balanceValue">$0.00</strong><small>Ready to spend</small></article><article class="stat-card"><span>Total deposited</span><strong id="depositedValue">$0.00</strong><small>Verified deposits</small></article><article class="stat-card"><span>Total campaign spend</span><strong id="spentValue">$0.00</strong><small>Reserved budgets</small></article><article class="stat-card"><span>Campaigns</span><strong id="campaignCount">0</strong><small>All campaigns</small></article></section>
-    <section class="section-head"><div><p class="eyebrow">WORKSPACE</p><h2>Your campaigns</h2></div><button class="soft-btn" onclick="loadAll()">↻ Refresh</button></section>
-    <div id="campaignList" class="campaign-list"><div class="empty-state">Loading campaigns…</div></div>
-    <section class="section-head"><div><p class="eyebrow">QUALITY CONTROL</p><h2>Worker submissions</h2></div><span class="count-pill" id="pendingCount">0 pending</span></section>
-    <div id="submissionList" class="submission-list"><div class="empty-state">Loading submissions…</div></div>
-    <section class="section-head"><div><p class="eyebrow">FUNDING</p><h2>Deposit balance</h2></div></section>
-    <div class="deposit-card"><div><h3>Binance Pay</h3><p>Deposit requests are credited only after the payment provider confirms the transaction.</p></div><div class="deposit-form"><label for="depositAmount">Amount (USDT)</label><div class="amount-row"><span>$</span><input id="depositAmount" type="number" min="1" step="0.01" placeholder="25.00"></div><button class="primary-btn" onclick="requestDeposit()">Continue to deposit request</button></div><p class="hint" id="depositHint">Binance Pay Merchant API credentials and verified payment callback must be configured in Render before checkout can be used.</p></div>
-    <section class="section-head"><div><p class="eyebrow">ACCOUNT ACTIVITY</p><h2>Recent transactions</h2></div></section><div id="transactionList" class="transaction-list"><div class="empty-state">Loading transactions…</div></div>
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <p class="eyebrow">CAMPAIGN CONTROL CENTER</p>
+        <h1>Reach real people.<br><em>Get things done.</em></h1>
+        <p class="hero-copy">Launch tasks, manage submissions and track every dollar from one clean workspace.</p>
+        <button class="primary-btn" onclick="openCreate()">＋ Create a campaign</button>
+      </div>
+      <div class="hero-orbit">
+        <div class="orbit-core">EW</div>
+        <span class="orbit-dot dot-a">↗</span>
+        <span class="orbit-dot dot-b">✓</span>
+        <span class="orbit-dot dot-c">$</span>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats-grid">
+      <article class="stat-card">
+        <span>Available balance</span>
+        <strong id="balanceValue">$0.00</strong>
+        <small>Ready to spend</small>
+      </article>
+      <article class="stat-card">
+        <span>Total deposited</span>
+        <strong id="depositedValue">$0.00</strong>
+        <small>Verified deposits</small>
+      </article>
+      <article class="stat-card">
+        <span>Total campaign spend</span>
+        <strong id="spentValue">$0.00</strong>
+        <small>Reserved budgets</small>
+      </article>
+      <article class="stat-card">
+        <span>Campaigns</span>
+        <strong id="campaignCount">0</strong>
+        <small>All campaigns</small>
+      </article>
+    </section>
+
+    <!-- CAMPAIGNS -->
+    <section class="section-head">
+      <div>
+        <p class="eyebrow">WORKSPACE</p>
+        <h2>Your campaigns</h2>
+      </div>
+      <button class="soft-btn" onclick="loadAll()">↻ Refresh</button>
+    </section>
+    <div id="campaignList" class="campaign-list">
+      <div class="empty-state">Loading campaigns…</div>
+    </div>
+
+    <!-- SUBMISSIONS -->
+    <section class="section-head">
+      <div>
+        <p class="eyebrow">QUALITY CONTROL</p>
+        <h2>Worker submissions</h2>
+      </div>
+      <span class="count-pill" id="pendingCount">0 pending</span>
+    </section>
+    <div id="submissionList" class="submission-list">
+      <div class="empty-state">Loading submissions…</div>
+    </div>
+
+    <!-- DEPOSIT -->
+    <section class="section-head">
+      <div>
+        <p class="eyebrow">FUNDING</p>
+        <h2>Deposit balance</h2>
+      </div>
+    </section>
+    <div class="deposit-card">
+      <div>
+        <h3>Binance Pay</h3>
+        <p>Deposit requests are credited only after the payment provider confirms the transaction.</p>
+      </div>
+      <div class="deposit-form">
+        <label for="depositAmount">Amount (USDT)</label>
+        <div class="amount-row">
+          <span>$</span>
+          <input id="depositAmount" type="number" min="1" step="0.01" placeholder="25.00">
+        </div>
+        <button class="primary-btn" onclick="requestDeposit()">Continue to deposit request</button>
+      </div>
+      <p class="hint" id="depositHint">Binance Pay Merchant API credentials and verified payment callback must be configured in Render before checkout can be used.</p>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <section class="section-head">
+      <div>
+        <p class="eyebrow">ACCOUNT ACTIVITY</p>
+        <h2>Recent transactions</h2>
+      </div>
+    </section>
+    <div id="transactionList" class="transaction-list">
+      <div class="empty-state">Loading transactions…</div>
+    </div>
   </main>
-  <nav class="mobile-nav"><a href="#" class="active">⌂<small>Overview</small></a><a href="#campaignList">▤<small>Campaigns</small></a><a href="#submissionList">✓<small>Reviews</small></a><a href="#depositAmount">＋<small>Deposit</small></a></nav>
+
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <a href="#" class="active">⌂<small>Overview</small></a>
+    <a href="#campaignList">▤<small>Campaigns</small></a>
+    <a href="#submissionList">✓<small>Reviews</small></a>
+    <a href="#depositAmount">＋<small>Deposit</small></a>
+  </nav>
 </div>
-<div class="modal-backdrop" id="createModal" aria-hidden="true"><div class="modal"><button class="close-btn" onclick="closeCreate()">×</button><p class="eyebrow">NEW CAMPAIGN</p><h2>Create a task</h2><p class="modal-copy">Set the worker reward and slots. Your full budget is reserved when you publish.</p><form id="createForm"><label>Campaign title<input id="taskTitle" maxlength="100" required placeholder="e.g. Subscribe to our channel"></label><label>Category<select id="taskCategory"><option value="telegram">Telegram</option><option value="youtube">YouTube</option><option value="twitter">Twitter / X</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="website">Website visit</option><option value="app">App install</option><option value="social">Social engagement</option><option value="referral">Referral</option><option value="other">Other</option></select></label><label>Task link (optional)<input id="taskUrl" type="url" placeholder="https://..."></label><label>Worker instructions<textarea id="taskInstruction" rows="4" required placeholder="Explain exactly what workers must do and what proof to submit."></textarea></label><div class="form-two"><label>Reward per worker ($)<input id="taskReward" type="number" min="0.01" step="0.01" required placeholder="0.25"></label><label>Worker slots<input id="taskSlots" type="number" min="1" step="1" required placeholder="20"></label></div><label class="check-row"><input id="requiresProof" type="checkbox" checked> Require proof from workers</label><div class="budget-preview"><span>Estimated total budget</span><strong id="budgetPreview">$0.00</strong><small id="budgetBreakdown">Platform fee is calculated using Admin settings.</small></div><button class="primary-btn full-btn" type="submit" id="publishBtn">Publish campaign</button><p class="form-error" id="createError"></p></form></div></div>
-<div class="toast" id="toast"></div><script src="publisher.js"></script>
-</body></html>
+
+<!-- CREATE MODAL -->
+<div class="modal-backdrop" id="createModal" aria-hidden="true">
+  <div class="modal">
+    <button class="close-btn" onclick="closeCreate()">×</button>
+    <p class="eyebrow">NEW CAMPAIGN</p>
+    <h2>Create a task</h2>
+    <p class="modal-copy">Set the worker reward and slots. Your full budget is reserved when you publish.</p>
+    <form id="createForm">
+      <label>Campaign title
+        <input id="taskTitle" maxlength="100" required placeholder="e.g. Subscribe to our channel">
+      </label>
+      <label>Category
+        <select id="taskCategory">
+          <option value="telegram">Telegram</option>
+          <option value="youtube">YouTube</option>
+          <option value="twitter">Twitter / X</option>
+          <option value="facebook">Facebook</option>
+          <option value="instagram">Instagram</option>
+          <option value="website">Website visit</option>
+          <option value="app">App install</option>
+          <option value="social">Social engagement</option>
+          <option value="referral">Referral</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label>Task link (optional)
+        <input id="taskUrl" type="url" placeholder="https://...">
+      </label>
+      <label>Worker instructions
+        <textarea id="taskInstruction" rows="4" required placeholder="Explain exactly what workers must do and what proof to submit."></textarea>
+      </label>
+      <div class="form-two">
+        <label>Reward per worker ($)
+          <input id="taskReward" type="number" min="0.01" step="0.01" required placeholder="0.25">
+        </label>
+        <label>Worker slots
+          <input id="taskSlots" type="number" min="1" step="1" required placeholder="20">
+        </label>
+      </div>
+      <label class="check-row">
+        <input id="requiresProof" type="checkbox" checked> Require proof from workers
+      </label>
+      <div class="budget-preview">
+        <span>Estimated total budget</span>
+        <strong id="budgetPreview">$0.00</strong>
+        <small id="budgetBreakdown">Platform fee is calculated using Admin settings.</small>
+      </div>
+      <button class="primary-btn full-btn" type="submit" id="publishBtn">Publish campaign</button>
+      <p class="form-error" id="createError"></p>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="publisher.js?v=7001"></script>
+</body>
+</html>
