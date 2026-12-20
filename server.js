@@ -1282,17 +1282,31 @@ app.get('/api/publisher/tasks', publisherAuth, async (req,res) => {
   try { const snap = await getDb().collection('tasks').where('publisherId','==',req.publisherUser.id).get(); const data=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))); res.json({success:true,data}); }
   catch(error){sendError(res,error,'Could not load your campaigns.');}
 });
+app.get('/api/publisher/task-economics', publisherAuth, async (req,res) => {
+  try {
+    const snap=await getDb().collection('appConfig').doc('taskEconomics').get();
+    const cfg=snap.exists?snap.data():{};
+    const categories=cfg.categories||{};
+    const data={categories:Object.fromEntries(Object.entries(categories).map(([key,v])=>[key,{workerReward:Number(v.workerReward ?? v.rewardPerWorker ?? v.reward ?? 0),minSlots:Number(v.minSlots ?? 1),maxSlots:Number(v.maxSlots ?? 100000)}]))};
+    res.json({success:true,data});
+  } catch(e){sendError(res,e,'Could not load campaign pricing.');}
+});
+
 app.post('/api/publisher/tasks', publisherAuth, async (req,res) => {
   try {
     const db=getDb(), uid=req.publisherUser.id, body=req.body||{};
     const title=String(body.title||'').trim().slice(0,100), category=String(body.category||'other').trim().toLowerCase();
     const instruction=String(body.instruction||'').trim().slice(0,5000), url=String(body.url||'').trim().slice(0,1000);
-    const slots=Math.floor(Number(body.slots)), reward=Number(body.reward);
-    if(!title||!instruction||!Number.isInteger(slots)||slots<1||slots>100000||!Number.isFinite(reward)||reward<=0) return res.status(400).json({success:false,error:'Enter a title, instructions, positive reward and valid slot count.'});
+    const slots=Math.floor(Number(body.slots));
+    if(!title||!instruction||!Number.isInteger(slots)||slots<1||slots>100000) return res.status(400).json({success:false,error:'Enter a title, instructions and valid slot count.'});
     if(url && !/^https:\/\//i.test(url)) return res.status(400).json({success:false,error:'Task URL must use HTTPS.'});
     const settingsSnap=await db.collection('appConfig').doc('taskEconomics').get();
     const cfg=settingsSnap.exists?settingsSnap.data():{};
     const categoryCfg=(cfg.categories||{})[category]||{};
+    const reward=Number(categoryCfg.workerReward ?? categoryCfg.rewardPerWorker ?? categoryCfg.reward ?? NaN);
+    if(!Number.isFinite(reward)||reward<=0) return res.status(400).json({success:false,error:'Admin has not configured a worker reward for this category.'});
+    const minSlots=Number(categoryCfg.minSlots ?? 1), maxSlots=Number(categoryCfg.maxSlots ?? 100000);
+    if(slots<minSlots||slots>maxSlots) return res.status(400).json({success:false,error:`Worker slots must be between ${minSlots} and ${maxSlots}.`});
     const minReward=Number(categoryCfg.minReward ?? cfg.minReward ?? 0.01);
     const minBudget=Number(categoryCfg.minBudget ?? cfg.minBudget ?? 0.01);
     const maxReward=Number(categoryCfg.maxReward ?? cfg.maxReward ?? 1000000);
