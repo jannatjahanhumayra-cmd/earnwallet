@@ -1,13 +1,13 @@
 /* =========================================================
-   EarnWallet - User App Logic v1.3.0 (UI FIXED)
+   EarnWallet - User App Logic v1.3.0 (PREMIUM UI UPDATE)
    Features: 1-4, 13-30 + Premium Effects Integration
    ========================================================= */
 
 const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
-try { tg?.setHeaderColor?.('#0a0a0f'); } catch (_) {}
-try { tg?.setBackgroundColor?.('#0a0a0f'); } catch (_) {}
+try { tg?.setHeaderColor?.('#05070d'); } catch (_) {}
+try { tg?.setBackgroundColor?.('#05070d'); } catch (_) {}
 
 const INIT = tg?.initData || '';
 
@@ -80,7 +80,7 @@ function safeOnclickId(s) {
 }
 
 /* =========================================================
-   TOAST — Premium Effects integration
+   TOAST
    ========================================================= */
 function toast(msg, type = 'info') {
   if (window.showToast) {
@@ -90,14 +90,14 @@ function toast(msg, type = 'info') {
   }
   const div = document.createElement('div');
   div.textContent = String(msg).slice(0, 200);
-  const bg = type === 'error' ? '#ff4757'
-           : type === 'success' ? '#2ecc71'
-           : '#15151e';
+  const bg = type === 'error' ? '#fb7185'
+           : type === 'success' ? '#34d399'
+           : '#121a2a';
   div.style.cssText = `
     position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
-    background:${bg};color:#fff;padding:10px 18px;border-radius:8px;
-    font-size:13px;z-index:9999;box-shadow:0 4px 15px rgba(0,0,0,0.5);
-    border:1px solid rgba(255,255,255,0.1);max-width:90%;
+    background:${bg};color:#fff;padding:10px 18px;border-radius:10px;
+    font-size:12px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);
+    border:1px solid rgba(255,255,255,0.15);max-width:90%;
     word-break:break-word;pointer-events:none;text-align:center;
   `;
   document.body.appendChild(div);
@@ -532,7 +532,9 @@ async function loadProfile() {
 
   const pp = el('profPic'); if (pp) pp.src = picUrl;
   safeSet('profName', data.firstName || 'User');
-  safeSet('profBalanceTop', String(data.balance || 0));
+
+  // FIXED: Trust badge formatted with toUSD instead of raw coin number
+  safeSet('profBalanceTop', toUSD(data.balance || 0));
 
   updateWalletDisplay({
     main: Number(data.balance || 0),
@@ -703,10 +705,10 @@ async function loadNotifications() {
     safeHtml('modalNotifyList', items.map(n => {
       const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
       return `
-        <div style="background:var(--bg-3);padding:10px;border-radius:8px;border-left:3px solid var(--accent);">
-          <div style="font-weight:700;color:var(--accent-light);margin-bottom:4px;font-size:13px;">${h(n.title)}</div>
-          <div style="font-size:12px;margin-bottom:6px;">${h(n.message)}</div>
-          <div style="font-size:10px;color:var(--text-muted);">${h(dt)}</div>
+        <div style="background:rgba(255,255,255,0.04);padding:10px;border-radius:10px;border-left:3px solid var(--accent);">
+          <div style="font-weight:700;color:var(--accent-light);margin-bottom:4px;font-size:12px;">${h(n.title)}</div>
+          <div style="font-size:11px;margin-bottom:6px;">${h(n.message)}</div>
+          <div style="font-size:10px;color:var(--muted);">${h(dt)}</div>
         </div>
       `;
     }).join(''));
@@ -898,7 +900,7 @@ function openSettingsModal() {
 }
 
 /* =========================================================
-   LEADERBOARD (FIXED WITH AVATAR)
+   LEADERBOARD
    ========================================================= */
 async function loadLeaderboard() {
   const container = el('leaderboardList');
@@ -916,18 +918,13 @@ async function loadLeaderboard() {
       }
       return;
     }
-
     safeHtml('leaderboardList', items.map(u => {
       const rank = Number(u.rank) || 0;
       const cls = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
-      const avatar = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name || 'U') + '&background=141a29&color=ff7f00';
-      
       return `
         <div class="rank-item">
           <div class="rank-left">
             <div class="rank-num ${cls}">#${rank}</div>
-            <img src="${h(avatar)}" onerror="this.src='https://ui-avatars.com/api/?name=U'" 
-                 style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border)">
             <div class="rank-name">${h(u.name || 'Anonymous')}</div>
           </div>
           <div class="rank-amount">$${toUSD(u.amount)}</div>
@@ -994,7 +991,7 @@ async function loadTasks() {
                      : 'Available';
       const idSafe = safeOnclickId(t.id);
       const logo = (typeof t.logoUrl === 'string' && t.logoUrl.startsWith('http')) ? t.logoUrl : '';
-      const defaultLogo = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(t.title || 'T') + '&background=141a29&color=ff7f00';
+      const defaultLogo = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(t.title || 'T') + '&background=141a29&color=7c5cff';
 
       return `
         <div class="list-item">
@@ -1176,12 +1173,13 @@ async function loadAdsForPage() {
       const banner = (typeof a.bannerUrl === 'string' && a.bannerUrl.startsWith('http')) ? a.bannerUrl : '';
       const duration = Math.max(20, Math.min(300, Number(a.duration) || 20));
       const isWatched = a.watched === true || a.status === 'completed';
-      const defaultIcon = `<div style="width:44px;height:44px;background:var(--bg-3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`;
 
       return `
         <div class="ad-list-item">
           <div class="left">
-            ${banner ? `<img src="${h(banner)}" onerror="this.style.display='none'" alt="" />` : defaultIcon}
+            ${banner
+              ? `<img src="${h(banner)}" onerror="this.style.display='none'" alt="" />`
+              : `<div style="width:44px;height:44px;background:rgba(124,92,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`}
             <div>
               <div class="title">${h(a.title || 'Ad')}</div>
               <div class="subtitle">${duration}s • ${h(a.category || 'Video')}</div>
@@ -1240,7 +1238,7 @@ async function startAd(id) {
 
     const urlText = el('adUrlText');
     if (urlText) {
-      urlText.innerHTML = `Opening link...<br><a href="${h(data.url)}" target="_blank" rel="noopener noreferrer">Click here if not opened</a>`;
+      urlText.innerHTML = `Opening link...<br><a href="${h(data.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light)">Click here if not opened</a>`;
     }
 
     let timeLeft = Math.max(1, Math.floor(Number(data.duration) || 20));
@@ -1312,7 +1310,7 @@ async function loadLiveFeed() {
     const { data } = await api('/api/live-withdrawals');
     const items = Array.isArray(data) ? data : [];
     if (!items.length) {
-      safeHtml('liveFeed', '<div class="live-item" style="color:var(--text-muted)">No recent withdrawals.</div>');
+      safeHtml('liveFeed', '<div class="live-item" style="color:var(--muted)">No recent withdrawals.</div>');
       return;
     }
     safeHtml('liveFeed', items.map(x => `
@@ -1354,12 +1352,12 @@ async function loadReferrals() {
         <div class="list-item" style="padding:10px;">
           <div class="left">
             <div>
-              <div class="title" style="font-size:13px;">${h(r.firstName)} ${h(r.lastName || '')}</div>
-              <div class="subtitle" style="font-size:11px;">ID: ${h(r.telegramId)} • ${Number(r.completedAds) || 0}/${Number(r.requiredAds) || 20} ads</div>
+              <div class="title" style="font-size:12px;">${h(r.firstName)} ${h(r.lastName || '')}</div>
+              <div class="subtitle" style="font-size:10px;">ID: ${h(r.telegramId)} • ${Number(r.completedAds) || 0}/${Number(r.requiredAds) || 20} ads</div>
             </div>
           </div>
           <div class="right">
-            <div style="font-size:11px;font-weight:bold;color:${success ? 'var(--success)' : 'var(--warning)'}">
+            <div style="font-size:11px;font-weight:bold;color:${success ? 'var(--ok)' : 'var(--warning)'}">
               ${h(r.status)}
             </div>
           </div>
@@ -1420,17 +1418,14 @@ function updatePaymentOptions() {
   const payments = state.config.payments || {};
   select.innerHTML = '';
 
-  const methods = [
-    { key: 'PayPal', label: 'PayPal' },
-    { key: 'USDT', label: 'USDT (Crypto)' }
-  ];
-
   let hasMethod = false;
-  methods.forEach(m => {
-    if (payments[m.key]?.enabled === true) {
+  // FIXED: Render ONLY the payment methods returned by Admin Panel (no hardcoded PayPal)
+  Object.keys(payments).forEach(key => {
+    const item = payments[key];
+    if (item && item.enabled === true) {
       const opt = document.createElement('option');
-      opt.value = m.key;
-      opt.textContent = m.label;
+      opt.value = key;
+      opt.textContent = item.label || key;
       select.appendChild(opt);
       hasMethod = true;
     }
@@ -1446,6 +1441,9 @@ function updatePaymentOptions() {
   updateWithdrawFee();
 }
 
+/* =========================================================
+   WITHDRAW FEE
+   ========================================================= */
 function updateWithdrawFee() {
   const amountInput = el('wdAmount');
   const display = el('wdFeeDisplay');
@@ -1536,15 +1534,15 @@ function renderHistory() {
       <div class="list-item" style="padding:10px;">
         <div class="left">
           <div>
-            <div class="title" style="font-size:13px;">${h(typeName)}</div>
-            <div class="subtitle" style="font-size:11px;">${h(dt)}</div>
+            <div class="title" style="font-size:12px;">${h(typeName)}</div>
+            <div class="subtitle" style="font-size:10px;">${h(dt)}</div>
           </div>
         </div>
         <div class="right">
-          <div style="font-size:14px;font-weight:bold;color:${isPos ? 'var(--success)' : 'var(--danger)'}">
+          <div style="font-size:13px;font-weight:bold;color:${isPos ? 'var(--ok)' : 'var(--danger)'}">
             ${isPos ? '+' : ''}${amt}
           </div>
-          <div style="font-size:10px;color:var(--text-muted);">${h(x.status || '')}</div>
+          <div style="font-size:10px;color:var(--muted);">${h(x.status || '')}</div>
         </div>
       </div>
     `;
@@ -1604,6 +1602,32 @@ async function requestWithdraw() {
 }
 
 /* =========================================================
+   OFFLINE BANNER AUTO-HIDE FIX
+   ========================================================= */
+(function(){
+  const b = document.getElementById('offlineBanner');
+  if (!b) return;
+  b.classList.remove('show');
+  b.style.display = 'none';
+
+  window.addEventListener('online', () => {
+    b.classList.remove('show');
+    b.style.display = 'none';
+  });
+  window.addEventListener('offline', () => {
+    b.classList.add('show');
+    b.style.display = 'flex';
+  });
+
+  setTimeout(() => {
+    if (navigator.onLine) {
+      b.classList.remove('show');
+      b.style.display = 'none';
+    }
+  }, 5000);
+})();
+
+/* =========================================================
    STARTUP
    ========================================================= */
 window.addEventListener('load', async () => {
@@ -1654,29 +1678,3 @@ window.openBannerLink = openBannerLink;
 window.goToBanner = goToBanner;
 window.haptic = haptic;
 window.toast = toast;
-/* ========== OFFLINE BANNER AUTO-HIDE FIX ========== */
-(function(){
-  const b = document.getElementById('offlineBanner');
-  if (!b) return;
-
-  // পেজ লোডে অনলাইন থাকলে কখনোই দেখাবে না
-  b.classList.remove('show');
-  b.style.display = 'none';
-
-  window.addEventListener('online', () => {
-    b.classList.remove('show');
-    b.style.display = 'none';
-  });
-  window.addEventListener('offline', () => {
-    b.classList.add('show');
-    b.style.display = 'flex';
-  });
-
-  // ৫ সেকেন্ড পর জোর করে হাইড
-  setTimeout(() => {
-    if (navigator.onLine) {
-      b.classList.remove('show');
-      b.style.display = 'none';
-    }
-  }, 5000);
-})();
