@@ -592,3 +592,103 @@ main{max-width:480px;margin:0 auto;padding:16px}
 ::-webkit-scrollbar{width:4px;height:4px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 ::-webkit-scrollbar-track{background:transparent}
+
+/* ============================================================
+   ✅ LEADERBOARD CARD FIX (Rank Page)
+   ============================================================ */
+#leaderboardList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.rank-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card, #141a29);
+  border: 1px solid var(--border, #232c40);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.rank-item:active {
+  transform: scale(0.98);
+  border-color: var(--accent, #ff6b35);
+}
+
+/* Left side: rank badge + name */
+.rank-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rank-num {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 50%;
+  background: var(--card2, #1a2233);
+  border: 1px solid var(--border, #232c40);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted, #7d8aa3);
+}
+
+/* Top 1 - Gold */
+.rank-item:nth-child(1) .rank-num,
+.rank-num.top1 {
+  background: linear-gradient(135deg, #ffd700, #ffb300);
+  color: #111;
+  border: none;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
+}
+
+/* Top 2 - Silver */
+.rank-item:nth-child(2) .rank-num,
+.rank-num.top2 {
+  background: linear-gradient(135deg, #d7dde5, #9aa3ad);
+  color: #111;
+  border: none;
+  box-shadow: 0 0 10px rgba(192, 192, 192, 0.35);
+}
+
+/* Top 3 - Bronze */
+.rank-item:nth-child(3) .rank-num,
+.rank-num.top3 {
+  background: linear-gradient(135deg, #e08b4f, #a05a2c);
+  color: #fff;
+  border: none;
+  box-shadow: 0 0 10px rgba(205, 127, 50, 0.35);
+}
+
+.rank-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text, #e8edf7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right side: amount */
+.rank-amount {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ok, #2ecc71);
+  white-space: nowrap;
+  background: rgba(46, 204, 113, 0.12);
+  padding: 6px 10px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
