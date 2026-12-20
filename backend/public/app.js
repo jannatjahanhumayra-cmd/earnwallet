@@ -1,5 +1,5 @@
 /* =========================================================
-   EarnWallet - User App Logic v1.3.0 (PREMIUM UI UPDATE)
+   EarnWallet - User App Logic v1.4.0 (AURORA GLASS PREMIUM)
    Features: 1-4, 13-30 + Premium Effects Integration
    ========================================================= */
 
@@ -474,6 +474,9 @@ async function boot() {
     safeShow('app-nav', 'flex');
     safeShow('floatingButtons', 'flex');
 
+    loadStaticBanner();
+    setupPublisherButton();
+
     await Promise.allSettled([
       loadLiveFeed(),
       loadBanners(),
@@ -492,6 +495,7 @@ async function boot() {
     initLanguage();
     initAccentColor();
     initPullToRefresh();
+    setInterval(loadLiveFeed, 60000);
 
     setTimeout(checkAnnouncementPopup, 1500);
 
@@ -533,7 +537,6 @@ async function loadProfile() {
   const pp = el('profPic'); if (pp) pp.src = picUrl;
   safeSet('profName', data.firstName || 'User');
 
-  // FIXED: Trust badge formatted with toUSD instead of raw coin number
   safeSet('profBalanceTop', toUSD(data.balance || 0));
 
   updateWalletDisplay({
@@ -541,6 +544,11 @@ async function loadProfile() {
     bonus: Number(data.bonusBalance || 0),
     pending: Number(data.pendingBalance || 0)
   });
+
+  if (state.config.homeConfig) {
+    loadStaticBanner();
+    setupPublisherButton();
+  }
 }
 
 /* =========================================================
@@ -672,6 +680,61 @@ function startBannerAutoSlide() {
 function openBannerLink(url) {
   haptic('light');
   if (!url || url === 'javascript:void(0)') return;
+  try {
+    if (tg?.openLink) tg.openLink(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (_) {}
+}
+
+/* =========================================================
+   STATIC BANNER + PUBLISHER BUTTON
+   ========================================================= */
+function loadStaticBanner() {
+  const wrap = el('staticBannerWrap');
+  if (!wrap) return;
+  const hc = state.config.homeConfig || {};
+  if (!hc.staticBannerUrl) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'block';
+  const title = hc.staticBannerTitle || '';
+  const link = hc.staticBannerLink || '';
+  wrap.innerHTML = `
+    <div class="static-banner" onclick="openStaticBanner('${h(link)}')">
+      <img src="${h(hc.staticBannerUrl)}" alt="Promo" onerror="this.parentElement.style.display='none'" />
+      ${title ? `<div class="static-banner-title">${h(title)}</div>` : ''}
+    </div>
+  `;
+}
+
+function openStaticBanner(url) {
+  haptic('light');
+  if (!url || url === 'javascript:void(0)') return;
+  try {
+    if (tg?.openLink) tg.openLink(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (_) {}
+}
+
+function setupPublisherButton() {
+  const btn = el('publisherBtn');
+  const hc = state.config.homeConfig || {};
+  if (!btn) return;
+  if (!hc.publisherButtonUrl) {
+    btn.style.display = 'none';
+    return;
+  }
+  btn.style.display = 'flex';
+  const labelEl = el('publisherBtnLabel');
+  if (labelEl) labelEl.textContent = hc.publisherButtonLabel || 'Become Publisher';
+}
+
+function openPublisherApp() {
+  haptic('light');
+  const hc = state.config.homeConfig || {};
+  const url = hc.publisherButtonUrl || '';
+  if (!url) return;
   try {
     if (tg?.openLink) tg.openLink(url);
     else window.open(url, '_blank', 'noopener,noreferrer');
@@ -1302,10 +1365,24 @@ async function claimAd() {
 }
 
 /* =========================================================
-   LIVE FEED
+   LIVE FEED (with time-ago)
    ========================================================= */
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const sec = Math.floor(diff / 1000);
+  if (sec < 60) return 'just now';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min} min ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} hr ago`;
+  const day = Math.floor(hr / 24);
+  return `${day} day ago`;
+}
+
 async function loadLiveFeed() {
-  if (!el('liveFeed')) return;
+  const container = el('liveFeed');
+  if (!container) return;
   try {
     const { data } = await api('/api/live-withdrawals');
     const items = Array.isArray(data) ? data : [];
@@ -1315,7 +1392,8 @@ async function loadLiveFeed() {
     }
     safeHtml('liveFeed', items.map(x => `
       <div class="live-item">
-        🟢 <b>${h(x.name || 'User')}</b> withdrew <b>${h(x.amount)}$</b> via ${h(x.method || '')}
+        🟢 <b>${h(x.name || 'User')}</b> withdrew <b>$${h(x.amount)}</b> via ${h(x.method || 'USDT')}
+        <span style="color:var(--muted);font-size:10px;"> · ${h(timeAgo(x.createdAt))}</span>
       </div>
     `).join(''));
   } catch (_) {}
@@ -1419,7 +1497,6 @@ function updatePaymentOptions() {
   select.innerHTML = '';
 
   let hasMethod = false;
-  // FIXED: Render ONLY the payment methods returned by Admin Panel (no hardcoded PayPal)
   Object.keys(payments).forEach(key => {
     const item = payments[key];
     if (item && item.enabled === true) {
@@ -1676,5 +1753,7 @@ window.requestWithdraw = requestWithdraw;
 window.updateWithdrawFee = updateWithdrawFee;
 window.openBannerLink = openBannerLink;
 window.goToBanner = goToBanner;
+window.openStaticBanner = openStaticBanner;
+window.openPublisherApp = openPublisherApp;
 window.haptic = haptic;
 window.toast = toast;
