@@ -62,7 +62,6 @@ function getAuth() {
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const PUBLISHER_BOT_TOKEN = process.env.PUBLISHER_BOT_TOKEN || '';
 const PUBLISHER_BOT_USERNAME = String(process.env.PUBLISHER_BOT_USERNAME || '').replace(/^@/, '');
-// Browser Admin-এর session token সাইন করার গোপন key। Render Environment-এ দীর্ঘ random value দিন।
 const ADMIN_SESSION_SECRET = String(process.env.ADMIN_SESSION_SECRET || '');
 const ADMIN_ID = String(process.env.ADMIN_TELEGRAM_ID || '');
 
@@ -82,12 +81,12 @@ const PUBLISHER_WEBHOOK_SECRET = PUBLISHER_BOT_TOKEN ? crypto.createHmac('sha256
 const PUBLISHER_WEBHOOK_PATH = PUBLISHER_WEBHOOK_SECRET ? `/telegram/publisher-webhook/${PUBLISHER_WEBHOOK_SECRET}` : '';
 
 const DEFAULT_APP_SETTINGS = {
-  appName: 'EarnWallet', 
-  maintenance: false, 
-  maintenanceMessage: 'We are currently updating EarnWallet.', 
-  supportUrl: [], 
-  channels: ['https://t.me/EarnWallet_Official'], 
-  minWithdraw: MIN_WITHDRAW, 
+  appName: 'EarnWallet',
+  maintenance: false,
+  maintenanceMessage: 'We are currently updating EarnWallet.',
+  supportUrl: [],
+  channels: ['https://t.me/EarnWallet_Official'],
+  minWithdraw: MIN_WITHDRAW,
   requiredReferrals: 20
 };
 
@@ -97,6 +96,15 @@ const DEFAULT_PAYMENT_SETTINGS = {
 };
 
 const DEFAULT_FEES = { default: 1, PayPal: 1, USDT: 1 };
+
+const DEFAULT_HOME_CONFIG = {
+  staticBannerUrl: '',
+  staticBannerLink: '',
+  staticBannerTitle: '',
+  liveWithdrawalsEnabled: true,
+  publisherButtonUrl: '',
+  publisherButtonLabel: 'Become Publisher'
+};
 
 const AD_PLACEMENT_SLOTS = new Set(['top', 'middle', 'bottom', 'gate']);
 
@@ -176,7 +184,7 @@ async function telegramAuth(req, res, next) {
 }
 
 // ==========================================
-// PUBLISHER MINI APP AUTHENTICATION (separate Telegram bot)
+// PUBLISHER MINI APP AUTHENTICATION
 // ==========================================
 async function publisherAuth(req, res, next) {
   const user = verifyInitData(readInitData(req), PUBLISHER_BOT_TOKEN);
@@ -191,8 +199,6 @@ async function publisherAuth(req, res, next) {
 
 // ==========================================
 // BROWSER ADMIN SESSION AUTHENTICATION
-// ADMIN_BOT_TOKEN ছাড়াই Browser থেকে Admin Panel চালানো যায়।
-// Password যাচাইয়ের পর server-signed, মেয়াদযুক্ত token দেওয়া হয়।
 // ==========================================
 function createAdminSession(email) {
   if (!ADMIN_SESSION_SECRET || ADMIN_SESSION_SECRET.length < 32) {
@@ -229,7 +235,6 @@ async function adminAuth(req, res, next) {
 
 // ==========================================
 // BROWSER ADMIN LOGIN
-// Login rate limit is per process; use a persistent edge/WAF limit for multi-instance production.
 // ==========================================
 const adminLoginAttempts = new Map();
 app.post('/api/auth/basic-login', (req, res) => {
@@ -387,12 +392,12 @@ app.post('/api/auth', telegramAuth, async (req, res) => {
 });
 
 app.get('/api/me', telegramAuth, async (req, res) => {
-  try { 
+  try {
     const snap = await requireActiveUser(getDb(), req.telegramUser.id);
     const data = snap.data();
     data.bonusBalance = data.bonusBalance || 0;
     data.pendingBalance = data.pendingBalance || 0;
-    res.json({ success: true, data }); 
+    res.json({ success: true, data });
   }
   catch (error) { sendError(res, error, 'Could not load profile.'); }
 });
@@ -401,23 +406,25 @@ app.get('/api/app-config', telegramAuth, async (req, res) => {
   try {
     await requireActiveUser(getDb(), req.telegramUser.id);
     const db = getDb();
-    const [settingsSnap, paymentSnap, feeSnap, annSnap] = await Promise.all([
-      db.collection('appConfig').doc('settings').get(), 
+    const [settingsSnap, paymentSnap, feeSnap, annSnap, homeCfgSnap] = await Promise.all([
+      db.collection('appConfig').doc('settings').get(),
       db.collection('appConfig').doc('payments').get(),
       db.collection('appConfig').doc('withdrawFees').get(),
-      db.collection('appConfig').doc('announcement').get()
+      db.collection('appConfig').doc('announcement').get(),
+      db.collection('appConfig').doc('homeConfig').get()
     ]);
-    
+
     const settings = { ...DEFAULT_APP_SETTINGS, ...(settingsSnap.exists ? settingsSnap.data() : {}) };
     const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
     const withdrawFees = feeSnap.exists ? feeSnap.data() : DEFAULT_FEES;
     const announcement = annSnap.exists ? annSnap.data() : { active: false };
+    const homeConfig = { ...DEFAULT_HOME_CONFIG, ...(homeCfgSnap.exists ? homeCfgSnap.data() : {}) };
 
-    res.json({ success: true, data: { 
-      appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage, 
-      supportUrl: settings.supportUrl || [], channels: settings.channels || [], minWithdraw: settings.minWithdraw, 
-      requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 20, 
-      payments, withdrawFees, announcement 
+    res.json({ success: true, data: {
+      appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage,
+      supportUrl: settings.supportUrl || [], channels: settings.channels || [], minWithdraw: settings.minWithdraw,
+      requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 20,
+      payments, withdrawFees, announcement, homeConfig
     }});
   } catch (error) { sendError(res, error, 'Could not load app configuration.'); }
 });
@@ -429,7 +436,7 @@ app.post('/api/verify-channel', telegramAuth, async (req, res) => {
     const settingsSnap = await db.collection('appConfig').doc('settings').get();
     let channels = ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'];
     if (settingsSnap.exists && Array.isArray(settingsSnap.data().channels)) channels = settingsSnap.data().channels;
-    
+
     const uniqueChannels = [...new Set(channels)];
     const missingChannels = [];
     const checkedChannels = [];
@@ -438,10 +445,10 @@ app.post('/api/verify-channel', telegramAuth, async (req, res) => {
       if (!ch) continue;
       let username = String(ch).trim();
       const isYoutube = username.includes('youtube.com') || username.includes('youtu.be');
-      
+
       if (username.includes('t.me/')) username = username.split('t.me/')[1].split('?')[0];
       username = username.replace(/[^a-zA-Z0-9_]/g, '');
-      
+
       if (!username && !isYoutube) continue;
 
       const channelName = isYoutube ? 'YouTube Channel' : `@${username}`;
@@ -637,8 +644,8 @@ app.post('/api/tasks/:id/submit', telegramAuth, async (req, res) => {
     res.json({ success: true, message: 'Task submitted for review.' });
   } catch (error) {
     if (error.message === 'ALREADY_SUBMITTED') return res.status(409).json({ success: false, error: 'You have already submitted this task.' });
-    if (error.message === 'TASK_FULL') return res.status(409).json({ success:false,error:'All task slots have been reserved.' });
-    if (error.message === 'TASK_UNAVAILABLE') return res.status(404).json({success:false,error:'Task unavailable.'});
+    if (error.message === 'TASK_FULL') return res.status(409).json({ success: false, error: 'All task slots have been reserved.' });
+    if (error.message === 'TASK_UNAVAILABLE') return res.status(404).json({ success: false, error: 'Task unavailable.' });
     sendError(res, error, 'Could not submit task.');
   }
 });
@@ -716,8 +723,14 @@ app.get('/api/ad-placements', telegramAuth, async (req, res) => {
 
 app.get('/api/live-withdrawals', telegramAuth, async (req, res) => {
   try {
-    await requireActiveUser(getDb(), req.telegramUser.id);
-    const snap = await getDb().collection('liveWithdrawals').orderBy('createdAt', 'desc').limit(20).get();
+    const db = getDb();
+    await requireActiveUser(db, req.telegramUser.id);
+    const cfgSnap = await db.collection('appConfig').doc('homeConfig').get();
+    const homeConfig = { ...DEFAULT_HOME_CONFIG, ...(cfgSnap.exists ? cfgSnap.data() : {}) };
+    if (homeConfig.liveWithdrawalsEnabled !== true) {
+      return res.json({ success: true, data: [] });
+    }
+    const snap = await db.collection('liveWithdrawals').orderBy('createdAt', 'desc').limit(20).get();
     res.json({ success: true, data: snap.docs.map(d => d.data()) });
   } catch (error) { sendError(res, error, 'Could not load live withdrawals.'); }
 });
@@ -937,7 +950,7 @@ app.post('/api/admin/live-withdrawals', adminAuth, async (req, res) => {
     const name = String(req.body.name || '').trim(); const amount = Number(req.body.amount);
     if (!name || !Number.isFinite(amount) || amount <= 0) return res.status(400).json({ success: false, error: 'Invalid name or amount' });
     const ref = getDb().collection('liveWithdrawals').doc();
-    await ref.set({ id: ref.id, name, amount, method: req.body.method || 'bKash', createdAt: new Date().toISOString() });
+    await ref.set({ id: ref.id, name, amount, method: req.body.method || 'USDT', createdAt: new Date().toISOString() });
     res.json({ success: true });
   } catch (error) { sendError(res, error, 'Could not add live withdrawal.'); }
 });
@@ -1096,6 +1109,31 @@ app.post('/api/admin/announcement', adminAuth, async (req, res) => {
   } catch (error) { sendError(res, error, 'Could not save announcement.'); }
 });
 
+// --- NEW: HOME CONFIG ADMIN ENDPOINTS ---
+app.get('/api/admin/home-config', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('homeConfig').get();
+    res.json({ success: true, data: { ...DEFAULT_HOME_CONFIG, ...(snap.exists ? snap.data() : {}) } });
+  } catch (e) { sendError(res, e, 'Could not load home config.'); }
+});
+
+app.put('/api/admin/home-config', adminAuth, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const data = {
+      staticBannerUrl: String(b.staticBannerUrl || ''),
+      staticBannerLink: String(b.staticBannerLink || ''),
+      staticBannerTitle: String(b.staticBannerTitle || ''),
+      liveWithdrawalsEnabled: b.liveWithdrawalsEnabled === true,
+      publisherButtonUrl: String(b.publisherButtonUrl || ''),
+      publisherButtonLabel: String(b.publisherButtonLabel || 'Become Publisher'),
+      updatedAt: new Date().toISOString()
+    };
+    await getDb().collection('appConfig').doc('homeConfig').set(data, { merge: true });
+    res.json({ success: true, data });
+  } catch (e) { sendError(res, e, 'Could not save home config.'); }
+});
+
 app.get('/api/admin/withdraw-fees', adminAuth, async (req, res) => {
   try {
     const snap = await getDb().collection('appConfig').doc('withdrawFees').get();
@@ -1150,7 +1188,7 @@ app.put('/api/admin/settings', adminAuth, async (req, res) => {
     };
     if (!Number.isFinite(settings.minWithdraw) || settings.minWithdraw < 1 || !Number.isFinite(settings.maxWithdraw) || settings.maxWithdraw < settings.minWithdraw) return res.status(400).json({ success: false, error: 'Invalid withdrawal limits.' });
     if (!Number.isFinite(settings.requiredReferrals) || settings.requiredReferrals < 0) return res.status(400).json({ success: false, error: 'Invalid required referrals.' });
-    
+
     await getDb().collection('appConfig').doc('settings').set({ ...settings, updatedAt: new Date().toISOString() }, { merge: true });
     res.json({ success: true, data: settings });
   } catch (error) { sendError(res, error, 'Could not save settings.'); }
@@ -1225,7 +1263,7 @@ async function verifyBinanceWebhook(req) {
 }
 
 // ==========================================
-// PUBLISHER APP API — separate interface, shared Firestore marketplace
+// PUBLISHER APP API
 // ==========================================
 app.post('/api/publisher/auth', publisherAuth, async (req, res) => {
   try {
