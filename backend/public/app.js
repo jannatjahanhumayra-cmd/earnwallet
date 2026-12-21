@@ -6,8 +6,8 @@
 const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
-try { tg?.setHeaderColor?.('#05070d'); } catch (_) {}
-try { tg?.setBackgroundColor?.('#05070d'); } catch (_) {}
+try { tg?.setHeaderColor?.('#0b0c10'); } catch (_) {}
+try { tg?.setBackgroundColor?.('#0b0c10'); } catch (_) {}
 
 const INIT = tg?.initData || '';
 
@@ -158,8 +158,8 @@ function initTheme() {
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
-  try { tg?.setHeaderColor?.(theme === 'light' ? '#f0f3fa' : '#05070d'); } catch (_) {}
-  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f0f3fa' : '#05070d'); } catch (_) {}
+  try { tg?.setHeaderColor?.(theme === 'light' ? '#f5f3ee' : '#0b0c10'); } catch (_) {}
+  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f5f3ee' : '#0b0c10'); } catch (_) {}
 
   document.querySelectorAll('.theme-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.theme === theme);
@@ -203,7 +203,7 @@ function setLanguage(lang) {
    ACCENT COLOR
    ========================================================= */
 function initAccentColor() {
-  const saved = localStorage.getItem('ew_accent') || '#7c5cff';
+  const saved = localStorage.getItem('ew_accent') || '#e6b653';
   applyAccentColor(saved);
 }
 
@@ -1380,22 +1380,32 @@ function timeAgo(dateStr) {
   return `${day} day ago`;
 }
 
+let liveItems = [], liveIdx = 0, liveTimer = null;
+function showLiveItem() {
+  const slot = el('liveFeed');
+  if (!slot || !liveItems.length) return;
+  const x = liveItems[liveIdx % liveItems.length]; liveIdx++;
+  const old = slot.querySelector('.live-item');
+  if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 380); }
+  const d = document.createElement('div');
+  d.className = 'live-item';
+  d.innerHTML = `<div style="min-width:0"><div class="live-name">${h(x.name || 'User')}</div><div class="live-meta">withdrew via ${h(x.method || 'USDT')} · ${h(timeAgo(x.createdAt))}</div></div><div class="live-amt">$${h(x.amount)}</div>`;
+  slot.appendChild(d);
+}
 async function loadLiveFeed() {
   const container = el('liveFeed');
   if (!container) return;
   try {
     const { data } = await api('/api/live-withdrawals');
-    const items = Array.isArray(data) ? data : [];
-    if (!items.length) {
-      safeHtml('liveFeed', '<div class="live-item" style="color:var(--muted)">No recent withdrawals.</div>');
+    liveItems = Array.isArray(data) ? data : [];
+    if (!liveItems.length) {
+      container.innerHTML = '<div class="live-item"><div class="live-meta">No recent withdrawals.</div></div>';
       return;
     }
-    safeHtml('liveFeed', items.map(x => `
-      <div class="live-item">
-        🟢 <b>${h(x.name || 'User')}</b> withdrew <b>$${h(x.amount)}</b> via ${h(x.method || 'USDT')}
-        <span style="color:var(--muted);font-size:10px;"> · ${h(timeAgo(x.createdAt))}</span>
-      </div>
-    `).join(''));
+    liveIdx = 0; container.innerHTML = '';
+    showLiveItem();
+    if (liveTimer) clearInterval(liveTimer);
+    liveTimer = setInterval(showLiveItem, 3000);
   } catch (_) {}
 }
 
