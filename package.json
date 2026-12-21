@@ -1,0 +1,20 @@
+{
+  "name": "earnwalletbot-user-mini-app",
+  "version": "3.0.0",
+  "description": "Earn Wallet Worker Mini App, Publisher Mini App, Admin Panel and shared marketplace backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --check server.js && node --check backend/public/app.js && node --check backend/public/effects.js && node --check backend/public/publisher.js && node --check backend/public/translate.js && node scripts/check-admin.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^12.7.0"
+  },
+  "engines": {
+    "node": ">=20 <25"
+  }
+}
