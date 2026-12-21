@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>EarnWallet</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7001">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8001">
 </head>
 <body>
 
@@ -40,6 +40,7 @@
     </div>
   </div>
   <div class="header-right">
+    <button class="pub-top" id="publisherBtn" onclick="openPublisherApp()">🚀 <span id="publisherBtnLabel">Become Publisher</span></button>
     <button class="notif-icon-btn" onclick="openNotificationsModal()" aria-label="Notifications">
       🔔<span class="notif-badge" id="notifBadge" style="display:none;">0</span>
     </button>
@@ -62,26 +63,6 @@
     <!-- 2. Static Banner (admin-controlled, non-scrollable) -->
     <div id="staticBannerWrap" style="display:none;"></div>
 
-    <!-- 3. Premium Balance Card -->
-    <div class="balance-card premium">
-      <div class="balance-card-glow"></div>
-      <div class="balance-top">
-        <div class="balance-label">Total Balance</div>
-        <div class="balance-chip">💎 USDT</div>
-      </div>
-      <div class="wallet-balance" id="homeBalance">$0.00</div>
-      <div class="balance-grid">
-        <div class="balance-box">
-          <div class="balance-box-label">📈 Today's Earn</div>
-          <div class="balance-box-value ok" id="todayEarn">$0.00</div>
-        </div>
-        <div class="balance-box">
-          <div class="balance-box-label">🏆 Total Earned</div>
-          <div class="balance-box-value" id="totalEarn">$0.00</div>
-        </div>
-      </div>
-    </div>
-
     <!-- 4. Quick Actions -->
     <div class="quick-actions">
       <div class="quick-action" onclick="switchPage('ads', document.querySelector('.nav-item[data-page=\'ads\']'))">
@@ -98,15 +79,10 @@
       </div>
     </div>
 
-    <!-- 5. Publisher Button (NEW) -->
-    <button class="publisher-btn" id="publisherBtn" style="display:none;" onclick="openPublisherApp()">
-      🚀 <span id="publisherBtnLabel">Become Publisher</span>
-    </button>
-
     <!-- 6. Live Feed -->
-    <div class="live-feed-wrapper">
-      <div class="live-feed-title">🟢 Live Withdrawals</div>
-      <div class="live-feed" id="liveFeed"><div class="live-item">Loading...</div></div>
+    <div class="live-box">
+      <div class="live-tag"><span class="live-dot"></span>LIVE</div>
+      <div class="live-slot" id="liveFeed"></div>
     </div>
   </section>
 
@@ -435,9 +411,9 @@
       <div class="settings-item">
         <div class="settings-item-left"><span class="settings-item-icon">🎨</span><span>Accent Color</span></div>
         <div class="color-picker-row" id="colorPickerRow">
-          <button class="color-dot active" style="background:#7c5cff" onclick="setAccentColor('#7c5cff', this)"></button>
-          <button class="color-dot" style="background:#22d3ee" onclick="setAccentColor('#22d3ee', this)"></button>
-          <button class="color-dot" style="background:#34d399" onclick="setAccentColor('#34d399', this)"></button>
+          <button class="color-dot active" style="background:#e6b653" onclick="setAccentColor('#e6b653', this)"></button>
+          <button class="color-dot" style="background:#38bdf8" onclick="setAccentColor('#38bdf8', this)"></button>
+          <button class="color-dot" style="background:#4ade80" onclick="setAccentColor('#4ade80', this)"></button>
           <button class="color-dot" style="background:#fb7185" onclick="setAccentColor('#fb7185', this)"></button>
           <button class="color-dot" style="background:#fbbf24" onclick="setAccentColor('#fbbf24', this)"></button>
         </div>
