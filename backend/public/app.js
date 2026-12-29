@@ -1,6 +1,6 @@
 /* =========================================================
-   EarnWallet - User App Logic v1.4.2 (AURORA GLASS PREMIUM)
-   Features: 1-4, 13-30 + Premium Effects Integration + Fullscreen (debug + fallback)
+   EarnWallet - User App Logic v1.4.3 (AURORA GLASS PREMIUM)
+   Features: 1-4, 13-30 + Premium Effects Integration + Fullscreen
    ========================================================= */
 
 const tg = window.Telegram?.WebApp;
@@ -37,18 +37,8 @@ const state = {
 
 /* =========================================================
    FULLSCREEN (Telegram Bot API 8.0+)
+   Triggered only from the profile menu button (direct user tap).
    ========================================================= */
-function fsInfo() {
-  return {
-    version: tg?.version,
-    platform: tg?.platform,
-    hasRequestFullscreen: typeof tg?.requestFullscreen,
-    hasExitFullscreen: typeof tg?.exitFullscreen,
-    isVersionAtLeast8: (() => { try { return tg?.isVersionAtLeast?.('8.0'); } catch (_) { return 'error'; } })(),
-    isFullscreen: tg?.isFullscreen
-  };
-}
-
 function canUseFullscreen() {
   try {
     return !!(tg && typeof tg.requestFullscreen === 'function' &&
@@ -60,7 +50,10 @@ function canUseFullscreen() {
 }
 
 function enableFullscreen() {
-  if (!tg) { toast('Telegram ar khuje paoa jachhe na', 'error'); return false; }
+  if (!tg) {
+    toast('Telegram ar khuje paoa jachhe na', 'error');
+    return false;
+  }
   if (!canUseFullscreen()) {
     toast('Ei Telegram version e fullscreen support nei. Telegram update korun.', 'error');
     return false;
@@ -84,21 +77,14 @@ function toggleFullscreen() {
   haptic('light');
   if (tg?.isFullscreen) exitFullscreen();
   else enableFullscreen();
-  setTimeout(updateFullscreenMenuLabel, 400);
 }
 
-// Telegram fullscreen user action (tap) chaye, tai first tap-e ekbar try korbe
-function initFullscreenOnFirstTap() {
-  if (!canUseFullscreen()) return;
-  const once = () => {
-    enableFullscreen();
-    document.removeEventListener('click', once, true);
-    setTimeout(updateFullscreenMenuLabel, 400);
-  };
-  document.addEventListener('click', once, true);
+function updateFullscreenMenuLabel() {
+  const label = el('fsMenuLabel');
+  if (label) label.textContent = tg?.isFullscreen ? 'Exit Full Screen' : 'Full Screen';
 }
 
-// Profile menu-te automatic "Full Screen" button add korbe (index.html change lagbe na)
+// Profile menu-te "Full Screen" item inject korbe (index.html change lagbe na)
 function injectFullscreenMenuItem() {
   const menu = document.querySelector('#page-profile .menu-card');
   if (!menu || el('fsMenuItem')) return;
@@ -118,16 +104,17 @@ function injectFullscreenMenuItem() {
   updateFullscreenMenuLabel();
 }
 
-function updateFullscreenMenuLabel() {
-  const label = el('fsMenuLabel');
-  if (label) label.textContent = tg?.isFullscreen ? 'Exit Full Screen' : 'Full Screen';
-}
-
-// Debug: Telegram er info dekhabe (kaj hole pore remove korben)
-function showFullscreenDebug() {
-  const info = fsInfo();
-  console.log('TG DEBUG', info);
-  alert(JSON.stringify(info, null, 2));
+// Telegram fullscreen state change ar failure event subscribe korbe
+function initFullscreenEvents() {
+  if (!tg || typeof tg.onEvent !== 'function') return;
+  try {
+    tg.onEvent('fullscreenChanged', updateFullscreenMenuLabel);
+    tg.onEvent('fullscreenFailed', (ev) => {
+      const reason = ev?.error || 'unknown';
+      toast('Fullscreen failed: ' + String(reason).slice(0, 120), 'error');
+      updateFullscreenMenuLabel();
+    });
+  } catch (_) {}
 }
 
 /* =========================================================
@@ -1817,10 +1804,7 @@ window.addEventListener('load', async () => {
   initTheme();
   initLanguage();
   initAccentColor();
-  initFullscreenOnFirstTap();
-
-  // DEBUG: 1.5 second por Telegram info alert dekhabe. Kaj hole ei block remove korben.
-  setTimeout(showFullscreenDebug, 1500);
+  initFullscreenEvents();
 
   if (!tg) {
     safeSet('loader', '❌ Open this app from Telegram');
