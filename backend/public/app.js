@@ -1,7 +1,6 @@
-
 /* =========================================================
-   EarnWallet - User App Logic v1.4.0 (AURORA GLASS PREMIUM)
-   Features: 1-4, 13-30 + Premium Effects Integration
+   EarnWallet - User App Logic v1.4.1 (AURORA GLASS PREMIUM)
+   Features: 1-4, 13-30 + Premium Effects Integration + Fullscreen
    ========================================================= */
 
 const tg = window.Telegram?.WebApp;
@@ -37,21 +36,53 @@ const state = {
 };
 
 /* =========================================================
-   SAFE HELPERS
-  // ===== FULLSCREEN =====
-function enableFullscreen() {
+   FULLSCREEN (Telegram Bot API 8.0+)
+   ========================================================= */
+function canUseFullscreen() {
   try {
-    if (tg?.isVersionAtLeast?.('8.0') && typeof tg.requestFullscreen === 'function') {
-      tg.requestFullscreen();
-    }
+    return !!(tg && typeof tg.requestFullscreen === 'function' &&
+              typeof tg.isVersionAtLeast === 'function' &&
+              tg.isVersionAtLeast('8.0'));
+  } catch (_) {
+    return false;
+  }
+}
+
+function enableFullscreen() {
+  if (!canUseFullscreen()) return false;
+  try {
+    tg.requestFullscreen();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function exitFullscreen() {
+  try {
+    if (tg && typeof tg.exitFullscreen === 'function') tg.exitFullscreen();
   } catch (_) {}
 }
 
-// Telegram-e user action (click/tap) hole browser block korte pare, tai ekta tap-e call hobe
-document.addEventListener('click', function once() {
-  enableFullscreen();
-  document.removeEventListener('click', once);
-}, { once: true }); ========================================================= */
+function toggleFullscreen() {
+  haptic('light');
+  if (tg?.isFullscreen) exitFullscreen();
+  else enableFullscreen();
+}
+
+// Telegram fullscreen user action (tap) dore kaj kore, tai first tap-e ekbar call hobe
+function initFullscreenOnFirstTap() {
+  if (!canUseFullscreen()) return;
+  const once = () => {
+    enableFullscreen();
+    document.removeEventListener('click', once, true);
+  };
+  document.addEventListener('click', once, true);
+}
+
+/* =========================================================
+   SAFE HELPERS
+   ========================================================= */
 const el = (id) => document.getElementById(id);
 
 function h(s) {
@@ -1735,6 +1766,7 @@ window.addEventListener('load', async () => {
   initTheme();
   initLanguage();
   initAccentColor();
+  initFullscreenOnFirstTap();
 
   if (!tg) {
     safeSet('loader', '❌ Open this app from Telegram');
@@ -1779,5 +1811,8 @@ window.openBannerLink = openBannerLink;
 window.goToBanner = goToBanner;
 window.openStaticBanner = openStaticBanner;
 window.openPublisherApp = openPublisherApp;
+window.toggleFullscreen = toggleFullscreen;
+window.enableFullscreen = enableFullscreen;
+window.exitFullscreen = exitFullscreen;
 window.haptic = haptic;
 window.toast = toast;
