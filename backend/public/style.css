@@ -169,3 +169,8 @@ main{padding:0 16px}.page{display:none}.page.active{display:block;animation:fade
 .offline-banner{display:none;position:fixed;top:84px;left:16px;right:16px;z-index:300;padding:11px 14px;border-radius:16px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;align-items:center;gap:8px}
 .back-to-top{display:none;position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:rgba(14,21,48,.9);border:1px solid rgba(61,245,193,.35);color:var(--mint);font-size:18px;z-index:90;cursor:pointer}
 .ew-enter{animation:fade .4s ease both}
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();   // app ta poro screen jure khulbe
+</script>
