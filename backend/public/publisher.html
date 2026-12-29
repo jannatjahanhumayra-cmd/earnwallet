@@ -2,46 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07130e">
 <title>Earn Wallet Publisher</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="publisher.css?v=8001">
+<link rel="stylesheet" href="publisher.css?v=9001">
 </head>
 <body>
 <div class="app-shell">
-  <header class="topbar">
-    <a class="brand" href="/publisher">
-      <span class="brand-mark">EW</span>
-      <span>Earn Wallet <small>Publisher Studio</small></span>
-    </a>
-    <div class="profile-chip">
-      <span id="publisherAvatar">P</span>
-      <span id="publisherName">Publisher</span>
-    </div>
-  </header>
-
   <main>
     <!-- HERO -->
     <section class="hero">
-      <div>
-        <p class="eyebrow">CAMPAIGN CONTROL CENTER</p>
-        <h1>Reach real people.<br><em>Get things done.</em></h1>
-        <p class="hero-copy">Launch tasks, manage submissions and track every dollar from one clean workspace.</p>
-        <button class="primary-btn" onclick="openCreate()">＋ Create a campaign</button>
+      <div class="hero-top">
+        <div class="avatar" id="publisherAvatar">P</div>
+        <div class="hero-user">
+          <span class="eyebrow">Publisher Studio</span>
+          <span class="greet">Hi, <b id="publisherName">Publisher</b> 👋</span>
+        </div>
       </div>
-      <div class="hero-orbit">
-        <div class="orbit-core">EW</div>
-        <span class="orbit-dot dot-a">↗</span>
-        <span class="orbit-dot dot-b">✓</span>
-        <span class="orbit-dot dot-c">$</span>
-      </div>
+      <h1>Reach real people.<br><em>Get things done.</em></h1>
+      <p class="hero-copy">Launch tasks, manage submissions and track every dollar.</p>
+      <button class="primary-btn" onclick="openCreate()">＋ Create a campaign</button>
     </section>
 
     <!-- STATS -->
     <section class="stats-grid">
-      <article class="stat-card">
+      <article class="stat-card accent">
         <span>Available balance</span>
         <strong id="balanceValue">$0.00</strong>
         <small>Ready to spend</small>
@@ -49,10 +38,10 @@
       <article class="stat-card">
         <span>Total deposited</span>
         <strong id="depositedValue">$0.00</strong>
-        <small>Verified deposits</small>
+        <small>Verified</small>
       </article>
       <article class="stat-card">
-        <span>Total campaign spend</span>
+        <span>Campaign spend</span>
         <strong id="spentValue">$0.00</strong>
         <small>Reserved budgets</small>
       </article>
@@ -66,10 +55,10 @@
     <!-- CAMPAIGNS -->
     <section class="section-head">
       <div>
-        <p class="eyebrow">WORKSPACE</p>
+        <p class="eyebrow">Workspace</p>
         <h2>Your campaigns</h2>
       </div>
-      <button class="soft-btn" onclick="loadAll()">↻ Refresh</button>
+      <button class="soft-btn" onclick="loadAll()">↻</button>
     </section>
     <div id="campaignList" class="campaign-list">
       <div class="empty-state">Loading campaigns…</div>
@@ -78,7 +67,7 @@
     <!-- SUBMISSIONS -->
     <section class="section-head">
       <div>
-        <p class="eyebrow">QUALITY CONTROL</p>
+        <p class="eyebrow">Quality control</p>
         <h2>Worker submissions</h2>
       </div>
       <span class="count-pill" id="pendingCount">0 pending</span>
@@ -90,35 +79,31 @@
     <!-- DEPOSIT -->
     <section class="section-head">
       <div>
-        <p class="eyebrow">FUNDING</p>
+        <p class="eyebrow">Funding</p>
         <h2>Deposit balance</h2>
       </div>
     </section>
     <div class="deposit-card">
-      <div>
-        <h3>Manual deposit</h3>
-        <p>Send USDT to the address below, then submit your transaction ID. Your balance is credited after an admin verifies the payment.</p>
-      </div>
+      <p class="hint">Send USDT to the address below, then submit your transaction ID. Balance is credited after admin verification.</p>
       <div class="deposit-form">
         <label for="depositMethod">Payment method</label>
         <select id="depositMethod" onchange="renderMethod()"></select>
-        <div id="methodBox" class="hint"></div>
+        <div id="methodBox" class="method-box"></div>
         <label for="depositAmount">Amount sent (USDT)</label>
         <div class="amount-row"><span>$</span><input id="depositAmount" type="number" min="1" step="0.01" placeholder="25.00"></div>
         <label for="depositTxid">Transaction ID / hash</label>
         <input id="depositTxid" type="text" maxlength="120" placeholder="Paste your transaction ID">
         <label for="depositNote">Note (optional)</label>
         <input id="depositNote" type="text" maxlength="300" placeholder="Sender name or wallet">
-        <button class="primary-btn" onclick="requestDeposit()">Submit deposit request</button>
+        <button class="primary-btn full-btn" onclick="requestDeposit()">Submit deposit request</button>
       </div>
-      <p class="hint" id="depositHint">Requests are usually reviewed within a few hours.</p>
     </div>
     <div id="depositList" class="transaction-list"></div>
 
     <!-- TRANSACTIONS -->
     <section class="section-head">
       <div>
-        <p class="eyebrow">ACCOUNT ACTIVITY</p>
+        <p class="eyebrow">Account activity</p>
         <h2>Recent transactions</h2>
       </div>
     </section>
@@ -127,22 +112,26 @@
     </div>
   </main>
 
-  <!-- MOBILE NAV -->
+  <!-- BOTTOM NAV -->
   <nav class="mobile-nav">
-    <a href="#" class="active">⌂<small>Overview</small></a>
-    <a href="#campaignList">▤<small>Campaigns</small></a>
-    <a href="#submissionList">✓<small>Reviews</small></a>
-    <a href="#depositAmount">＋<small>Deposit</small></a>
+    <a href="#" class="active"><span>⌂</span><small>Home</small></a>
+    <a href="#campaignList"><span>▤</span><small>Campaigns</small></a>
+    <a href="#submissionList"><span>✓</span><small>Reviews</small></a>
+    <a href="#depositAmount"><span>＋</span><small>Deposit</small></a>
   </nav>
 </div>
 
 <!-- CREATE MODAL -->
 <div class="modal-backdrop" id="createModal" aria-hidden="true">
   <div class="modal">
-    <button class="close-btn" onclick="closeCreate()">×</button>
-    <p class="eyebrow">NEW CAMPAIGN</p>
-    <h2>Create a task</h2>
-    <p class="modal-copy">Set the worker reward and slots. Your full budget is reserved when you publish.</p>
+    <div class="sheet-handle"></div>
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">New campaign</p>
+        <h2>Create a task</h2>
+      </div>
+      <button class="close-btn" onclick="closeCreate()">×</button>
+    </div>
     <form id="createForm">
       <label>Campaign title
         <input id="taskTitle" maxlength="100" required placeholder="e.g. Subscribe to our channel">
@@ -168,7 +157,7 @@
         <textarea id="taskInstruction" rows="4" required placeholder="Explain exactly what workers must do and what proof to submit."></textarea>
       </label>
       <div class="form-two">
-        <label>Reward per worker ($)
+        <label>Reward / worker ($)
           <input id="taskReward" type="number" min="0.01" step="0.01" required placeholder="0.25">
         </label>
         <label>Worker slots
@@ -179,7 +168,7 @@
         <input id="requiresProof" type="checkbox" checked> Require proof from workers
       </label>
       <div class="budget-preview">
-        <span>Estimated total budget</span>
+        <span>Estimated budget</span>
         <strong id="budgetPreview">$0.00</strong>
         <small id="budgetBreakdown">Platform fee is calculated using Admin settings.</small>
       </div>
@@ -191,6 +180,6 @@
 
 <div class="toast" id="toast"></div>
 <script src="translate.js?v=1"></script>
-<script src="publisher.js?v=7001"></script>
+<script src="publisher.js?v=8001"></script>
 </body>
 </html>
