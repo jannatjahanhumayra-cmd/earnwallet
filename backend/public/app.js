@@ -1,17 +1,3 @@
-// ===== FULLSCREEN =====
-function enableFullscreen() {
-  try {
-    if (tg?.isVersionAtLeast?.('8.0') && typeof tg.requestFullscreen === 'function') {
-      tg.requestFullscreen();
-    }
-  } catch (_) {}
-}
-
-// Telegram-e user action (click/tap) hole browser block korte pare, tai ekta tap-e call hobe
-document.addEventListener('click', function once() {
-  enableFullscreen();
-  document.removeEventListener('click', once);
-}, { once: true });
 
 /* =========================================================
    EarnWallet - User App Logic v1.4.0 (AURORA GLASS PREMIUM)
@@ -52,7 +38,20 @@ const state = {
 
 /* =========================================================
    SAFE HELPERS
-   ========================================================= */
+  // ===== FULLSCREEN =====
+function enableFullscreen() {
+  try {
+    if (tg?.isVersionAtLeast?.('8.0') && typeof tg.requestFullscreen === 'function') {
+      tg.requestFullscreen();
+    }
+  } catch (_) {}
+}
+
+// Telegram-e user action (click/tap) hole browser block korte pare, tai ekta tap-e call hobe
+document.addEventListener('click', function once() {
+  enableFullscreen();
+  document.removeEventListener('click', once);
+}, { once: true }); ========================================================= */
 const el = (id) => document.getElementById(id);
 
 function h(s) {
