@@ -1,1856 +1,1516 @@
-/* =========================================================
-   EarnWallet - User App Logic v1.4.3 (AURORA GLASS PREMIUM)
-   Features: 1-4, 13-30 + Premium Effects Integration + Fullscreen
-   ========================================================= */
+/**
+ * EarnWallet server
+ * - Worker Mini App API   : /api/*
+ * - Publisher Mini App API: /api/publisher/*
+ * - Admin panel API       : /api/admin/*  (Bearer session token)
+ * Configuration comes from environment variables (see RENDER_SETUP_BN.md).
+ */
+require('dotenv').config();
 
-const tg = window.Telegram?.WebApp;
-tg?.ready();
-tg?.expand();
-try { tg?.setHeaderColor?.('#0b0c10'); } catch (_) {}
-try { tg?.setBackgroundColor?.('#0b0c10'); } catch (_) {}
+const express = require('express');
+const path = require('path');
+const cors = require('cors');
+const crypto = require('crypto');
+const admin = require('firebase-admin');
 
-const INIT = tg?.initData || '';
+const app = express();
+const PORT = process.env.PORT || 10000;
+const PUBLIC_DIR = path.join(__dirname, 'backend', 'public');
 
-/* ---------- Global State ---------- */
-const state = {
-  user: {},
-  config: {},
-  ads: [],
-  tasks: [],
-  banners: [],
-  channels: [],
-  wallet: { main: 0, bonus: 0, pending: 0, activeTab: 'main' },
-  currentAd: null,
-  currentTask: null,
-  uploadedImageBase64: null,
-  filterType: 'all',
-  adsFilterType: 'all',
-  historyFilter: 'all',
-  historyCache: [],
-  adInterval: null,
-  bannerIndex: 0,
-  bannerTimer: null,
-  notifCount: 0,
-  booted: false,
-  lastAnnouncementShown: null
-};
-
-/* =========================================================
-   FULLSCREEN (Telegram Bot API 8.0+)
-   Triggered only from the profile menu button (direct user tap).
-   ========================================================= */
-function canUseFullscreen() {
-  try {
-    return !!(tg && typeof tg.requestFullscreen === 'function' &&
-              typeof tg.isVersionAtLeast === 'function' &&
-              tg.isVersionAtLeast('8.0'));
-  } catch (_) {
-    return false;
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(cors());
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  if (req.path === '/admin' || req.path.startsWith('/api/admin')) {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cache-Control', 'no-store');
   }
-}
-
-function enableFullscreen() {
-  if (!tg) {
-    toast('Telegram ar khuje paoa jachhe na', 'error');
-    return false;
-  }
-  if (!canUseFullscreen()) {
-    toast('Ei Telegram version e fullscreen support nei. Telegram update korun.', 'error');
-    return false;
-  }
-  try {
-    tg.requestFullscreen();
-    return true;
-  } catch (e) {
-    toast('Fullscreen failed: ' + String(e?.message || e).slice(0, 120), 'error');
-    return false;
-  }
-}
-
-function exitFullscreen() {
-  try {
-    if (tg && typeof tg.exitFullscreen === 'function') tg.exitFullscreen();
-  } catch (_) {}
-}
-
-function toggleFullscreen() {
-  haptic('light');
-  if (tg?.isFullscreen) exitFullscreen();
-  else enableFullscreen();
-}
-
-function updateFullscreenMenuLabel() {
-  const label = el('fsMenuLabel');
-  if (label) label.textContent = tg?.isFullscreen ? 'Exit Full Screen' : 'Full Screen';
-}
-
-// Profile menu-te "Full Screen" item inject korbe (index.html change lagbe na)
-function injectFullscreenMenuItem() {
-  const menu = document.querySelector('#page-profile .menu-card');
-  if (!menu || el('fsMenuItem')) return;
-
-  const item = document.createElement('div');
-  item.className = 'menu-item';
-  item.id = 'fsMenuItem';
-  item.onclick = toggleFullscreen;
-  item.innerHTML = `
-    <div class="menu-left">
-      <span class="menu-icon"><svg class="i"><use href="#i-info"/></svg></span>
-      <span id="fsMenuLabel">Full Screen</span>
-    </div>
-    <svg class="i menu-arrow"><use href="#i-chev"/></svg>
-  `;
-  menu.appendChild(item);
-  updateFullscreenMenuLabel();
-}
-
-// Telegram fullscreen state change ar failure event subscribe korbe
-function initFullscreenEvents() {
-  if (!tg || typeof tg.onEvent !== 'function') return;
-  try {
-    tg.onEvent('fullscreenChanged', updateFullscreenMenuLabel);
-    tg.onEvent('fullscreenFailed', (ev) => {
-      const reason = ev?.error || 'unknown';
-      toast('Fullscreen failed: ' + String(reason).slice(0, 120), 'error');
-      updateFullscreenMenuLabel();
-    });
-  } catch (_) {}
-}
-
-/* =========================================================
-   SAFE HELPERS
-   ========================================================= */
-const el = (id) => document.getElementById(id);
-
-function h(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
-}
-
-function fmt(n) {
-  return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-}
-
-function toUSD(coins, digits = 2) {
-  return (Number(coins) / 100).toFixed(digits);
-}
-
-function safeSet(id, text) {
-  const node = el(id);
-  if (!node) return false;
-  node.textContent = text;
-  return true;
-}
-
-function safeHtml(id, html) {
-  const node = el(id);
-  if (!node) return false;
-  node.innerHTML = html;
-  return true;
-}
-
-function safeShow(id, display = 'block') {
-  const node = el(id);
-  if (!node) return false;
-  node.style.display = display;
-  return true;
-}
-
-function safeOnclickId(s) {
-  return String(s ?? '').replace(/[^a-zA-Z0-9_\-]/g, '');
-}
-
-/* =========================================================
-   TOAST
-   ========================================================= */
-function toast(msg, type = 'info') {
-  if (window.showToast) {
-    const map = { success: 'success', error: 'error', warning: 'warning', info: 'info' };
-    window.showToast(String(msg), map[type] || 'info');
-    return;
-  }
-  const div = document.createElement('div');
-  div.textContent = String(msg).slice(0, 200);
-  const bg = type === 'error' ? '#fb7185'
-           : type === 'success' ? '#34d399'
-           : '#121a2a';
-  div.style.cssText = `
-    position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
-    background:${bg};color:#fff;padding:10px 18px;border-radius:10px;
-    font-size:12px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);
-    border:1px solid rgba(255,255,255,0.15);max-width:90%;
-    word-break:break-word;pointer-events:none;text-align:center;
-  `;
-  document.body.appendChild(div);
-  setTimeout(() => {
-    div.style.transition = 'opacity 0.3s';
-    div.style.opacity = '0';
-    setTimeout(() => div.remove(), 300);
-  }, 2500);
-}
-
-/* ========== HAPTIC FEEDBACK ========== */
-function haptic(type = 'light') {
-  try {
-    if (!tg?.HapticFeedback) return;
-    if (type === 'success' || type === 'error' || type === 'warning') {
-      tg.HapticFeedback.notificationOccurred(type);
-    } else {
-      tg.HapticFeedback.impactOccurred(type);
-    }
-  } catch (_) {}
-}
-
-/* =========================================================
-   API HELPER
-   ========================================================= */
-async function api(path, opts = {}) {
-  if (!INIT) throw new Error('Open from Telegram bot');
-
-  const res = await fetch(path, {
-    ...opts,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `tma ${INIT}`,
-      ...(opts.headers || {})
-    },
-    cache: 'no-store'
-  });
-
-  let data = {};
-  try { data = await res.json(); } catch (_) {}
-
-  if (!res.ok || data.success === false) {
-    const err = new Error(data.error || `API Error (${res.status})`);
-    err.status = res.status;
-    err.payload = data;
-    throw err;
-  }
-  return data;
-}
-
-/* =========================================================
-   THEME (Dark/Light)
-   ========================================================= */
-function initTheme() {
-  const saved = localStorage.getItem('ew_theme') || 'dark';
-  applyTheme(saved);
-}
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
-  try { tg?.setHeaderColor?.(theme === 'light' ? '#f5f3ee' : '#0b0c10'); } catch (_) {}
-  try { tg?.setBackgroundColor?.(theme === 'light' ? '#f5f3ee' : '#0b0c10'); } catch (_) {}
-
-  document.querySelectorAll('.theme-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.theme === theme);
-  });
-}
-
-function setTheme(theme) {
-  haptic('light');
-  localStorage.setItem('ew_theme', theme);
-  localStorage.setItem('theme_manual', '1');
-  applyTheme(theme);
-}
-
-/* =========================================================
-   LANGUAGE SWITCHER
-   ========================================================= */
-const LANG_STRINGS = {
-  en: { welcome: 'Welcome', balance: 'Balance', home: 'Home', tasks: 'Tasks', rank: 'Rank', ads: 'Ads', refer: 'Refer', profile: 'Profile', withdraw: 'Withdraw', support: 'Support', notifications: 'Notifications' },
-  bn: { welcome: 'স্বাগতম', balance: 'ব্যালেন্স', home: 'হোম', tasks: 'টাস্ক', rank: 'র‍্যাংক', ads: 'বিজ্ঞাপন', refer: 'রেফার', profile: 'প্রোফাইল', withdraw: 'উত্তোলন', support: 'সাপোর্ট', notifications: 'নোটিফিকেশন' },
-  hi: { welcome: 'स्वागत है', balance: 'बैलेंस', home: 'होम', tasks: 'टास्क', rank: 'रैंक', ads: 'विज्ञापन', refer: 'रेफर', profile: 'प्रोफ़ाइल', withdraw: 'निकासी', support: 'सहायता', notifications: 'सूचनाएं' }
-};
-
-function t(key) {
-  const lang = localStorage.getItem('ew_lang') || 'en';
-  return (LANG_STRINGS[lang] || LANG_STRINGS.en)[key] || key;
-}
-
-function initLanguage() {
-  const saved = localStorage.getItem('ew_lang') || 'en';
-  const select = el('langSelect');
-  if (select) select.value = saved;
-}
-
-function setLanguage(lang) {
-  haptic('light');
-  localStorage.setItem('ew_lang', lang);
-  toast(`Language set to ${lang === 'bn' ? 'বাংলা' : lang === 'hi' ? 'हिन्दी' : 'English'}`);
-}
-
-/* =========================================================
-   ACCENT COLOR
-   ========================================================= */
-function initAccentColor() {
-  const saved = localStorage.getItem('ew_accent') || '#e6b653';
-  applyAccentColor(saved);
-}
-
-function applyAccentColor(color) {
-  const hex = color.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  const lighter = `#${Math.min(255, r + 30).toString(16).padStart(2, '0')}${Math.min(255, g + 30).toString(16).padStart(2, '0')}${Math.min(255, b + 30).toString(16).padStart(2, '0')}`;
-
-  document.documentElement.style.setProperty('--accent', color);
-  document.documentElement.style.setProperty('--accent-light', lighter);
-  document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.25)`);
-  document.documentElement.style.setProperty('--accent-glow-strong', `rgba(${r},${g},${b},0.45)`);
-
-  document.querySelectorAll('.color-dot').forEach(dot => {
-    dot.classList.toggle('active', dot.style.background && dot.style.background.includes(color));
-  });
-}
-
-function setAccentColor(color, btn) {
-  haptic('light');
-  localStorage.setItem('ew_accent', color);
-  applyAccentColor(color);
-  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-}
-
-/* =========================================================
-   MODAL OPEN/CLOSE
-   ========================================================= */
-function openModal(id) {
-  haptic('light');
-  const node = el(id);
-  if (!node) return;
-  node.classList.add('active');
-}
-
-function closeModal(id) {
-  const node = el(id);
-  if (!node) return;
-  node.classList.remove('active');
-
-  if (id === 'adModal' && state.adInterval) {
-    clearInterval(state.adInterval);
-    state.adInterval = null;
-  }
-}
-
-document.addEventListener('click', (e) => {
-  if (e.target.classList.contains('modal')) {
-    e.target.classList.remove('active');
-    if (e.target.id === 'adModal' && state.adInterval) {
-      clearInterval(state.adInterval);
-      state.adInterval = null;
-    }
-  }
+  next();
 });
-
-/* =========================================================
-   PULL TO REFRESH
-   ========================================================= */
-let pullStartY = 0;
-let pullActive = false;
-let pullTriggered = false;
-
-function initPullToRefresh() {
-  const indicator = el('pullRefreshIndicator');
-  if (!indicator) return;
-
-  document.addEventListener('touchstart', (e) => {
-    if (window.scrollY === 0 && e.touches.length === 1) {
-      pullStartY = e.touches[0].clientY;
-      pullActive = true;
-      pullTriggered = false;
-    }
-  }, { passive: true });
-
-  document.addEventListener('touchmove', (e) => {
-    if (!pullActive) return;
-    const dy = e.touches[0].clientY - pullStartY;
-    if (dy > 0 && window.scrollY === 0) {
-      const pull = Math.min(dy * 0.5, 100);
-      indicator.style.transform = `translate(-50%, ${pull - 100}px)`;
-      if (pull > 60 && !pullTriggered) {
-        indicator.classList.add('active');
-      }
-    }
-  }, { passive: true });
-
-  document.addEventListener('touchend', () => {
-    if (!pullActive) return;
-    pullActive = false;
-
-    const transform = indicator.style.transform;
-    if (transform && indicator.classList.contains('active')) {
-      pullTriggered = true;
-      haptic('medium');
-      refreshAppData();
-      setTimeout(() => {
-        indicator.classList.remove('active');
-        indicator.style.transform = 'translate(-50%, -100px)';
-      }, 800);
-    } else {
-      indicator.style.transform = 'translate(-50%, -100px)';
-    }
-  }, { passive: true });
-}
-
-async function refreshAppData() {
-  try {
-    await loadProfile();
-    await Promise.allSettled([
-      loadLiveFeed(), loadBanners(), loadNotifications(),
-      loadAdsForPage(), loadTasks(), loadLeaderboard(), loadReferrals()
-    ]);
-    toast('Refreshed!', 'success');
-  } catch (_) {
-    toast('Refresh failed', 'error');
-  }
-}
-
-/* =========================================================
-   SKELETON HELPERS
-   ========================================================= */
-function showSkeleton(containerId, count = 2) {
-  const container = el(containerId);
-  if (!container) return;
-  container.innerHTML = Array(count).fill('<div class="skeleton-card"></div>').join('');
-}
-
-function showSkeletonRows(containerId, count = 3) {
-  const container = el(containerId);
-  if (!container) return;
-  container.innerHTML = Array(count).fill('<div class="skeleton-row"></div>').join('');
-}
-
-/* =========================================================
-   CHANNEL GATE
-   ========================================================= */
-async function checkChannelGate() {
-  try {
-    const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
-    return {
-      joined: res.joined === true,
-      channels: Array.isArray(res.channels) ? res.channels : [],
-      missing: Array.isArray(res.missing) ? res.missing : []
-    };
-  } catch (e) {
-    return { joined: false, channels: [], missing: [], error: e.message };
-  }
-}
-
-async function renderChannelGate(channels) {
-  const container = el('gateChannelList');
-  if (!container) return;
-
-  let list = channels;
-  if (!list || !list.length) {
-    try {
-      const cfg = state.config.channels || [];
-      list = cfg.map(c => ({ url: c, name: extractChannelName(c), joined: false }));
-    } catch (_) { list = []; }
-  }
-
-  if (!list.length) {
-    container.innerHTML = '<p class="muted" style="font-size:12px;">No channels configured. Please contact support.</p>';
-    return;
-  }
-
-  container.innerHTML = list.map((ch) => {
-    const url = typeof ch === 'string' ? ch : (ch.url || '');
-    const name = typeof ch === 'string' ? extractChannelName(ch) : (ch.name || extractChannelName(url));
-    const joined = ch.joined === true;
-    return `
-      <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="gate-channel-item" onclick="haptic('light')">
-        <span class="gate-ch-icon">${joined ? '✅' : '📢'}</span>
-        <span class="gate-ch-name">${h(name)}</span>
-        <span class="gate-ch-arrow">›</span>
-      </a>
-    `;
-  }).join('');
-}
-
-function extractChannelName(url) {
-  if (!url) return 'Channel';
-  const s = String(url);
-  if (s.includes('t.me/')) {
-    const name = s.split('t.me/')[1].split('?')[0].replace(/^@/, '');
-    return '@' + name;
-  }
-  if (s.includes('youtube.com/') || s.includes('youtu.be/')) return 'YouTube Channel';
-  return 'Channel';
-}
-
-async function verifyChannel() {
-  const btn = el('verifyBtn');
-  const msg = el('verifyMsg');
-  if (!btn || !msg) return;
-
-  haptic('medium');
-  btn.textContent = 'Verifying...';
-  btn.disabled = true;
-  msg.textContent = '';
-  msg.style.color = 'var(--text-muted)';
-
-  try {
-    const res = await api('/api/verify-channel', { method: 'POST', body: '{}' });
-    if (res.joined) {
-      msg.textContent = '✅ Verified! Loading...';
-      msg.style.color = 'var(--success)';
-      haptic('success');
-      safeShow('channelGate', 'none');
-      safeShow('loader', 'flex');
-      state.booted = false;
-      boot();
-    } else {
-      const missing = Array.isArray(res.missing) ? res.missing.join(', ') : '';
-      throw new Error(missing ? `Please join: ${missing}` : (res.error || 'Join all channels first.'));
-    }
-  } catch (e) {
-    msg.style.color = 'var(--danger)';
-    msg.textContent = String(e.message || 'Verification failed').slice(0, 200);
-    btn.textContent = 'Try Again';
-    btn.disabled = false;
-    haptic('error');
-  }
-}
-
-/* =========================================================
-   BOOT
-   ========================================================= */
-async function boot() {
-  if (state.booted) return;
-  state.booted = true;
-
-  if (!INIT) {
-    safeSet('loader', '❌ Open from Telegram Bot.');
-    return;
-  }
-
-  try {
-    await api('/api/auth', { method: 'POST', body: '{}' });
-
-    const cfg = await api('/api/app-config');
-    state.config = cfg.data || {};
-
-    if (state.config.maintenance) {
-      safeHtml('loader', `🛠 Maintenance<br><span style="font-size:14px;color:#888;margin-top:10px;display:block;">${h(state.config.maintenanceMessage)}</span>`);
-      return;
-    }
-
-    state.channels = Array.isArray(state.config.channels) ? state.config.channels : [];
-
-    const gateRes = await checkChannelGate();
-    if (!gateRes.joined) {
-      await renderChannelGate(gateRes.channels.length ? gateRes.channels : null);
-      safeShow('loader', 'none');
-      safeShow('channelGate', 'flex');
-      return;
-    }
-
-    await loadProfile();
-
-    safeShow('loader', 'none');
-    safeShow('app-header', 'flex');
-    safeShow('app-main', 'block');
-    safeShow('app-nav', 'flex');
-    safeShow('floatingButtons', 'flex');
-
-    loadStaticBanner();
-    setupPublisherButton();
-    injectFullscreenMenuItem();
-
-    await Promise.allSettled([
-      loadLiveFeed(),
-      loadBanners(),
-      loadAdsForPage(),
-      loadTasks(),
-      loadReferrals(),
-      loadWallet(),
-      loadNotifications(),
-      loadLeaderboard(),
-      loadFaq(),
-      loadChatMessages()
-    ]);
-
-    updatePaymentOptions();
-    initTheme();
-    initLanguage();
-    initAccentColor();
-    initPullToRefresh();
-    setInterval(loadLiveFeed, 60000);
-
-    setTimeout(checkAnnouncementPopup, 1500);
-
-  } catch (e) {
-    console.error('Boot failed:', e);
-    if (e.status === 503) {
-      safeHtml('loader', `🛠 ${h(e.message || 'Maintenance')}`);
-    } else if (e.status === 403) {
-      safeSet('loader', '❌ ' + String(e.message || 'Access denied').slice(0, 200));
-    } else {
-      safeSet('loader', '❌ Error: ' + String(e.message || 'Unknown').slice(0, 200));
-    }
-    state.booted = false;
-  }
-}
-
-/* =========================================================
-   PROFILE
-   ========================================================= */
-async function loadProfile() {
-  const { data } = await api('/api/me');
-  state.user = data;
-
-  const picUrl = (typeof data.photoUrl === 'string' && data.photoUrl.startsWith('https://'))
-    ? data.photoUrl
-    : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(data.firstName || 'U') + '&background=141a29&color=ff7f00';
-
-  const usdBalance = toUSD(data.balance);
-
-  safeSet('userName', data.firstName || 'User');
-  safeSet('headerId', 'ID: ' + String(data.telegramId || '0').slice(0, 20));
-  const up = el('userPic'); if (up) up.src = picUrl;
-  safeHtml('headerBalance', `<span style="font-size:10px">$</span> ${usdBalance}`);
-
-  safeHtml('homeBalance', `$${usdBalance}`);
-  safeSet('todayEarn', '$' + toUSD(data.todayEarnings));
-  safeSet('totalEarn', '$' + toUSD(data.totalEarnings));
-
-  const pp = el('profPic'); if (pp) pp.src = picUrl;
-  safeSet('profName', data.firstName || 'User');
-
-  safeSet('profBalanceTop', toUSD(data.balance || 0));
-
-  updateWalletDisplay({
-    main: Number(data.balance || 0),
-    bonus: Number(data.bonusBalance || 0),
-    pending: Number(data.pendingBalance || 0)
-  });
-
-  if (state.config.homeConfig) {
-    loadStaticBanner();
-    setupPublisherButton();
-  }
-}
-
-/* =========================================================
-   MULTI WALLET
-   ========================================================= */
-function updateWalletDisplay(wallet) {
-  state.wallet.main = wallet.main || 0;
-  state.wallet.bonus = wallet.bonus || 0;
-  state.wallet.pending = wallet.pending || 0;
-
-  safeSet('wtMain', toUSD(state.wallet.main));
-  safeSet('wtBonus', toUSD(state.wallet.bonus));
-  safeSet('wtPending', toUSD(state.wallet.pending));
-
-  const current = state.wallet[state.wallet.activeTab] || 0;
-  const mainPart = Math.floor(current / 100);
-  const subPart = (current % 100).toString().padStart(2, '0').slice(0, 2);
-  safeSet('profWalletBalance', String(mainPart));
-  const unitEl = document.querySelector('.wallet-unit');
-  if (unitEl) unitEl.textContent = `.${subPart} USDT`;
-}
-
-function switchWalletTab(tab, btn) {
-  haptic('light');
-  if (!['main', 'bonus', 'pending'].includes(tab)) return;
-  state.wallet.activeTab = tab;
-  document.querySelectorAll('.wallet-tab').forEach(t => t.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  updateWalletDisplay(state.wallet);
-}
-
-/* =========================================================
-   NAVIGATION
-   ========================================================= */
-function switchPage(pageId, navEl) {
-  haptic('light');
-  const allowed = ['home', 'tasks', 'rank', 'ads', 'refer', 'profile', 'wallet'];
-  if (!allowed.includes(pageId)) return;
-
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-
-  const target = el('page-' + pageId);
-  if (target) target.classList.add('active');
-  if (navEl) navEl.classList.add('active');
-
-  if (pageId === 'ads') loadAdsForPage();
-  else if (pageId === 'tasks') loadTasks();
-  else if (pageId === 'rank') loadLeaderboard();
-  else if (pageId === 'refer') loadReferrals();
-  else if (pageId === 'wallet') loadWallet();
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-/* =========================================================
-   BANNER SLIDER
-   ========================================================= */
-async function loadBanners() {
-  const track = el('bannerTrack');
-  const dots = el('bannerDots');
-  if (!track) return;
-
-  try {
-    const { data } = await api('/api/banners');
-    const banners = Array.isArray(data) ? data : [];
-    state.banners = banners;
-
-    if (!banners.length) {
-      track.innerHTML = `<div class="banner-slide"><div class="banner-content"><h4>Welcome to EarnWallet!</h4><p>Start earning now</p></div></div>`;
-      if (dots) dots.innerHTML = '';
-      return;
-    }
-
-    track.innerHTML = banners.map(b => {
-      const img = (typeof b.imageUrl === 'string' && b.imageUrl.startsWith('http')) ? b.imageUrl : '';
-      const link = (typeof b.linkUrl === 'string' && b.linkUrl.startsWith('http')) ? b.linkUrl : '';
-      const safeLink = link ? h(link) : 'javascript:void(0)';
-      return `
-        <div class="banner-slide" ${link ? `onclick="openBannerLink('${safeLink}')"` : ''}>
-          ${img ? `<img src="${h(img)}" alt="${h(b.title || '')}" onerror="this.style.display='none'" />` : ''}
-          <div class="banner-content">
-            ${b.title ? `<h4>${h(b.title)}</h4>` : ''}
-            ${b.description ? `<p>${h(b.description)}</p>` : ''}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    if (dots) {
-      dots.innerHTML = banners.map((_, i) =>
-        `<span class="banner-dot ${i === 0 ? 'active' : ''}" onclick="goToBanner(${i})"></span>`
-      ).join('');
-    }
-
-    state.bannerIndex = 0;
-    updateBannerPosition();
-    startBannerAutoSlide();
-
-  } catch (_) {
-    track.innerHTML = `<div class="banner-slide"><div class="banner-content"><h4>Welcome to EarnWallet!</h4></div></div>`;
-  }
-}
-
-function updateBannerPosition() {
-  const track = el('bannerTrack');
-  if (!track || !state.banners.length) return;
-  track.style.transform = `translateX(-${state.bannerIndex * 100}%)`;
-  document.querySelectorAll('.banner-dot').forEach((d, i) => {
-    d.classList.toggle('active', i === state.bannerIndex);
-  });
-}
-
-function goToBanner(i) {
-  state.bannerIndex = i;
-  updateBannerPosition();
-  startBannerAutoSlide();
-}
-
-function startBannerAutoSlide() {
-  if (state.bannerTimer) clearInterval(state.bannerTimer);
-  if (state.banners.length <= 1) return;
-  state.bannerTimer = setInterval(() => {
-    state.bannerIndex = (state.bannerIndex + 1) % state.banners.length;
-    updateBannerPosition();
-  }, 4000);
-}
-
-function openBannerLink(url) {
-  haptic('light');
-  if (!url || url === 'javascript:void(0)') return;
-  try {
-    if (tg?.openLink) tg.openLink(url);
-    else window.open(url, '_blank', 'noopener,noreferrer');
-  } catch (_) {}
-}
-
-/* =========================================================
-   STATIC BANNER + PUBLISHER BUTTON
-   ========================================================= */
-function loadStaticBanner() {
-  const wrap = el('staticBannerWrap');
-  if (!wrap) return;
-  const hc = state.config.homeConfig || {};
-  if (!hc.staticBannerUrl) {
-    wrap.style.display = 'none';
-    return;
-  }
-  wrap.style.display = 'block';
-  const title = hc.staticBannerTitle || '';
-  const link = hc.staticBannerLink || '';
-  wrap.innerHTML = `
-    <div class="static-banner" onclick="openStaticBanner('${h(link)}')">
-      <img src="${h(hc.staticBannerUrl)}" alt="Promo" onerror="this.parentElement.style.display='none'" />
-      ${title ? `<div class="static-banner-title">${h(title)}</div>` : ''}
-    </div>
-  `;
-}
-
-function openStaticBanner(url) {
-  haptic('light');
-  if (!url || url === 'javascript:void(0)') return;
-  try {
-    if (tg?.openLink) tg.openLink(url);
-    else window.open(url, '_blank', 'noopener,noreferrer');
-  } catch (_) {}
-}
-
-function setupPublisherButton() {
-  const btn = el('publisherBtn');
-  const hc = state.config.homeConfig || {};
-  if (!btn) return;
-  if (!hc.publisherButtonUrl) {
-    btn.style.display = 'none';
-    return;
-  }
-  btn.style.display = 'flex';
-  const labelEl = el('publisherBtnLabel');
-  if (labelEl) labelEl.textContent = hc.publisherButtonLabel || 'Become Publisher';
-}
-
-function openPublisherApp() {
-  haptic('light');
-  const hc = state.config.homeConfig || {};
-  const url = hc.publisherButtonUrl || '';
-  if (!url) return;
-  try {
-    if (tg?.openLink) tg.openLink(url);
-    else window.open(url, '_blank', 'noopener,noreferrer');
-  } catch (_) {}
-}
-
-/* =========================================================
-   NOTIFICATIONS
-   ========================================================= */
-async function loadNotifications() {
-  try {
-    const { data } = await api('/api/notifications');
-    const items = Array.isArray(data) ? data : [];
-
-    const badge = el('notifBadge');
-    state.notifCount = items.length;
-    if (badge) {
-      if (items.length > 0) {
-        badge.textContent = items.length > 99 ? '99+' : String(items.length);
-        badge.style.display = 'flex';
-      } else {
-        badge.style.display = 'none';
-      }
-    }
-
-    if (!items.length) {
-      safeHtml('modalNotifyList', '<p class="muted" style="text-align:center;font-size:12px;">No notifications.</p>');
-      return;
-    }
-
-    safeHtml('modalNotifyList', items.map(n => {
-      const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
-      return `
-        <div style="background:rgba(255,255,255,0.04);padding:10px;border-radius:10px;border-left:3px solid var(--accent);">
-          <div style="font-weight:700;color:var(--accent-light);margin-bottom:4px;font-size:12px;">${h(n.title)}</div>
-          <div style="font-size:11px;margin-bottom:6px;">${h(n.message)}</div>
-          <div style="font-size:10px;color:var(--muted);">${h(dt)}</div>
-        </div>
-      `;
-    }).join(''));
-  } catch (_) {}
-}
-
-function openNotificationsModal() {
-  haptic('light');
-  openModal('notifyModal');
-}
-
-/* =========================================================
-   ANNOUNCEMENT POPUP
-   ========================================================= */
-function checkAnnouncementPopup() {
-  try {
-    const ann = state.config.announcement;
-    if (!ann || !ann.active || !ann.message) return;
-
-    const key = 'ew_last_ann_' + (ann.id || ann.message.slice(0, 20));
-    if (localStorage.getItem(key) === '1') return;
-
-    safeSet('annTitle', ann.title || '📣 Announcement');
-    safeSet('annMessage', ann.message);
-    openModal('announcementModal');
-    localStorage.setItem(key, '1');
-  } catch (_) {}
-}
-
-/* =========================================================
-   FLOATING BUTTONS
-   ========================================================= */
-function openSupportChat() {
-  haptic('light');
-  openModal('supportModal');
-  loadChatMessages();
-}
-
-function openChannelsModal() {
-  haptic('light');
-  const container = el('channelsList');
-  if (!container) return;
-
-  const channels = state.config.channels || [];
-  if (!channels.length) {
-    container.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;">No channels configured.</p>';
-  } else {
-    container.innerHTML = channels.map(ch => {
-      const url = typeof ch === 'string' ? ch : ch.url;
-      if (!url) return '';
-      const name = extractChannelName(url);
-      return `
-        <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="channel-item" onclick="haptic('light')">
-          <span class="channel-item-icon">📢</span>
-          <div class="channel-item-info">
-            <div class="channel-item-name">${h(name)}</div>
-            <div class="channel-item-sub">Tap to join</div>
-          </div>
-          <span class="channel-item-arrow">›</span>
-        </a>
-      `;
-    }).join('');
-  }
-
-  openModal('channelsModal');
-}
-
-/* =========================================================
-   SUPPORT CHAT
-   ========================================================= */
-async function loadChatMessages() {
-  const container = el('chatMessages');
-  if (!container) return;
-
-  try {
-    const { data } = await api('/api/support/messages');
-    const messages = Array.isArray(data) ? data : [];
-
-    if (!messages.length) {
-      container.innerHTML = `
-        <div class="chat-empty">
-          <div class="chat-empty-icon">💬</div>
-          <p>No messages yet</p>
-          <p class="chat-empty-sub">Send us a message and we'll reply soon.</p>
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = messages.map(m => {
-      const isUser = m.sender === 'user';
-      const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-      return `
-        <div class="chat-bubble ${isUser ? 'user' : 'admin'}">
-          ${h(m.message)}
-          <span class="chat-time">${h(time)}</span>
-        </div>
-      `;
-    }).join('');
-
-    container.scrollTop = container.scrollHeight;
-  } catch (_) {}
-}
-
-async function sendSupportMessage() {
-  const input = el('chatInput');
-  if (!input) return;
-  const message = (input.value || '').trim();
-
-  if (!message) return;
-  if (message.length > 500) {
-    toast('Message too long (max 500)', 'error');
-    return;
-  }
-
-  haptic('medium');
-  input.value = '';
-  input.disabled = true;
-
-  try {
-    await api('/api/support/messages', {
-      method: 'POST',
-      body: JSON.stringify({ message })
-    });
-    await loadChatMessages();
-    toast('Message sent!', 'success');
-  } catch (e) {
-    toast(String(e.message || 'Send failed').slice(0, 150), 'error');
-    input.value = message;
-  } finally {
-    input.disabled = false;
-    input.focus();
-  }
-}
-
-function openTelegramSupport() {
-  haptic('light');
-  const support = state.config.supportUrl || [];
-  const url = Array.isArray(support) && support.length ? support[0] : 'https://t.me';
-  try {
-    if (tg?.openLink) tg.openLink(url);
-    else window.open(url, '_blank');
-  } catch (_) {}
-}
-
-/* =========================================================
-   FAQ
-   ========================================================= */
-async function loadFaq() {
-  const container = el('faqList');
-  if (!container) return;
-
-  try {
-    const { data } = await api('/api/faq');
-    const items = Array.isArray(data) ? data : [];
-
-    if (!items.length) {
-      container.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;">No FAQ available.</p>';
-      return;
-    }
-
-    container.innerHTML = items.map((f, i) => `
-      <div class="faq-item" id="faq_${i}">
-        <div class="faq-question" onclick="toggleFaq(${i})">
-          <span>${h(f.question)}</span>
-          <span class="faq-q-icon">▼</span>
-        </div>
-        <div class="faq-answer">${h(f.answer)}</div>
-      </div>
-    `).join('');
-  } catch (_) {}
-}
-
-function toggleFaq(i) {
-  haptic('light');
-  const item = el('faq_' + i);
-  if (!item) return;
-  item.classList.toggle('open');
-}
-
-function openFaqModal() {
-  haptic('light');
-  openModal('faqModal');
-}
-
-function openSettingsModal() {
-  haptic('light');
-  openModal('settingsModal');
-}
-
-/* =========================================================
-   LEADERBOARD
-   ========================================================= */
-async function loadLeaderboard() {
-  const container = el('leaderboardList');
-  if (!container) return;
-  showSkeletonRows('leaderboardList', 3);
-
-  try {
-    const { data } = await api('/api/leaderboard');
-    const items = Array.isArray(data) ? data : [];
-    if (!items.length) {
-      if (window.showEmptyState) {
-        window.showEmptyState(container, 'No leaderboard data', 'Be the first to top the chart!');
-      } else {
-        safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">No data.</p>');
-      }
-      return;
-    }
-    safeHtml('leaderboardList', items.map(u => {
-      const rank = Number(u.rank) || 0;
-      const cls = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
-      return `
-        <div class="rank-item">
-          <div class="rank-left">
-            <div class="rank-num ${cls}">#${rank}</div>
-            <div class="rank-name">${h(u.name || 'Anonymous')}</div>
-          </div>
-          <div class="rank-amount">$${toUSD(u.amount)}</div>
-        </div>
-      `;
-    }).join(''));
-  } catch (_) {
-    safeHtml('leaderboardList', '<p class="muted" style="text-align:center;">Could not load.</p>');
-  }
-}
-
-/* =========================================================
-   TASKS
-   ========================================================= */
-function switchTaskTab(type, elm) {
-  haptic('light');
-  const allowed = ['all', 'telegram', 'twitter', 'youtube'];
-  if (!allowed.includes(type)) return;
-  document.querySelectorAll('#page-tasks .tab-btn').forEach(t => t.classList.remove('active'));
-  if (elm) elm.classList.add('active');
-  state.filterType = type;
-  loadTasks();
-}
-
-async function loadTasks() {
-  const container = el('tasksList');
-  if (!container) return;
-  showSkeleton('tasksList', 2);
-
-  try {
-    const { data } = await api('/api/tasks');
-    state.tasks = Array.isArray(data) ? data : [];
-
-    const q = (el('taskSearch')?.value || '').toLowerCase().trim();
-    let filtered = state.tasks;
-
-    if (state.filterType !== 'all') {
-      filtered = filtered.filter(t =>
-        String(t.title || '').toLowerCase().includes(state.filterType) ||
-        String(t.instruction || '').toLowerCase().includes(state.filterType) ||
-        String(t.url || '').toLowerCase().includes(state.filterType)
-      );
-    }
-    if (q) {
-      filtered = filtered.filter(t =>
-        String(t.title || '').toLowerCase().includes(q) ||
-        String(t.instruction || '').toLowerCase().includes(q)
-      );
-    }
-
-    if (!filtered.length) {
-      if (window.showEmptyState) {
-        window.showEmptyState(container, 'No tasks found', 'Check back later for new tasks!');
-      } else {
-        safeHtml('tasksList', '<p class="muted" style="text-align:center;">No tasks found.</p>');
-      }
-      return;
-    }
-
-    safeHtml('tasksList', filtered.map(t => {
-      const isDone = t.submissionStatus === 'pending' || t.submissionStatus === 'approved';
-      const statusStr = t.submissionStatus === 'pending' ? 'Under Review'
-                     : t.submissionStatus === 'approved' ? 'Completed'
-                     : 'Available';
-      const idSafe = safeOnclickId(t.id);
-      const logo = (typeof t.logoUrl === 'string' && t.logoUrl.startsWith('http')) ? t.logoUrl : '';
-      const defaultLogo = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(t.title || 'T') + '&background=141a29&color=7c5cff';
-
-      return `
-        <div class="list-item">
-          <div class="left">
-            <img src="${h(logo || defaultLogo)}" onerror="this.onerror=null;this.src='${h(defaultLogo)}'" alt="task" />
-            <div>
-              <div class="title">${h(t.title || 'Task')}</div>
-              <div class="subtitle">${h(statusStr)}</div>
-            </div>
-          </div>
-          <div class="right">
-            <div class="reward">+${h(t.reward)}</div>
-            ${isDone
-              ? `<button class="btn sm ghost" disabled style="margin-top:4px;">Done</button>`
-              : `<button class="btn sm" style="margin-top:4px;" onclick="openTask('${idSafe}')">Start</button>`}
-          </div>
-        </div>
-      `;
-    }).join(''));
-  } catch (_) {
-    safeHtml('tasksList', '<p class="muted" style="text-align:center;">Could not load tasks.</p>');
-  }
-}
-
-function openTask(id) {
-  haptic('light');
-  const cleanId = safeOnclickId(id);
-  const t = state.tasks.find(x => safeOnclickId(x.id) === cleanId);
-  if (!t) return;
-
-  state.currentTask = t;
-  state.uploadedImageBase64 = null;
-
-  safeSet('tmTitle', t.title || 'Task');
-  safeSet('tmInst', t.instruction || 'Complete the task to earn reward.');
-
-  const linkWrap = el('tmLinkWrap');
-  if (linkWrap) {
-    linkWrap.innerHTML = (typeof t.url === 'string' && /^https?:\/\//i.test(t.url))
-      ? `<a href="${h(t.url)}" target="_blank" rel="noopener noreferrer" class="btn ghost" style="text-decoration:none;font-size:12px;padding:8px 14px;">Go to Link 🔗</a>`
-      : '';
-  }
-
-  const proofWrap = el('tmProofWrap');
-  if (proofWrap) proofWrap.style.display = t.requiresProof ? 'block' : 'none';
-
-  if (el('tmProof')) el('tmProof').value = '';
-  if (el('uploadPreview')) el('uploadPreview').innerHTML = '📸 Click to upload screenshot';
-  if (el('tmImage')) el('tmImage').value = '';
-
-  openModal('taskModal');
-}
-
-function handleImageUpload(event) {
-  const file = event?.target?.files?.[0];
-  if (!file) return;
-
-  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-  if (!validTypes.includes(file.type)) {
-    toast('Only JPG/PNG/WEBP/GIF allowed', 'error');
-    event.target.value = '';
-    return;
-  }
-  if (file.size > 3 * 1024 * 1024) {
-    toast('Image too large (max 3MB)', 'error');
-    event.target.value = '';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const result = e.target?.result;
-    if (typeof result !== 'string') return;
-    state.uploadedImageBase64 = result;
-
-    const preview = el('uploadPreview');
-    if (preview) {
-      const img = document.createElement('img');
-      img.src = result;
-      img.alt = 'preview';
-      preview.innerHTML = '';
-      preview.appendChild(img);
-    }
+// In-memory rate limiter (per IP, per bucket)
+const rateBuckets = new Map();
+function rateLimit(name, max, windowMs) {
+  return (req, res, next) => {
+    const key = `${name}:${req.ip}`, now = Date.now();
+    let b = rateBuckets.get(key);
+    if (!b || b.resetAt < now) { b = { count: 0, resetAt: now + windowMs }; rateBuckets.set(key, b); }
+    if (++b.count > max) { res.setHeader('Retry-After', Math.ceil((b.resetAt - now) / 1000)); return res.status(429).json({ success: false, error: 'Too many requests. Please slow down.' }); }
+    next();
   };
-  reader.onerror = () => toast('Failed to read image', 'error');
-  reader.readAsDataURL(file);
 }
+setInterval(() => { const now = Date.now(); for (const [k, b] of rateBuckets) if (b.resetAt < now) rateBuckets.delete(k); }, 60 * 1000).unref();
+app.use('/api/admin', rateLimit('admin', 240, 60 * 1000));
+app.use('/api', rateLimit('api', 600, 60 * 1000));
+app.use(express.json({ limit: '2mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } }));
 
-async function submitTask() {
-  const task = state.currentTask;
-  if (!task) return;
+// ==========================================
+// FIREBASE INITIALIZATION
+// ==========================================
+let firebaseDb = null;
+let firebaseAuth = null;
 
-  const textProof = (el('tmProof')?.value || '').trim().slice(0, 1000);
-  const hasImage = state.uploadedImageBase64 !== null;
-
-  if (task.requiresProof && !textProof && !hasImage) {
-    toast('Please provide screenshot or code as proof', 'error');
-    haptic('error');
-    return;
+function initializeFirebase() {
+  if (admin.apps.length) {
+    const existing = admin.app();
+    firebaseDb = existing.firestore();
+    firebaseAuth = existing.auth();
+    return existing;
   }
-
-  const finalProof = hasImage ? state.uploadedImageBase64 : textProof;
-  if (hasImage && finalProof.length > 800000) {
-    toast('Image too large. Pick smaller screenshot.', 'error');
-    return;
+  const credentials = process.env.FIREBASE_CREDENTIALS;
+  if (!credentials) {
+    console.error('FIREBASE_CREDENTIALS is missing.');
+    return null;
   }
-
-  const btn = document.querySelector('#taskModal .btn:not(.ghost)');
-  if (btn?.disabled) return;
-
   try {
-    if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
-    haptic('medium');
-
-    await api(`/api/tasks/${encodeURIComponent(safeOnclickId(task.id))}/submit`, {
-      method: 'POST',
-      body: JSON.stringify({ proof: finalProof })
+    const serviceAccount = JSON.parse(credentials);
+    const instance = admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
     });
-
-    toast('Task submitted! Wait for admin approval.', 'success');
-    haptic('success');
-    if (window.burstConfetti) window.burstConfetti(30);
-    if (window.playDing) window.playDing();
-
-    closeModal('taskModal');
-    state.currentTask = null;
-    state.uploadedImageBase64 = null;
-    loadTasks();
-  } catch (e) {
-    toast(String(e.message || 'Submit failed').slice(0, 150), 'error');
-    haptic('error');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Submit Task'; }
+    firebaseDb = admin.firestore();
+    firebaseAuth = admin.auth();
+    console.log('Firebase Admin initialized.');
+    return instance;
+  } catch (error) {
+    console.error('Firebase initialization failed:', error.message);
+    return null;
   }
 }
+initializeFirebase();
 
-/* =========================================================
-   ADS
-   ========================================================= */
-function switchAdsTab(type, elm) {
-  haptic('light');
-  const allowed = ['all', 'video', 'banner', 'offer'];
-  if (!allowed.includes(type)) return;
-  document.querySelectorAll('#page-ads .tab-btn').forEach(t => t.classList.remove('active'));
-  if (elm) elm.classList.add('active');
-  state.adsFilterType = type;
-  loadAdsForPage();
+function getDb() {
+  if (!firebaseDb) throw new Error('Firebase is not initialized.');
+  return firebaseDb;
+}
+function getAuth() {
+  if (!firebaseAuth) throw new Error('Firebase Auth is not initialized.');
+  return firebaseAuth;
 }
 
-async function loadAdsForPage() {
-  const container = el('adsListPage');
-  if (!container) return;
-  showSkeleton('adsListPage', 2);
+// ==========================================
+// ENVIRONMENT SETTINGS
+// ==========================================
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const PUBLISHER_BOT_TOKEN = process.env.PUBLISHER_BOT_TOKEN || '';
+const PUBLISHER_BOT_USERNAME = String(process.env.PUBLISHER_BOT_USERNAME || '').replace(/^@/, '');
+const ADMIN_SESSION_SECRET = String(process.env.ADMIN_SESSION_SECRET || '');
+const ADMIN_ID = String(process.env.ADMIN_TELEGRAM_ID || '');
 
+const WEB_ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
+const WEB_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+
+const MIN_WITHDRAW = Number(process.env.MIN_WITHDRAW || 100);
+const REFERRAL_BONUS = Number(process.env.REFERRAL_BONUS || 0);
+const REQUIRED_REFERRAL_ADS = 20;
+
+const TELEGRAM_BOT_USERNAME = String(process.env.TELEGRAM_BOT_USERNAME || 'EarnWalle_tBot').replace(/^@/, '');
+const PUBLIC_APP_URL = String(process.env.RENDER_EXTERNAL_URL || 'https://earnwallet.onrender.com').replace(/\/$/, '');
+
+const WEBHOOK_SECRET = BOT_TOKEN ? crypto.createHmac('sha256', BOT_TOKEN).update('EarnWalletBotWebhook2026').digest('hex').slice(0, 48) : '';
+const WEBHOOK_PATH = WEBHOOK_SECRET ? `/telegram/webhook/${WEBHOOK_SECRET}` : '';
+const PUBLISHER_WEBHOOK_SECRET = PUBLISHER_BOT_TOKEN ? crypto.createHmac('sha256', PUBLISHER_BOT_TOKEN).update('EarnWalletPublisherWebhook2026').digest('hex').slice(0, 48) : '';
+const PUBLISHER_WEBHOOK_PATH = PUBLISHER_WEBHOOK_SECRET ? `/telegram/publisher-webhook/${PUBLISHER_WEBHOOK_SECRET}` : '';
+
+const DEFAULT_APP_SETTINGS = {
+  appName: 'EarnWallet',
+  maintenance: false,
+  maintenanceMessage: 'We are currently updating EarnWallet.',
+  supportUrl: [],
+  channels: ['https://t.me/EarnWallet_Official'],
+  minWithdraw: MIN_WITHDRAW,
+  requiredReferrals: 20
+};
+
+const DEFAULT_PAYMENT_SETTINGS = {
+  PayPal: { enabled: true, label: 'PayPal' },
+  USDT: { enabled: true, label: 'USDT (Crypto)' }
+};
+
+const DEFAULT_FEES = { default: 1, PayPal: 1, USDT: 1 };
+
+const DEFAULT_HOME_CONFIG = {
+  staticBannerUrl: '',
+  staticBannerLink: '',
+  staticBannerTitle: '',
+  liveWithdrawalsEnabled: true,
+  publisherButtonUrl: '',
+  publisherButtonLabel: 'Become Publisher'
+};
+
+const AD_PLACEMENT_SLOTS = new Set(['top', 'middle', 'bottom', 'gate']);
+
+// ==========================================
+// COMMON HELPERS
+// ==========================================
+function sendError(res, error, fallback = 'Server error') {
+  console.error(error);
+  return res.status(500).json({ success: false, error: fallback });
+}
+function userRef(db, uid) { return db.collection('users').doc(String(uid)); }
+async function requireActiveUser(db, uid) {
+  const snap = await userRef(db, uid).get();
+  if (!snap.exists) throw new Error('USER_NOT_FOUND');
+  if (snap.data().status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
+  return snap;
+}
+function todayKey() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()); }
+function parseReferralPayload(value) {
+  const match = String(value || '').trim().match(/^(?:ref_)?(\d{1,20})$/);
+  return match ? match[1] : null;
+}
+function newUserRecord(tg, now) {
+  return {
+    telegramId: String(tg.id), username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null,
+    photoUrl: tg.photoUrl || null, balance: 0, bonusBalance: 0, pendingBalance: 0, totalEarnings: 0, todayEarnings: 0, earningsDate: todayKey(),
+    referralsCount: 0, completedTasks: 0, pendingTasks: 0, withdrawnAmount: 0, status: 'active', createdAt: now, lastLogin: now
+  };
+}
+
+// ==========================================
+// TELEGRAM MINI APP AUTHENTICATION
+// ==========================================
+function verifyInitData(initData, botToken) {
+  if (!initData || !botToken) return null;
   try {
-    const { data } = await api('/api/ads');
-    state.ads = Array.isArray(data) ? data : [];
-
-    let filtered = state.ads;
-    if (state.adsFilterType !== 'all') {
-      filtered = filtered.filter(a =>
-        String(a.type || '').toLowerCase() === state.adsFilterType ||
-        String(a.title || '').toLowerCase().includes(state.adsFilterType) ||
-        String(a.category || '').toLowerCase() === state.adsFilterType
-      );
-    }
-
-    if (!filtered.length) {
-      if (window.showEmptyState) {
-        window.showEmptyState(container, 'No ads available', 'New ads will appear soon. Stay tuned!');
-      } else {
-        safeHtml('adsListPage', '<p class="muted" style="text-align:center;padding:20px;">No ads available.</p>');
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash');
+    if (!hash) return null;
+    params.delete('hash');
+    const checkString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key}=${value}`).join('\n');
+    const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
+    const calculated = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex');
+    const a = Buffer.from(calculated, 'hex');
+    const b = Buffer.from(hash, 'hex');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const authDate = Number(params.get('auth_date') || 0);
+    const now = Math.floor(Date.now() / 1000);
+    if (!authDate || now - authDate > 3600 || authDate > now + 60) return null;
+    const user = params.get('user');
+    if (!user) return null;
+    const parsed = JSON.parse(user);
+    parsed._startParam = params.get('start_param') || '';
+    return parsed;
+  } catch (error) { return null; }
+}
+function readInitData(req) {
+  const header = req.headers.authorization || '';
+  return header.startsWith('tma ') ? header.slice(4) : '';
+}
+async function telegramAuth(req, res, next) {
+  const user = verifyInitData(readInitData(req), BOT_TOKEN);
+  if (!user?.id) return res.status(401).json({ success: false, error: 'Telegram authentication failed.' });
+  req.telegramUser = {
+    id: String(user.id), username: user.username || null, firstName: user.first_name || null,
+    lastName: user.last_name || null, photoUrl: user.photo_url || null, startParam: user._startParam || ''
+  };
+  try {
+    if (req.path !== '/api/app-config') {
+      const snap = await getDb().collection('appConfig').doc('settings').get();
+      if (snap.exists && snap.data().maintenance === true) {
+        return res.status(503).json({ success: false, maintenance: true, error: String(snap.data().maintenanceMessage || DEFAULT_APP_SETTINGS.maintenanceMessage) });
       }
-      return;
     }
-
-    safeHtml('adsListPage', filtered.map(a => {
-      const idSafe = safeOnclickId(a.id);
-      const banner = (typeof a.bannerUrl === 'string' && a.bannerUrl.startsWith('http')) ? a.bannerUrl : '';
-      const duration = Math.max(20, Math.min(300, Number(a.duration) || 20));
-      const isWatched = a.watched === true || a.status === 'completed';
-
-      return `
-        <div class="ad-list-item">
-          <div class="left">
-            ${banner
-              ? `<img src="${h(banner)}" onerror="this.style.display='none'" alt="" />`
-              : `<div style="width:44px;height:44px;background:rgba(124,92,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`}
-            <div>
-              <div class="title">${h(a.title || 'Ad')}</div>
-              <div class="subtitle">${duration}s • ${h(a.category || 'Video')}</div>
-              <div class="reward-row">
-                <span class="reward-usdt">💲 +${h(a.usdtReward || '0.04')}</span>
-                <span class="reward-coin">🪙 +${h(a.reward || '0.32')}</span>
-              </div>
-            </div>
-          </div>
-          <div class="right">
-            ${isWatched
-              ? `<button class="watch-btn" disabled>✓ Done</button>`
-              : `<button class="watch-btn" onclick="startAd('${idSafe}')">Watch</button>`}
-          </div>
-        </div>
-      `;
-    }).join(''));
-
-    const watchedCount = state.ads.filter(a => a.watched === true || a.status === 'completed').length;
-    safeSet('adsWatched', `${watchedCount}/${state.ads.length || 20}`);
-
-    const totalUsdt = state.ads.reduce((sum, a) => sum + (parseFloat(a.usdtReward) || 0), 0);
-    const totalFg = state.ads.reduce((sum, a) => sum + (parseFloat(a.reward) || 0), 0);
-    safeSet('adsEarnedUSDT', totalUsdt.toFixed(2));
-    safeSet('adsEarnedFG', totalFg.toFixed(2));
-
-  } catch (_) {
-    safeHtml('adsListPage', '<p class="muted" style="text-align:center;">Could not load ads.</p>');
-  }
+  } catch (error) { return sendError(res, error, 'Could not verify app status.'); }
+  next();
 }
 
-async function startAd(id) {
-  const cleanId = safeOnclickId(id);
-  if (!cleanId) return;
-
-  haptic('medium');
-
+// ==========================================
+// PUBLISHER MINI APP AUTHENTICATION
+// ==========================================
+async function publisherAuth(req, res, next) {
+  const user = verifyInitData(readInitData(req), PUBLISHER_BOT_TOKEN);
+  if (!user?.id) return res.status(401).json({ success: false, error: 'Publisher Telegram authentication failed.' });
+  req.publisherUser = { id: String(user.id), username: user.username || null, firstName: user.first_name || null, lastName: user.last_name || null };
   try {
-    if (state.adInterval) { clearInterval(state.adInterval); state.adInterval = null; }
+    const snap = await getDb().collection('publisherAccounts').doc(req.publisherUser.id).get();
+    if (snap.exists && snap.data().status === 'blocked') return res.status(403).json({ success: false, error: 'Publisher account is blocked.' });
+  } catch (error) { return sendError(res, error, 'Could not verify publisher account.'); }
+  next();
+}
 
-    const { data } = await api(`/api/ads/${encodeURIComponent(cleanId)}/start`, {
-      method: 'POST', body: '{}'
+// ==========================================
+// BROWSER ADMIN SESSION AUTHENTICATION
+// ==========================================
+function createAdminSession(email) {
+  if (!ADMIN_SESSION_SECRET || ADMIN_SESSION_SECRET.length < 32) {
+    throw new Error('ADMIN_SESSION_SECRET must be set to at least 32 characters.');
+  }
+  const payload = Buffer.from(JSON.stringify({
+    type: 'browser-admin', email, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60
+  })).toString('base64url');
+  const signature = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+function verifyAdminSession(token) {
+  if (!ADMIN_SESSION_SECRET || !token || token.length > 2048) return null;
+  const [payload, signature, extra] = String(token).split('.');
+  if (!payload || !signature || extra) return null;
+  const expected = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest();
+  let supplied;
+  try { supplied = Buffer.from(signature, 'base64url'); } catch { return null; }
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (data.type !== 'browser-admin' || !data.email || !Number.isInteger(data.exp) || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data;
+  } catch { return null; }
+}
+function safeEqual(a, b) {
+  const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+}
+async function adminAuth(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return res.status(401).json({ success: false, error: 'Authentication required' });
+  const session = verifyAdminSession(authHeader.slice(7).trim());
+  if (!session || session.email !== WEB_ADMIN_EMAIL) return res.status(401).json({ success: false, error: 'Admin session is invalid or expired. Please log in again.' });
+  req.adminUser = { type: 'browser', email: session.email };
+  if (req.method !== 'GET') {
+    res.on('finish', () => {
+      if (res.statusCode >= 400) return;
+      getDb().collection('adminAuditLog').add({ email: session.email, method: req.method, path: req.originalUrl.split('?')[0], ip: String(req.ip || ''), createdAt: new Date().toISOString() }).catch(() => {});
     });
+  }
+  return next();
+}
 
-    if (!data?.sessionId) throw new Error('Invalid ad session');
-    state.currentAd = data;
+// ==========================================
+// BROWSER ADMIN LOGIN
+// ==========================================
+const adminLoginAttempts = new Map();
+app.post('/api/auth/basic-login', (req, res) => {
+  const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+  const now = Date.now();
+  const attempts = adminLoginAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+  if (attempts.resetAt < now) { attempts.count = 0; attempts.resetAt = now + 15 * 60 * 1000; }
+  if (attempts.count >= 10) return res.status(429).json({ success: false, error: 'Too many login attempts. Try again later.' });
+  const email = String(req.body.email || '').trim();
+  const password = String(req.body.password || '');
+  if (!WEB_ADMIN_EMAIL || !WEB_ADMIN_PASSWORD || !ADMIN_SESSION_SECRET || ADMIN_SESSION_SECRET.length < 32) {
+    return res.status(503).json({ success: false, error: 'Admin credentials or ADMIN_SESSION_SECRET are not configured.' });
+  }
+  if (!safeEqual(email, WEB_ADMIN_EMAIL) | !safeEqual(password, WEB_ADMIN_PASSWORD)) {
+    attempts.count += 1; adminLoginAttempts.set(ip, attempts);
+    return res.status(401).json({ success: false, error: 'Invalid email or password.' });
+  }
+  adminLoginAttempts.delete(ip);
+  try { return res.json({ success: true, token: createAdminSession(email), expiresIn: 43200 }); }
+  catch (error) { return sendError(res, error, 'Could not create admin session.'); }
+});
 
-    if (typeof data.url === 'string' && /^https?:\/\//i.test(data.url)) {
+// ==========================================
+// REGISTER TELEGRAM USER
+// ==========================================
+async function registerTelegramUser(tg, referralPayload = '') {
+  const db = getDb();
+  const uid = String(tg.id);
+  const ref = userRef(db, uid);
+  const inviterId = parseReferralPayload(referralPayload);
+
+  return db.runTransaction(async tx => {
+    const existing = await tx.get(ref);
+    const now = new Date().toISOString();
+    if (existing.exists) {
+      const old = existing.data();
+      if (old.status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
+      tx.update(ref, { username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null, photoUrl: tg.photoUrl || old.photoUrl || null, lastLogin: now });
+      return { ...old, username: tg.username || null, firstName: tg.firstName || null, lastName: tg.lastName || null, photoUrl: tg.photoUrl || old.photoUrl || null, lastLogin: now };
+    }
+    let inviterSnap = null; let referralRef = null;
+    if (inviterId && inviterId !== uid) {
+      inviterSnap = await tx.get(userRef(db, inviterId));
+      referralRef = db.collection('referrals').doc(uid);
+    }
+    const fresh = newUserRecord(tg, now);
+    if (inviterSnap?.exists && inviterSnap.data().status !== 'banned' && referralRef) {
+      const oldReferral = await tx.get(referralRef);
+      if (!oldReferral.exists) fresh.referredBy = inviterId;
+    }
+    tx.create(ref, fresh);
+    if (fresh.referredBy && inviterSnap?.exists && referralRef) {
+      tx.create(referralRef, {
+        referrerId: inviterId, referredUserId: uid, firstName: tg.firstName || null, lastName: tg.lastName || null,
+        username: tg.username || null, completedAds: 0, requiredAds: REQUIRED_REFERRAL_ADS, status: 'in_progress', createdAt: now, updatedAt: now
+      });
+      tx.update(userRef(db, inviterId), { totalReferrals: admin.firestore.FieldValue.increment(1) });
+    }
+    return fresh;
+  });
+}
+
+// ==========================================
+// TELEGRAM BOT API & WEBHOOK
+// ==========================================
+async function telegramApi(method, payload = {}) {
+  if (!BOT_TOKEN) throw new Error('TELEGRAM_BOT_TOKEN is missing.');
+  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.description || 'Telegram API request failed.');
+  return result.result;
+}
+async function configureTelegramWebhook() {
+  if (!BOT_TOKEN || !WEBHOOK_PATH) return;
+  try {
+    const info = await telegramApi('getMe');
+    if (String(info.username || '').toLowerCase() !== TELEGRAM_BOT_USERNAME.toLowerCase()) { console.error('Username mismatch!'); return; }
+    await telegramApi('setWebhook', {
+      url: `${PUBLIC_APP_URL}${WEBHOOK_PATH}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'], drop_pending_updates: false
+    });
+    console.log('User Bot webhook configured successfully.');
+  } catch (error) { console.error('Webhook setup failed:', error.message); }
+}
+
+async function publisherTelegramApi(method, payload = {}) {
+  if (!PUBLISHER_BOT_TOKEN) throw new Error('PUBLISHER_BOT_TOKEN is missing.');
+  const response = await fetch(`https://api.telegram.org/bot${PUBLISHER_BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.description || 'Publisher Telegram API request failed.');
+  return result.result;
+}
+async function configurePublisherWebhook() {
+  if (!PUBLISHER_BOT_TOKEN || !PUBLISHER_WEBHOOK_PATH) return;
+  try {
+    const info = await publisherTelegramApi('getMe');
+    if (PUBLISHER_BOT_USERNAME && String(info.username || '').toLowerCase() !== PUBLISHER_BOT_USERNAME.toLowerCase()) { console.error('Publisher bot username mismatch.'); return; }
+    await publisherTelegramApi('setWebhook', { url: `${PUBLIC_APP_URL}${PUBLISHER_WEBHOOK_PATH}`, secret_token: PUBLISHER_WEBHOOK_SECRET, allowed_updates: ['message'], drop_pending_updates: false });
+    console.log('Publisher Bot webhook configured.');
+  } catch (error) { console.error('Publisher webhook setup failed:', error.message); }
+}
+
+// ==========================================
+// HEALTH CHECK & WEBHOOK
+// ==========================================
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'running' }));
+
+if (WEBHOOK_PATH) {
+  app.post(WEBHOOK_PATH, async (req, res) => {
+    if (req.get('X-Telegram-Bot-Api-Secret-Token') !== WEBHOOK_SECRET) return res.sendStatus(401);
+    res.sendStatus(200);
+    try {
+      const callback = req.body?.callback_query;
+      if (callback?.data === 'how_to_work') {
+        await telegramApi('answerCallbackQuery', { callback_query_id: callback.id });
+        const callbackChatId = callback.message?.chat?.id;
+        if (callbackChatId) await telegramApi('sendMessage', { chat_id: callbackChatId, text: `📚 HOW TO WORK...` });
+        return;
+      }
+      const message = req.body?.message;
+      const text = String(message?.text || '');
+      const from = message?.from;
+      const chatId = message?.chat?.id;
+      if (!from?.id || from.is_bot || !chatId || !/^\/start(?:@\w+)?(?:\s|$)/i.test(text)) return;
+      const payload = text.trim().split(/\s+/, 2)[1] || '';
+      await registerTelegramUser({ id: String(from.id), username: from.username || null, firstName: from.first_name || null, lastName: from.last_name || null }, payload);
+      await telegramApi('sendMessage', {
+        chat_id: chatId, text: `Welcome to EarnWallet, ${from.first_name || 'friend'}!`,
+        reply_markup: { inline_keyboard: [[{ text: 'Open EarnWallet', web_app: { url: PUBLIC_APP_URL } }]] }
+      });
+    } catch (error) { console.error('/start failed:', error.message); }
+  });
+}
+
+if (PUBLISHER_WEBHOOK_PATH) {
+  app.post(PUBLISHER_WEBHOOK_PATH, async (req, res) => {
+    if (req.get('X-Telegram-Bot-Api-Secret-Token') !== PUBLISHER_WEBHOOK_SECRET) return res.sendStatus(401);
+    res.sendStatus(200);
+    try {
+      const message = req.body?.message; const from = message?.from; const chatId = message?.chat?.id;
+      if (!from?.id || from.is_bot || !chatId || !/^\/start(?:@\w+)?(?:\s|$)/i.test(String(message.text || ''))) return;
+      const appUrl = `${PUBLIC_APP_URL}/publisher`;
+      await publisherTelegramApi('sendMessage', { chat_id: chatId, text: `Welcome to Earn Wallet Publisher, ${from.first_name || 'Publisher'}!\nCreate campaigns and manage your task budget here.`, reply_markup: { inline_keyboard: [[{ text: 'Open Publisher App', web_app: { url: appUrl } }]] } });
+    } catch (error) { console.error('Publisher /start failed:', error.message); }
+  });
+}
+
+// ==========================================
+// USER ROUTES
+// ==========================================
+app.post('/api/auth', telegramAuth, async (req, res) => {
+  try { res.json({ success: true, data: await registerTelegramUser(req.telegramUser, req.telegramUser.startParam) }); }
+  catch (error) { if (error.message === 'ACCOUNT_SUSPENDED') return res.status(403).json({ success: false, error: 'Your account is suspended.' }); sendError(res, error, 'Could not sign in.'); }
+});
+
+app.get('/api/me', telegramAuth, async (req, res) => {
+  try {
+    const snap = await requireActiveUser(getDb(), req.telegramUser.id);
+    const data = snap.data();
+    data.bonusBalance = data.bonusBalance || 0;
+    data.pendingBalance = data.pendingBalance || 0;
+    res.json({ success: true, data });
+  }
+  catch (error) { sendError(res, error, 'Could not load profile.'); }
+});
+
+app.get('/api/app-config', telegramAuth, async (req, res) => {
+  try {
+    await requireActiveUser(getDb(), req.telegramUser.id);
+    const db = getDb();
+    const [settingsSnap, paymentSnap, feeSnap, annSnap, homeCfgSnap] = await Promise.all([
+      db.collection('appConfig').doc('settings').get(),
+      db.collection('appConfig').doc('payments').get(),
+      db.collection('appConfig').doc('withdrawFees').get(),
+      db.collection('appConfig').doc('announcement').get(),
+      db.collection('appConfig').doc('homeConfig').get()
+    ]);
+
+    const settings = { ...DEFAULT_APP_SETTINGS, ...(settingsSnap.exists ? settingsSnap.data() : {}) };
+    const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
+    const withdrawFees = feeSnap.exists ? feeSnap.data() : DEFAULT_FEES;
+    const announcement = annSnap.exists ? annSnap.data() : { active: false };
+    const homeConfig = { ...DEFAULT_HOME_CONFIG, ...(homeCfgSnap.exists ? homeCfgSnap.data() : {}) };
+
+    res.json({ success: true, data: {
+      appName: settings.appName, maintenance: settings.maintenance === true, maintenanceMessage: settings.maintenanceMessage,
+      supportUrl: settings.supportUrl || [], channels: settings.channels || [], minWithdraw: settings.minWithdraw,
+      requiredReferrals: settings.requiredReferrals !== undefined ? settings.requiredReferrals : 20,
+      payments, withdrawFees, announcement, homeConfig
+    }});
+  } catch (error) { sendError(res, error, 'Could not load app configuration.'); }
+});
+
+app.post('/api/verify-channel', telegramAuth, async (req, res) => {
+  try {
+    const uid = req.telegramUser.id;
+    const db = getDb();
+    const settingsSnap = await db.collection('appConfig').doc('settings').get();
+    let channels = ['https://t.me/EarnWallet_Official', 'https://t.me/All_Official_Channal'];
+    if (settingsSnap.exists && Array.isArray(settingsSnap.data().channels)) channels = settingsSnap.data().channels;
+
+    const uniqueChannels = [...new Set(channels)];
+    const missingChannels = [];
+    const checkedChannels = [];
+
+    for (const ch of uniqueChannels) {
+      if (!ch) continue;
+      let username = String(ch).trim();
+      const isYoutube = username.includes('youtube.com') || username.includes('youtu.be');
+
+      if (username.includes('t.me/')) username = username.split('t.me/')[1].split('?')[0];
+      username = username.replace(/[^a-zA-Z0-9_]/g, '');
+
+      if (!username && !isYoutube) continue;
+
+      const channelName = isYoutube ? 'YouTube Channel' : `@${username}`;
+      const channelUrl = isYoutube ? ch : `https://t.me/${username}`;
+
+      if (isYoutube) {
+        checkedChannels.push({ name: channelName, url: channelUrl, joined: true });
+        continue;
+      }
+
       try {
-        if (tg?.openLink) tg.openLink(data.url);
-        else window.open(data.url, '_blank', 'noopener,noreferrer');
-      } catch (_) { window.open(data.url, '_blank', 'noopener,noreferrer'); }
-    }
-
-    openModal('adModal');
-
-    const urlText = el('adUrlText');
-    if (urlText) {
-      urlText.innerHTML = `Opening link...<br><a href="${h(data.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light)">Click here if not opened</a>`;
-    }
-
-    let timeLeft = Math.max(1, Math.floor(Number(data.duration) || 20));
-    safeSet('adTimer', timeLeft + 's');
-    safeShow('adClaimBtn', 'none');
-    const claimBtn = el('adClaimBtn');
-    if (claimBtn) claimBtn.disabled = true;
-
-    state.adInterval = setInterval(() => {
-      timeLeft--;
-      safeSet('adTimer', timeLeft > 0 ? timeLeft + 's' : 'Done!');
-      if (timeLeft <= 0) {
-        clearInterval(state.adInterval);
-        state.adInterval = null;
-        safeShow('adClaimBtn', 'flex');
-        if (claimBtn) claimBtn.disabled = false;
-        haptic('success');
+        const result = await telegramApi('getChatMember', { chat_id: `@${username}`, user_id: Number(uid) });
+        const isJoined = ['creator', 'administrator', 'member'].includes(result.status);
+        checkedChannels.push({ name: channelName, url: channelUrl, joined: isJoined });
+        if (!isJoined) missingChannels.push(channelName);
+      } catch (err) {
+        checkedChannels.push({ name: channelName, url: channelUrl, joined: false });
+        missingChannels.push(channelName);
       }
-    }, 1000);
+    }
 
-  } catch (e) {
-    toast(String(e.message || 'Could not start ad').slice(0, 150), 'error');
-    haptic('error');
-  }
-}
+    if (missingChannels.length > 0) {
+      return res.json({ success: false, joined: false, channels: checkedChannels, missing: missingChannels, error: `Please join: ${missingChannels.join(', ')}` });
+    }
+    res.json({ success: true, joined: true, channels: checkedChannels, message: 'Verified successfully' });
+  } catch (error) { sendError(res, error, 'Could not verify channel.'); }
+});
 
-async function claimAd() {
-  if (!state.currentAd?.sessionId) {
-    toast('No active session', 'error');
-    return;
-  }
-
-  const btn = el('adClaimBtn');
-  if (btn?.disabled) return;
-
+// --- FEATURE BANNERS ---
+app.get('/api/banners', telegramAuth, async (req, res) => {
   try {
-    if (btn) { btn.disabled = true; btn.textContent = 'Claiming...'; }
-    haptic('medium');
+    const snap = await getDb().collection('banners').orderBy('createdAt', 'desc').limit(10).get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load banners.'); }
+});
 
-    const { data } = await api('/api/ads/complete', {
-      method: 'POST',
-      body: JSON.stringify({ sessionId: state.currentAd.sessionId })
+// --- FEATURE FAQ ---
+app.get('/api/faq', telegramAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('faqs').get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load FAQs.'); }
+});
+
+// --- FEATURE CHAT ---
+app.get('/api/support/messages', telegramAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('supportMessages').where('userId', '==', req.telegramUser.id).orderBy('createdAt', 'asc').get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load messages.'); }
+});
+
+app.post('/api/support/messages', telegramAuth, async (req, res) => {
+  try {
+    const ref = getDb().collection('supportMessages').doc();
+    await ref.set({
+      userId: req.telegramUser.id, firstName: req.telegramUser.firstName,
+      message: String(req.body.message || '').slice(0, 500), sender: 'user', createdAt: new Date().toISOString()
+    });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not send message.'); }
+});
+
+// --- NOTIFICATIONS ---
+app.get('/api/notifications', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    const [snapAll, snapUser] = await Promise.all([db.collection('notifications').where('target', '==', 'all').get(), db.collection('notifications').where('target', '==', uid).get()]);
+    let notifications = [];
+    snapAll.forEach(d => notifications.push({ id: d.id, ...d.data() }));
+    snapUser.forEach(d => notifications.push({ id: d.id, ...d.data() }));
+    notifications.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    res.json({ success: true, data: notifications });
+  } catch (error) { sendError(res, error, 'Could not load notifications.'); }
+});
+
+app.get('/api/leaderboard', telegramAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('users').orderBy('withdrawnAmount', 'desc').limit(10).get();
+    res.json({ success: true, data: snap.docs.map((doc, index) => { const d = doc.data(); return { rank: index + 1, name: d.firstName || 'Anonymous', photoUrl: d.photoUrl || null, amount: d.withdrawnAmount || 0 }; }) });
+  } catch (error) { sendError(res, error, 'Could not load leaderboard.'); }
+});
+
+app.get('/api/ads', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    await requireActiveUser(db, uid);
+    const [adsSnap, claimsSnap] = await Promise.all([db.collection('advertisements').where('status', '==', 'active').get(), db.collection('adClaims').where('userId', '==', uid).get()]);
+    const claimed = new Set(claimsSnap.docs.map(d => d.data().adId));
+    res.json({ success: true, data: adsSnap.docs.filter(d => !claimed.has(d.id)).map(d => { const x = d.data(); return { id: d.id, title: String(x.title || 'Sponsored task'), url: String(x.url || ''), bannerUrl: String(x.bannerUrl || ''), reward: Number(x.reward || 0), duration: Math.max(20, Math.min(300, Math.floor(Number(x.duration) || 20))) }; }) });
+  } catch (error) { sendError(res, error, 'Could not load advertisements.'); }
+});
+
+app.post('/api/ads/:id/start', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    await requireActiveUser(db, uid);
+    const adRef = db.collection('advertisements').doc(req.params.id);
+    const adSnap = await adRef.get();
+    if (!adSnap.exists || adSnap.data().status !== 'active') return res.status(404).json({ success: false, error: 'Ad unavailable.' });
+    const ad = adSnap.data();
+    const duration = Math.max(20, Math.min(300, Math.floor(Number(ad.duration) || 20)));
+    const reward = Number(ad.reward);
+    if (!Number.isFinite(reward) || reward <= 0 || reward > 1000) return res.status(400).json({ success: false, error: 'Invalid reward configuration.' });
+    const claimRef = db.collection('adClaims').doc(`${uid}_${adSnap.id}`);
+    const sessionRef = db.collection('watchSessions').doc();
+    await db.runTransaction(async tx => {
+      const claim = await tx.get(claimRef);
+      if (claim.exists) throw new Error('ALREADY_CLAIMED');
+      tx.create(sessionRef, { userId: uid, adId: adSnap.id, startedAt: Date.now(), duration, reward, status: 'started', createdAt: new Date().toISOString() });
+    });
+    res.json({ success: true, data: { sessionId: sessionRef.id, url: String(ad.url || ''), duration } });
+  } catch (error) {
+    if (error.message === 'ALREADY_CLAIMED') return res.status(409).json({ success: false, error: 'Already completed this ad.' });
+    sendError(res, error, 'Could not start ad.');
+  }
+});
+
+app.post('/api/ads/complete', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    const sessionId = String(req.body.sessionId || '');
+    if (!sessionId || sessionId.length > 150) return res.status(400).json({ success: false, error: 'Invalid session.' });
+    const sessionRef = db.collection('watchSessions').doc(sessionId); const uRef = userRef(db, uid);
+    const result = await db.runTransaction(async tx => {
+      const [session, user] = await Promise.all([tx.get(sessionRef), tx.get(uRef)]);
+      if (!session.exists) throw new Error('SESSION_NOT_FOUND');
+      if (!user.exists) throw new Error('USER_NOT_FOUND');
+      const s = session.data(); const u = user.data();
+      if (s.userId !== uid) throw new Error('SESSION_FORBIDDEN');
+      if (s.status !== 'started') throw new Error('SESSION_USED');
+      if (u.status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
+      const adRef = db.collection('advertisements').doc(s.adId); const claimRef = db.collection('adClaims').doc(`${uid}_${s.adId}`);
+      const [ad, claim] = await Promise.all([tx.get(adRef), tx.get(claimRef)]);
+      if (!ad.exists || ad.data().status !== 'active') throw new Error('AD_INACTIVE');
+      if (claim.exists) throw new Error('ALREADY_CLAIMED');
+      if (Date.now() - Number(s.startedAt) < Number(s.duration) * 1000) throw new Error('TOO_EARLY');
+      const reward = Number(s.reward);
+      if (!Number.isFinite(reward) || reward <= 0) throw new Error('INVALID_REWARD');
+      const day = todayKey();
+      const today = u.earningsDate === day ? Number(u.todayEarnings || 0) + reward : reward;
+      const now = new Date().toISOString();
+      tx.update(uRef, { balance: Number(u.balance || 0) + reward, totalEarnings: Number(u.totalEarnings || 0) + reward, todayEarnings: today, earningsDate: day });
+      tx.create(claimRef, { userId: uid, adId: s.adId, reward, completedAt: now });
+      tx.update(sessionRef, { status: 'completed', completedAt: now });
+      const historyRef = db.collection('transactions').doc();
+      tx.create(historyRef, { userId: uid, type: 'ad_reward', amount: reward, status: 'completed', note: 'Advertisement reward', createdAt: now });
+      return { reward, balance: Number(u.balance || 0) + reward };
+    });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    const errors = {
+      SESSION_NOT_FOUND: [404, 'Session not found.'], USER_NOT_FOUND: [404, 'User not found.'], SESSION_FORBIDDEN: [403, 'Forbidden.'],
+      SESSION_USED: [409, 'Session already used.'], ACCOUNT_SUSPENDED: [403, 'Account suspended.'], AD_INACTIVE: [409, 'Ad inactive.'],
+      ALREADY_CLAIMED: [409, 'Already claimed.'], TOO_EARLY: [425, 'Watch timer is not complete.'], INVALID_REWARD: [400, 'Invalid reward.']
+    };
+    const [status, message] = errors[error.message] || [500, 'Could not complete ad.'];
+    res.status(status).json({ success: false, error: message });
+  }
+});
+
+app.get('/api/tasks', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    await requireActiveUser(db, uid);
+    const [tasks, submissions] = await Promise.all([db.collection('tasks').where('status', '==', 'active').get(), db.collection('taskSubmissions').where('userId', '==', uid).get()]);
+    const submitted = new Map(submissions.docs.map(d => [d.data().taskId, d.data().status]));
+    res.json({ success: true, data: tasks.docs.filter(d => {const x=d.data();return !(x.publisherId && Number(x.slots||0)>0 && Number(x.reservedSlots||0)>=Number(x.slots));}).map(d => { const x = d.data(); return { id: d.id, ...x, instruction: String(x.instruction || ''), logoUrl: String(x.logoUrl || ''), submissionStatus: submitted.get(d.id) || null }; }) });
+  } catch (error) { sendError(res, error, 'Could not load tasks.'); }
+});
+
+app.post('/api/tasks/:id/submit', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    await requireActiveUser(db, uid);
+    const task = await db.collection('tasks').doc(req.params.id).get();
+    if (!task.exists || task.data().status !== 'active') return res.status(404).json({ success: false, error: 'Task unavailable.' });
+    const proof = String(req.body.proof || '').trim().slice(0, 1000000);
+    if (task.data().requiresProof && !proof) return res.status(400).json({ success: false, error: 'Please provide task proof.' });
+    const ref = db.collection('taskSubmissions').doc(`${uid}_${req.params.id}`);
+    await db.runTransaction(async tx => {
+      const taskRef = db.collection('tasks').doc(req.params.id);
+      const [old, user, freshTask] = await Promise.all([tx.get(ref), tx.get(userRef(db, uid)), tx.get(taskRef)]);
+      if (old.exists) throw new Error('ALREADY_SUBMITTED');
+      if (!user.exists) throw new Error('USER_NOT_FOUND');
+      if (!freshTask.exists || freshTask.data().status !== 'active') throw new Error('TASK_UNAVAILABLE');
+      const taskData = freshTask.data();
+      if (Number(taskData.slots || 0) > 0 && Number(taskData.reservedSlots || 0) >= Number(taskData.slots)) throw new Error('TASK_FULL');
+      tx.create(ref, { userId: uid, taskId: req.params.id, publisherId: taskData.publisherId || null, proof, status: 'pending', reward: Number(taskData.reward || 0), createdAt: new Date().toISOString() });
+      tx.update(userRef(db, uid), { pendingTasks: Number(user.data().pendingTasks || 0) + 1 });
+      if (taskData.publisherId) tx.update(taskRef, { reservedSlots: Number(taskData.reservedSlots || 0) + 1 });
+    });
+    res.json({ success: true, message: 'Task submitted for review.' });
+  } catch (error) {
+    if (error.message === 'ALREADY_SUBMITTED') return res.status(409).json({ success: false, error: 'You have already submitted this task.' });
+    if (error.message === 'TASK_FULL') return res.status(409).json({ success: false, error: 'All task slots have been reserved.' });
+    if (error.message === 'TASK_UNAVAILABLE') return res.status(404).json({ success: false, error: 'Task unavailable.' });
+    sendError(res, error, 'Could not submit task.');
+  }
+});
+
+app.get('/api/referrals', telegramAuth, async (req, res) => {
+  try {
+    const uid = req.telegramUser.id; const db = getDb();
+    await requireActiveUser(db, uid);
+    const snap = await db.collection('referrals').where('referrerId', '==', uid).get();
+    const referrals = snap.docs.map(doc => {
+      const item = doc.data();
+      return { telegramId: item.referredUserId || doc.id, firstName: item.firstName || 'Telegram User', lastName: item.lastName || '', username: item.username || null, completedAds: Number(item.completedAds || 0), requiredAds: REQUIRED_REFERRAL_ADS, status: item.status || 'in_progress', createdAt: item.createdAt || null };
+    }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const successfulCount = referrals.filter(x => x.status === 'successful').length;
+    res.json({ success: true, data: { count: successfulCount, successfulCount, totalCount: referrals.length, inProgressCount: referrals.length - successfulCount, requiredAdsPerReferral: REQUIRED_REFERRAL_ADS, link: `https://t.me/${TELEGRAM_BOT_USERNAME}?start=ref_${uid}`, bonus: REFERRAL_BONUS, referrals } });
+  } catch (error) { sendError(res, error, 'Could not load referrals.'); }
+});
+
+app.get('/api/history', telegramAuth, async (req, res) => {
+  try {
+    const uid = req.telegramUser.id; const db = getDb();
+    await requireActiveUser(db, uid);
+    const snap = await db.collection('transactions').where('userId', '==', uid).get();
+    const items = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 100);
+    res.json({ success: true, data: items });
+  } catch (error) { sendError(res, error, 'Could not load history.'); }
+});
+
+app.post('/api/withdraw', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb(); const uid = req.telegramUser.id;
+    const amountUsd = Number(req.body.amount);
+    const method = String(req.body.method || '').trim();
+    const account = String(req.body.account || '').trim();
+
+    // Frontend USD পাঠায় (যেমন 2 বা 2.5), সার্ভার cents-এ রূপান্তর করে
+    if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+      return res.status(400).json({ success: false, error: 'Enter a valid amount.' });
+    }
+    const amountCents = Math.round(amountUsd * 100);
+
+    const [settingsSnap, paymentSnap] = await Promise.all([
+      db.collection('appConfig').doc('settings').get(),
+      db.collection('appConfig').doc('payments').get()
+    ]);
+    const currentMin = settingsSnap.exists ? Number(settingsSnap.data().minWithdraw || MIN_WITHDRAW) : MIN_WITHDRAW;
+    const currentMax = settingsSnap.exists ? Number(settingsSnap.data().maxWithdraw || 10000000) : 10000000;
+    const reqRef = settingsSnap.exists && settingsSnap.data().requiredReferrals !== undefined ? Number(settingsSnap.data().requiredReferrals) : 20;
+    const payments = { ...DEFAULT_PAYMENT_SETTINGS, ...(paymentSnap.exists ? paymentSnap.data() : {}) };
+    const paymentKey = method === 'PayPal' ? 'PayPal' : method === 'USDT' ? 'USDT' : null;
+
+    if (!paymentKey || payments[paymentKey]?.enabled !== true) {
+      return res.status(400).json({ success: false, error: 'This payment method is currently unavailable.' });
+    }
+    if (amountCents < currentMin) {
+      return res.status(400).json({ success: false, error: `Minimum withdrawal is $${(currentMin / 100).toFixed(2)}.` });
+    }
+    if (amountCents > currentMax) {
+      return res.status(400).json({ success: false, error: `Maximum withdrawal is $${(currentMax / 100).toFixed(2)}.` });
+    }
+    if (account.length < 5 || account.length > 120) {
+      return res.status(400).json({ success: false, error: 'Enter a valid payment account.' });
+    }
+
+    const referralDocs = await db.collection('referrals').where('referrerId', '==', uid).get();
+    const successful = referralDocs.docs.filter(d => d.data().status === 'successful').length;
+    if (successful < reqRef) {
+      return res.status(403).json({ success: false, error: `Withdrawal locked. You need ${reqRef} successful referrals. Current: ${successful}.` });
+    }
+
+    const uRef = userRef(db, uid);
+    const wRef = db.collection('withdrawals').doc();
+    const tRef = db.collection('transactions').doc();
+    const pendingQuery = db.collection('withdrawals').where('userId', '==', uid).where('status', '==', 'pending').limit(1);
+
+    await db.runTransaction(async tx => {
+      const [user, pendingSnap] = await Promise.all([tx.get(uRef), tx.get(pendingQuery)]);
+      if (!user.exists) throw new Error('USER_NOT_FOUND');
+      const data = user.data();
+      if (data.status === 'banned') throw new Error('ACCOUNT_SUSPENDED');
+      if (!pendingSnap.empty) throw new Error('PENDING_EXISTS');
+
+      const balanceCents = Math.round(Number(data.balance || 0));
+      if (balanceCents < amountCents) throw new Error('INSUFFICIENT_BALANCE');
+
+      const now = new Date().toISOString();
+      tx.update(uRef, { balance: balanceCents - amountCents });
+      tx.create(wRef, { id: wRef.id, userId: uid, telegramId: uid, amount: amountCents, method, account, status: 'pending', createdAt: now });
+      tx.create(tRef, { userId: uid, type: 'withdrawal', amount: -amountCents, status: 'pending', note: `Withdrawal request (${method})`, createdAt: now, referenceId: wRef.id });
     });
 
-    toast(`Success! Earned ${data.reward} coins.`, 'success');
-    haptic('success');
-    if (window.burstConfetti) window.burstConfetti(50);
-    if (window.playDing) window.playDing();
-
-    closeModal('adModal');
-    state.currentAd = null;
-
-    await loadProfile();
-    loadAdsForPage();
-  } catch (e) {
-    toast(String(e.message || 'Claim failed').slice(0, 150), 'error');
-    haptic('error');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Claim Reward'; }
+    res.json({ success: true, message: 'Withdrawal request submitted.' });
+  } catch (error) {
+    const map = {
+      USER_NOT_FOUND: [404, 'User not found.'],
+      ACCOUNT_SUSPENDED: [403, 'Account suspended.'],
+      INSUFFICIENT_BALANCE: [400, 'Insufficient balance.'],
+      PENDING_EXISTS: [409, 'You already have a pending withdrawal. Please wait for it to be processed.']
+    };
+    const [status, message] = map[error.message] || [500, 'Could not submit withdrawal.'];
+    res.status(status).json({ success: false, error: message });
   }
-}
+});
 
-/* =========================================================
-   LIVE FEED (with time-ago)
-   ========================================================= */
-function timeAgo(dateStr) {
-  if (!dateStr) return '';
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const sec = Math.floor(diff / 1000);
-  if (sec < 60) return 'just now';
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min} min ago`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} hr ago`;
-  const day = Math.floor(hr / 24);
-  return `${day} day ago`;
-}
-
-let liveItems = [], liveIdx = 0, liveTimer = null;
-function showLiveItem() {
-  const slot = el('liveFeed');
-  if (!slot || !liveItems.length) return;
-  const x = liveItems[liveIdx % liveItems.length]; liveIdx++;
-  const old = slot.querySelector('.live-item');
-  if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 380); }
-  const d = document.createElement('div');
-  d.className = 'live-item';
-  d.innerHTML = `<div style="min-width:0"><div class="live-name">${h(x.name || 'User')}</div><div class="live-meta">withdrew via ${h(x.method || 'USDT')} · ${h(timeAgo(x.createdAt))}</div></div><div class="live-amt">$${h(x.amount)}</div>`;
-  slot.appendChild(d);
-}
-async function loadLiveFeed() {
-  const container = el('liveFeed');
-  if (!container) return;
+app.get('/api/ad-placements', telegramAuth, async (req, res) => {
   try {
-    const { data } = await api('/api/live-withdrawals');
-    liveItems = Array.isArray(data) ? data : [];
-    if (!liveItems.length) {
-      container.innerHTML = '<div class="live-item"><div class="live-meta">No recent withdrawals.</div></div>';
-      return;
+    await requireActiveUser(getDb(), req.telegramUser.id);
+    const snap = await getDb().collection('adPlacements').get();
+    const placements = {};
+    snap.forEach(doc => { const item = doc.data(); if (AD_PLACEMENT_SLOTS.has(doc.id) && item.enabled === true) placements[doc.id] = { slot: doc.id, label: String(item.label || 'Advertisement').slice(0, 60), html: String(item.html || '').slice(0, 50000) }; });
+    res.json({ success: true, data: placements });
+  } catch (error) { sendError(res, error, 'Could not load ad placements.'); }
+});
+
+app.get('/api/live-withdrawals', telegramAuth, async (req, res) => {
+  try {
+    const db = getDb();
+    await requireActiveUser(db, req.telegramUser.id);
+    const cfgSnap = await db.collection('appConfig').doc('homeConfig').get();
+    const homeConfig = { ...DEFAULT_HOME_CONFIG, ...(cfgSnap.exists ? cfgSnap.data() : {}) };
+    if (homeConfig.liveWithdrawalsEnabled !== true) {
+      return res.json({ success: true, data: [] });
     }
-    liveIdx = 0; container.innerHTML = '';
-    showLiveItem();
-    if (liveTimer) clearInterval(liveTimer);
-    liveTimer = setInterval(showLiveItem, 3000);
-  } catch (_) {}
-}
+    const snap = await db.collection('liveWithdrawals').orderBy('createdAt', 'desc').limit(20).get();
+    res.json({ success: true, data: snap.docs.map(d => d.data()) });
+  } catch (error) { sendError(res, error, 'Could not load live withdrawals.'); }
+});
 
-/* =========================================================
-   REFERRALS
-   ========================================================= */
-async function loadReferrals() {
+// ==========================================
+// ADMIN ENDPOINTS
+// ==========================================
+app.get('/api/admin/audit-log', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('adminAuditLog').orderBy('createdAt', 'desc').limit(100).get(); res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) }); }
+  catch (error) { sendError(res, error, 'Could not load audit log.'); }
+});
+app.get('/api/admin/stats', adminAuth, async (req, res) => {
   try {
-    const { data } = await api('/api/referrals');
-    const link = (typeof data.link === 'string' && data.link.startsWith('https://')) ? data.link : '...';
+    const db = getDb();
+    const [users, pending] = await Promise.all([db.collection('users').get(), db.collection('withdrawals').where('status', '==', 'pending').get()]);
+    let totalBalance = 0, activeUsers = 0, bannedUsers = 0;
+    users.forEach(doc => { const data = doc.data(); totalBalance += Number(data.balance || 0); if (data.status === 'active') activeUsers++; if (data.status === 'banned') bannedUsers++; });
+    res.json({ success: true, data: { totalUsers: users.size, activeUsers, bannedUsers, totalBalance, pendingWithdraws: pending.size } });
+  } catch (error) { sendError(res, error, 'Could not load dashboard stats.'); }
+});
 
-    safeSet('refLink', link);
-    safeSet('refLinkTop', link);
-    safeSet('refTotalTop', String(Math.max(0, Number(data.totalCount) || 0)));
-    safeSet('refCount', `${Math.max(0, Number(data.totalCount) || 0)}/20`);
+app.get('/api/admin/users', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('users').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data(), telegramId: d.data().telegramId || d.id })) });
+  } catch (error) { sendError(res, error, 'Could not load users.'); }
+});
 
-    const refList = el('refList');
-    if (!refList) return;
+app.post('/api/admin/ban', adminAuth, async (req, res) => {
+  try {
+    const telegramId = String(req.body.telegramId || ''); const status = req.body.status;
+    if (!/^\d{1,20}$/.test(telegramId) || !['active', 'banned'].includes(status)) return res.status(400).json({ success: false, error: 'Invalid user or status.' });
+    const ref = userRef(getDb(), telegramId); const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ success: false, error: 'User not found.' });
+    await ref.update({ status }); res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not update user status.'); }
+});
 
-    if (!Array.isArray(data.referrals) || !data.referrals.length) {
-      if (window.showEmptyState) {
-        window.showEmptyState(refList, 'No referrals yet', 'Invite friends to start earning!');
+app.post('/api/admin/update-balance', adminAuth, async (req, res) => {
+  try {
+    const telegramId = String(req.body.telegramId || ''); const amount = Number(req.body.amount);
+    if (!/^\d{1,20}$/.test(telegramId) || !Number.isFinite(amount) || amount === 0) return res.status(400).json({ success: false, error: 'Invalid user or amount.' });
+    const db = getDb(); const uRef = userRef(db, telegramId);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(uRef);
+      if (!snap.exists) throw new Error('USER_NOT_FOUND');
+      const currentBal = Number(snap.data().balance || 0);
+      if (currentBal + amount < 0) throw new Error('INSUFFICIENT_BALANCE');
+      tx.update(uRef, { balance: currentBal + amount, ...(amount > 0 ? { totalEarnings: Number(snap.data().totalEarnings || 0) + amount } : {}) });
+    });
+    res.json({ success: true, message: 'Balance updated successfully.' });
+  } catch (error) {
+    if (error.message === 'INSUFFICIENT_BALANCE') return res.status(400).json({ success: false, error: 'User balance cannot be negative.' });
+    sendError(res, error, 'Could not update balance.');
+  }
+});
+
+app.get('/api/admin/tasks', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('tasks').get(); res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) }); }
+  catch (error) { sendError(res, error, 'Could not load tasks.'); }
+});
+
+app.post('/api/admin/tasks', adminAuth, async (req, res) => {
+  try {
+    const title = String(req.body.title || '').trim(); const instruction = String(req.body.instruction || '').trim();
+    const url = String(req.body.url || '').trim(); const logoUrl = String(req.body.logoUrl || '').trim();
+    const reward = Number(req.body.reward); const requiresProof = req.body.requiresProof === true;
+    if (!title || !Number.isFinite(reward) || reward < 0 || reward > 100000) return res.status(400).json({ success: false, error: 'Invalid task fields.' });
+    if (url) { const parsed = new URL(url); if (!['http:', 'https:'].includes(parsed.protocol)) return res.status(400).json({ success: false, error: 'Invalid task URL.' }); }
+    const ref = getDb().collection('tasks').doc();
+    await ref.set({ id: ref.id, title, instruction, url, logoUrl, reward, requiresProof, status: 'active', createdAt: new Date().toISOString() });
+    res.json({ success: true, data: { id: ref.id } });
+  } catch (error) { sendError(res, error, 'Could not create task.'); }
+});
+
+app.delete('/api/admin/tasks/:id', adminAuth, async (req, res) => {
+  try { const ref=getDb().collection('tasks').doc(req.params.id); const snap=await ref.get(); if(!snap.exists) return res.status(404).json({success:false,error:'Task not found.'}); if(snap.data().publisherId) return res.status(409).json({success:false,error:'Publisher campaigns are retained for financial audit and cannot be deleted.'}); await ref.delete(); res.json({ success: true }); }
+  catch (error) { sendError(res, error, 'Could not delete task.'); }
+});
+
+app.patch('/api/admin/tasks/:id', adminAuth, async (req, res) => {
+  try {
+    const db = getDb(); const ref = db.collection('tasks').doc(req.params.id); const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ success: false, error: 'Task not found' });
+    const updates = {};
+    if (snap.data().publisherId && (req.body.reward !== undefined || req.body.slots !== undefined)) return res.status(409).json({success:false,error:'Publisher campaign reward and slots are locked after budget reservation.'});
+    if (req.body.title !== undefined) updates.title = String(req.body.title).trim();
+    if (req.body.instruction !== undefined) updates.instruction = String(req.body.instruction).trim();
+    if (req.body.url !== undefined) updates.url = String(req.body.url).trim();
+    if (req.body.logoUrl !== undefined) updates.logoUrl = String(req.body.logoUrl).trim();
+    if (req.body.reward !== undefined) updates.reward = Number(req.body.reward);
+    if (req.body.requiresProof !== undefined) updates.requiresProof = req.body.requiresProof === true;
+    if (req.body.status !== undefined) { if (snap.data().publisherId && req.body.status === 'cancelled') return res.status(409).json({success:false,error:'Use the Publisher campaign cancel action to calculate refunds.'}); if(snap.data().publisherId && snap.data().status==='cancelled' && req.body.status==='active') return res.status(409).json({success:false,error:'Cancelled campaigns cannot be reactivated.'}); updates.status = String(req.body.status); }
+    updates.updatedAt = new Date().toISOString();
+    await ref.update(updates); res.json({ success: true, message: 'Task updated successfully' });
+  } catch (error) { sendError(res, error, 'Could not update task.'); }
+});
+
+app.get('/api/admin/task-submissions', adminAuth, async (req, res) => {
+  try {
+    const db = getDb(); let query = db.collection('taskSubmissions');
+    if (req.query.status) query = query.where('status', '==', req.query.status);
+    const snap = await query.get();
+    const submissions = await Promise.all(snap.docs.map(async (doc) => {
+      const data = doc.data();
+      const userSnap = await userRef(db, data.userId).get();
+      const userData = userSnap.exists ? userSnap.data() : {};
+      const taskSnap = await db.collection('tasks').doc(data.taskId).get();
+      const taskData = taskSnap.exists ? taskSnap.data() : {};
+      return {
+        id: doc.id, ...data,
+        userName: userData.firstName ? `${userData.firstName} ${userData.lastName || ''}`.trim() : (userData.username || 'Unknown User'),
+        userTelegramId: data.userId, userPhotoUrl: userData.photoUrl || null,
+        userProfile: {
+          telegramId: data.userId, username: userData.username || null, firstName: userData.firstName || null,
+          lastName: userData.lastName || null, photoUrl: userData.photoUrl || null, status: userData.status || 'unknown',
+          balance: Number(userData.balance || 0), totalEarnings: Number(userData.totalEarnings || 0),
+          completedTasks: Number(userData.completedTasks || 0), pendingTasks: Number(userData.pendingTasks || 0),
+          createdAt: userData.createdAt || null, lastLogin: userData.lastLogin || null
+        },
+        taskTitle: taskData.title || 'Deleted Task', taskReward: taskData.reward || data.reward || 0
+      };
+    }));
+    submissions.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    res.json({ success: true, data: submissions });
+  } catch (error) { sendError(res, error, 'Could not load task submissions.'); }
+});
+
+app.post('/api/admin/task-submissions/:id', adminAuth, async (req, res) => {
+  try {
+    const status = req.body.status;
+    if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ success: false, error: 'Invalid status.' });
+    const db = getDb(); const subRef = db.collection('taskSubmissions').doc(req.params.id);
+    await db.runTransaction(async (tx) => {
+      const subSnap = await tx.get(subRef); if (!subSnap.exists) throw new Error('NOT_FOUND');
+      const sub = subSnap.data(); if (sub.status !== 'pending') throw new Error('ALREADY_PROCESSED');
+      const uRef = userRef(db, sub.userId); const userSnap = await tx.get(uRef);
+      const taskRef = db.collection('tasks').doc(sub.taskId); const taskSnap = await tx.get(taskRef);
+      if (!userSnap.exists) throw new Error('USER_NOT_FOUND');
+      const uData = userSnap.data(); const taskData = taskSnap.exists ? taskSnap.data() : {}; const publisherRefDoc = taskData.publisherId ? db.collection('publisherAccounts').doc(String(taskData.publisherId)) : null; const publisherSnap = publisherRefDoc ? await tx.get(publisherRefDoc) : null; const now = new Date().toISOString(); const reward = Number(sub.reward || 0);
+      tx.update(subRef, { status, updatedAt: now, reviewedByAdmin: true });
+      if (status === 'approved') {
+        tx.update(uRef, { balance: Number(uData.balance || 0) + reward, totalEarnings: Number(uData.totalEarnings || 0) + reward, completedTasks: Number(uData.completedTasks || 0) + 1, pendingTasks: Math.max(0, Number(uData.pendingTasks || 0) - 1) });
+        const tRef = db.collection('transactions').doc();
+        tx.create(tRef, { userId: sub.userId, type: 'task_reward', amount: reward, status: 'completed', note: `Task reward: ${sub.taskId}`, createdAt: now });
+        if (taskSnap.exists && taskData.publisherId && Number(taskData.platformProfit || 0) > 0) tx.create(db.collection('platformTransactions').doc(), {type:'task_profit',amount:Number(taskData.platformProfit),taskId:sub.taskId,submissionId:subRef.id,publisherId:taskData.publisherId,createdAt:now});
+        if (taskSnap.exists && taskData.publisherId) { const slotCost=Number((Number(taskData.reward||0)+Number(taskData.platformProfit||0)).toFixed(2)); tx.update(taskRef, { completedSlots: Number(taskData.completedSlots || 0) + 1, reservedBudget:Number(Math.max(0,Number(taskData.reservedBudget||0)-slotCost).toFixed(2)), spentBudget:Number((Number(taskData.spentBudget||0)+slotCost).toFixed(2)), updatedAt: now, ...(Number(taskData.completedSlots || 0) + 1 >= Number(taskData.slots || 1) ? {status:'completed'} : {}) }); }
       } else {
-        safeHtml('refList', '<p class="muted" style="text-align:center;font-size:12px;">No referrals yet.</p>');
+        tx.update(uRef, { pendingTasks: Math.max(0, Number(uData.pendingTasks || 0) - 1) });
+        if (taskSnap.exists && taskData.publisherId) { tx.update(taskRef, { reservedSlots: Math.max(0, Number(taskData.reservedSlots || 0) - 1), updatedAt: now }); if (taskData.status === 'cancelled' && publisherSnap?.exists) { const refundCents=Math.round((Number(taskData.reward||0)+Number(taskData.platformProfit||0))*100); tx.update(taskRef,{reservedBudget:Number(Math.max(0,Number(taskData.reservedBudget||0)-refundCents/100).toFixed(2))}); const pub=publisherSnap.data(); if(refundCents>0){ tx.update(publisherRefDoc,{balance:Number(((Number(pub.balance||0)*100+refundCents)/100).toFixed(2)),totalSpent:Number(Math.max(0,(Number(pub.totalSpent||0)*100-refundCents)/100).toFixed(2))}); tx.create(db.collection('publisherTransactions').doc(),{publisherId:taskData.publisherId,type:'task_refund_after_review',amount:refundCents/100,taskId:sub.taskId,submissionId:subRef.id,status:'completed',createdAt:now}); } } }
       }
-      return;
-    }
-
-    safeHtml('refList', data.referrals.map(r => {
-      const success = r.status === 'successful';
-      return `
-        <div class="list-item" style="padding:10px;">
-          <div class="left">
-            <div>
-              <div class="title" style="font-size:12px;">${h(r.firstName)} ${h(r.lastName || '')}</div>
-              <div class="subtitle" style="font-size:10px;">ID: ${h(r.telegramId)} • ${Number(r.completedAds) || 0}/${Number(r.requiredAds) || 20} ads</div>
-            </div>
-          </div>
-          <div class="right">
-            <div style="font-size:11px;font-weight:bold;color:${success ? 'var(--ok)' : 'var(--warning)'}">
-              ${h(r.status)}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join(''));
-  } catch (_) {}
-}
-
-async function copyRef() {
-  haptic('light');
-  const link = el('refLink')?.textContent || el('refLinkTop')?.textContent || '';
-  if (!link || !link.startsWith('https://')) {
-    toast('Referral link not ready', 'error');
-    return;
-  }
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(link);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = link;
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    toast('Referral link copied!', 'success');
-    haptic('success');
-  } catch (_) {
-    toast('Copy failed', 'error');
-  }
-}
-
-function shareRef() {
-  haptic('light');
-  const link = el('refLink')?.textContent || el('refLinkTop')?.textContent || '';
-  if (!link || !link.startsWith('https://')) {
-    toast('Referral link not ready', 'error');
-    return;
-  }
-  const text = encodeURIComponent('Join EarnWallet and start earning! 🚀');
-  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
-  try {
-    if (tg?.openTelegramLink) tg.openTelegramLink(url);
-    else window.open(url, '_blank');
-  } catch (_) { window.open(url, '_blank'); }
-}
-
-/* =========================================================
-   WALLET
-   ========================================================= */
-function updatePaymentOptions() {
-  const select = el('wdMethod');
-  if (!select) return;
-
-  const payments = state.config.payments || {};
-  select.innerHTML = '';
-
-  let hasMethod = false;
-  Object.keys(payments).forEach(key => {
-    const item = payments[key];
-    if (item && item.enabled === true) {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = item.label || key;
-      select.appendChild(opt);
-      hasMethod = true;
-    }
-  });
-
-  if (!hasMethod) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'No payment methods available';
-    select.appendChild(opt);
-  }
-
-  updateWithdrawFee();
-}
-
-/* =========================================================
-   WITHDRAW FEE
-   ========================================================= */
-function updateWithdrawFee() {
-  const amountInput = el('wdAmount');
-  const display = el('wdFeeDisplay');
-  if (!amountInput || !display) return;
-
-  const amount = Number(amountInput.value) || 0;
-  if (amount <= 0) {
-    display.classList.remove('active');
-    return;
-  }
-
-  display.classList.add('active');
-
-  const fees = state.config.withdrawFees || {};
-  const method = el('wdMethod')?.value || '';
-  const feePercent = Number(fees[method] || fees.default || 2);
-  const feeAmount = (amount * feePercent) / 100;
-  const receive = amount - feeAmount;
-
-  safeSet('wdFeeAmount', '$' + amount.toFixed(2));
-  safeSet('wdFeePercent', String(feePercent));
-  safeSet('wdFeeCharge', '$' + feeAmount.toFixed(2));
-  safeSet('wdFeeReceive', '$' + receive.toFixed(2));
-}
-
-document.addEventListener('input', (e) => {
-  if (e.target && e.target.id === 'wdAmount') updateWithdrawFee();
-});
-
-async function loadWallet() {
-  safeSet('minW', '$' + toUSD(state.config.minWithdraw || 100));
-  const reqRef = state.config.requiredReferrals !== undefined ? Number(state.config.requiredReferrals) : 10;
-  safeSet('wdRuleText', `You need at least ${reqRef} successful referral(s) to enable withdrawal.`);
-
-  updateWithdrawFee();
-  await loadHistory();
-}
-
-async function loadHistory() {
-  const container = el('historyList');
-  if (!container) return;
-  showSkeletonRows('historyList', 2);
-
-  try {
-    const { data } = await api('/api/history');
-    state.historyCache = Array.isArray(data) ? data : [];
-    renderHistory();
-  } catch (_) {
-    safeHtml('historyList', '<p class="muted" style="text-align:center;">Could not load history.</p>');
-  }
-}
-
-/* =========================================================
-   TRANSACTION FILTER
-   ========================================================= */
-function filterHistory(type, btn) {
-  haptic('light');
-  state.historyFilter = type;
-  document.querySelectorAll('.tx-filter-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  renderHistory();
-}
-
-function renderHistory() {
-  const container = el('historyList');
-  if (!container) return;
-
-  let items = state.historyCache;
-  if (state.historyFilter !== 'all') {
-    items = items.filter(x => String(x.type || '').toLowerCase() === state.historyFilter);
-  }
-
-  if (!items.length) {
-    if (window.showEmptyState) {
-      window.showEmptyState(container, 'No transactions', 'Your transaction history will appear here.');
-    } else {
-      safeHtml('historyList', '<p class="muted" style="text-align:center;">No transactions.</p>');
-    }
-    return;
-  }
-
-  safeHtml('historyList', items.map(x => {
-    const typeName = String(x.type || '').toUpperCase().replace(/_/g, ' ');
-    const amt = Number(x.amount) || 0;
-    const isPos = amt >= 0;
-    const dt = x.createdAt ? new Date(x.createdAt).toLocaleString() : '';
-    return `
-      <div class="list-item" style="padding:10px;">
-        <div class="left">
-          <div>
-            <div class="title" style="font-size:12px;">${h(typeName)}</div>
-            <div class="subtitle" style="font-size:10px;">${h(dt)}</div>
-          </div>
-        </div>
-        <div class="right">
-          <div style="font-size:13px;font-weight:bold;color:${isPos ? 'var(--ok)' : 'var(--danger)'}">
-            ${isPos ? '+' : ''}${amt}
-          </div>
-          <div style="font-size:10px;color:var(--muted);">${h(x.status || '')}</div>
-        </div>
-      </div>
-    `;
-  }).join(''));
-}
-
-async function requestWithdraw() {
-  const amount = Number(el('wdAmount')?.value);
-  const method = el('wdMethod')?.value || '';
-  const account = (el('wdAccount')?.value || '').trim();
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    toast('Enter a valid amount', 'error');
-    haptic('error');
-    return;
-  }
-  if (!account || account.length < 5) {
-    toast('Enter a valid account', 'error');
-    haptic('error');
-    return;
-  }
-  if (!method) {
-    toast('Select a payment method', 'error');
-    haptic('error');
-    return;
-  }
-
-  const btn = document.querySelector('#page-wallet .btn');
-  if (btn?.disabled) return;
-
-  try {
-    if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
-    haptic('medium');
-
-    await api('/api/withdraw', {
-      method: 'POST',
-      body: JSON.stringify({ amount, method, account })
     });
-
-    toast('Withdrawal requested! Wait for admin approval.', 'success');
-    haptic('success');
-    if (window.burstConfetti) window.burstConfetti(60);
-    if (window.playDing) window.playDing();
-
-    if (el('wdAmount')) el('wdAmount').value = '';
-    if (el('wdAccount')) el('wdAccount').value = '';
-    if (el('wdFeeDisplay')) el('wdFeeDisplay').classList.remove('active');
-
-    await loadProfile();
-    await loadWallet();
-  } catch (e) {
-    toast(String(e.message || 'Withdraw failed').slice(0, 150), 'error');
-    haptic('error');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Request Withdraw'; }
+    res.json({ success: true, message: `Task ${status}.` });
+  } catch (error) {
+    const map = { NOT_FOUND: [404, 'Submission not found.'], ALREADY_PROCESSED: [409, 'Already processed.'], USER_NOT_FOUND: [404, 'User not found.'] };
+    const [code, msg] = map[error.message] || [500, 'Could not process submission.'];
+    res.status(code).json({ success: false, error: msg });
   }
-}
-
-/* =========================================================
-   OFFLINE BANNER AUTO-HIDE FIX
-   ========================================================= */
-(function(){
-  const b = document.getElementById('offlineBanner');
-  if (!b) return;
-  b.classList.remove('show');
-  b.style.display = 'none';
-
-  window.addEventListener('online', () => {
-    b.classList.remove('show');
-    b.style.display = 'none';
-  });
-  window.addEventListener('offline', () => {
-    b.classList.add('show');
-    b.style.display = 'flex';
-  });
-
-  setTimeout(() => {
-    if (navigator.onLine) {
-      b.classList.remove('show');
-      b.style.display = 'none';
-    }
-  }, 5000);
-})();
-
-/* =========================================================
-   STARTUP
-   ========================================================= */
-window.addEventListener('load', async () => {
-  initTheme();
-  initLanguage();
-  initAccentColor();
-  initFullscreenEvents();
-
-  if (!tg) {
-    safeSet('loader', '❌ Open this app from Telegram');
-    return;
-  }
-  if (!INIT) {
-    safeSet('loader', '❌ Open this app from Telegram bot');
-    return;
-  }
-  boot();
 });
 
-/* Global exports for HTML onclick handlers */
-window.switchPage = switchPage;
-window.verifyChannel = verifyChannel;
-window.switchTaskTab = switchTaskTab;
-window.switchAdsTab = switchAdsTab;
-window.openTask = openTask;
-window.startAd = startAd;
-window.claimAd = claimAd;
-window.handleImageUpload = handleImageUpload;
-window.submitTask = submitTask;
-window.copyRef = copyRef;
-window.shareRef = shareRef;
-window.openNotificationsModal = openNotificationsModal;
-window.closeModal = closeModal;
-window.openSupportChat = openSupportChat;
-window.openChannelsModal = openChannelsModal;
-window.openFaqModal = openFaqModal;
-window.openSettingsModal = openSettingsModal;
-window.sendSupportMessage = sendSupportMessage;
-window.openTelegramSupport = openTelegramSupport;
-window.toggleFaq = toggleFaq;
-window.setTheme = setTheme;
-window.setLanguage = setLanguage;
-window.setAccentColor = setAccentColor;
-window.switchWalletTab = switchWalletTab;
-window.filterHistory = filterHistory;
-window.requestWithdraw = requestWithdraw;
-window.updateWithdrawFee = updateWithdrawFee;
-window.openBannerLink = openBannerLink;
-window.goToBanner = goToBanner;
-window.openStaticBanner = openStaticBanner;
-window.openPublisherApp = openPublisherApp;
-window.toggleFullscreen = toggleFullscreen;
-window.enableFullscreen = enableFullscreen;
-window.exitFullscreen = exitFullscreen;
-window.haptic = haptic;
-window.toast = toast;
+app.get('/api/admin/withdrawals', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('withdrawals').orderBy('createdAt', 'desc').get(); res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) }); }
+  catch (error) { sendError(res, error, 'Could not load withdrawals.'); }
+});
+
+app.post('/api/admin/withdrawals/:id', adminAuth, async (req, res) => {
+  try {
+    const status = req.body.status;
+    if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ success: false, error: 'Invalid status.' });
+    const db = getDb(); const wRef = db.collection('withdrawals').doc(req.params.id);
+    await db.runTransaction(async tx => {
+      const withdrawal = await tx.get(wRef); if (!withdrawal.exists) throw new Error('NOT_FOUND');
+      const data = withdrawal.data(); if (data.status !== 'pending') throw new Error('ALREADY_PROCESSED');
+      const uRef = userRef(db, data.userId); const user = await tx.get(uRef);
+      if (!user.exists) throw new Error('USER_NOT_FOUND');
+      const now = new Date().toISOString();
+      tx.update(wRef, { status, updatedAt: now });
+      if (status === 'rejected') tx.update(uRef, { balance: Number(user.data().balance || 0) + Number(data.amount || 0) });
+      else tx.update(uRef, { withdrawnAmount: Number(user.data().withdrawnAmount || 0) + Number(data.amount || 0) });
+      const transaction = db.collection('transactions').doc();
+      tx.create(transaction, { userId: data.userId, type: 'withdrawal', amount: status === 'rejected' ? Number(data.amount) : -Number(data.amount), status, note: `Withdrawal ${status}`, referenceId: wRef.id, createdAt: now });
+    });
+    res.json({ success: true });
+  } catch (error) {
+    const map = { NOT_FOUND: [404, 'Withdrawal not found.'], ALREADY_PROCESSED: [409, 'Already processed.'], USER_NOT_FOUND: [404, 'Withdrawal user not found.'] };
+    const [status, message] = map[error.message] || [500, 'Could not process withdrawal.'];
+    res.status(status).json({ success: false, error: message });
+  }
+});
+
+app.get('/api/admin/ads', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('advertisements').get(); res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) }); }
+  catch (error) { sendError(res, error, 'Could not load ads.'); }
+});
+
+app.post('/api/admin/ads', adminAuth, async (req, res) => {
+  try {
+    const title = String(req.body.title || '').trim(); const url = new URL(String(req.body.url || ''));
+    const bannerUrl = String(req.body.bannerUrl || '').trim(); const reward = Number(req.body.reward); const duration = Number(req.body.duration);
+    if (!title || !['http:', 'https:'].includes(url.protocol) || !Number.isFinite(reward) || reward <= 0 || reward > 1000 || !Number.isInteger(duration) || duration < 20 || duration > 300) return res.status(400).json({ success: false, error: 'Invalid ad fields.' });
+    const ref = getDb().collection('advertisements').doc();
+    await ref.set({ id: ref.id, title, url: url.toString(), bannerUrl, reward, duration, status: 'active', createdAt: new Date().toISOString() });
+    res.json({ success: true, data: { id: ref.id } });
+  } catch (error) { sendError(res, error, 'Could not create ad.'); }
+});
+
+app.delete('/api/admin/ads/:id', adminAuth, async (req, res) => {
+  try { await getDb().collection('advertisements').doc(req.params.id).delete(); res.json({ success: true }); }
+  catch (error) { sendError(res, error, 'Could not delete ad.'); }
+});
+
+app.get('/api/admin/live-withdrawals', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('liveWithdrawals').orderBy('createdAt', 'desc').limit(50).get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load live withdrawals.'); }
+});
+
+app.post('/api/admin/live-withdrawals', adminAuth, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim(); const amount = Number(req.body.amount);
+    if (!name || !Number.isFinite(amount) || amount <= 0) return res.status(400).json({ success: false, error: 'Invalid name or amount' });
+    const ref = getDb().collection('liveWithdrawals').doc();
+    await ref.set({ id: ref.id, name, amount, method: req.body.method || 'USDT', createdAt: new Date().toISOString() });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not add live withdrawal.'); }
+});
+
+app.delete('/api/admin/live-withdrawals/:id', adminAuth, async (req, res) => {
+  try { await getDb().collection('liveWithdrawals').doc(req.params.id).delete(); res.json({ success: true }); }
+  catch (error) { sendError(res, error, 'Could not delete live withdrawal.'); }
+});
+
+app.post('/api/admin/notifications', adminAuth, async (req, res) => {
+  try {
+    const title = String(req.body.title || '').trim(); const message = String(req.body.message || '').trim(); const target = String(req.body.target || 'all');
+    if (!title || !message) return res.status(400).json({ success: false, error: 'Title and message required' });
+    const ref = getDb().collection('notifications').doc();
+    await ref.set({ id: ref.id, title, message, target, createdAt: new Date().toISOString(), status: 'active' });
+    res.json({ success: true, message: 'Notification sent' });
+  } catch (error) { sendError(res, error, 'Could not send notification.'); }
+});
+
+app.get('/api/admin/notifications', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('notifications').orderBy('createdAt', 'desc').limit(50).get(); res.json({ success: true, data: snap.docs.map(d => d.data()) }); }
+  catch (error) { sendError(res, error, 'Could not load notifications.'); }
+});
+
+app.delete('/api/admin/notifications/:id', adminAuth, async (req, res) => {
+  try { await getDb().collection('notifications').doc(req.params.id).delete(); res.json({ success: true }); }
+  catch (error) { sendError(res, error, 'Could not delete notification.'); }
+});
+
+app.get('/api/admin/ad-placements', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('adPlacements').get(); const data = {};
+    snap.forEach(doc => { if (AD_PLACEMENT_SLOTS.has(doc.id)) data[doc.id] = { slot: doc.id, ...doc.data() }; });
+    res.json({ success: true, data });
+  } catch (error) { sendError(res, error, 'Could not load ad placements.'); }
+});
+
+app.put('/api/admin/ad-placements/:slot', adminAuth, async (req, res) => {
+  try {
+    const slot = String(req.params.slot || ''); if (!AD_PLACEMENT_SLOTS.has(slot)) return res.status(400).json({ success: false, error: 'Unknown ad placement slot.' });
+    const label = String(req.body.label || 'Advertisement').trim().slice(0, 60); const html = String(req.body.html || ''); const enabled = req.body.enabled === true;
+    if (html.length > 50000) return res.status(400).json({ success: false, error: 'Ad HTML must be 50 KB or less.' });
+    await getDb().collection('adPlacements').doc(slot).set({ slot, label, html, enabled, updatedAt: new Date().toISOString() }, { merge: true });
+    res.json({ success: true, message: `Ad placement "${slot}" saved.` });
+  } catch (error) { sendError(res, error, 'Could not save ad placement.'); }
+});
+
+app.delete('/api/admin/ad-placements/:slot', adminAuth, async (req, res) => {
+  try {
+    const slot = String(req.params.slot || ''); if (!AD_PLACEMENT_SLOTS.has(slot)) return res.status(400).json({ success: false, error: 'Unknown ad placement slot.' });
+    await getDb().collection('adPlacements').doc(slot).delete(); res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not remove ad placement.'); }
+});
+
+// --- NEW ADMIN ENDPOINTS ---
+app.get('/api/admin/banners', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('banners').orderBy('createdAt', 'desc').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load banners.'); }
+});
+
+app.post('/api/admin/banners', adminAuth, async (req, res) => {
+  try {
+    const { title, description, imageUrl, linkUrl } = req.body;
+    const ref = getDb().collection('banners').doc();
+    await ref.set({
+      title: String(title || ''), description: String(description || ''),
+      imageUrl: String(imageUrl || ''), linkUrl: String(linkUrl || ''),
+      createdAt: new Date().toISOString()
+    });
+    res.json({ success: true, id: ref.id });
+  } catch (error) { sendError(res, error, 'Could not create banner.'); }
+});
+
+app.delete('/api/admin/banners/:id', adminAuth, async (req, res) => {
+  try {
+    await getDb().collection('banners').doc(req.params.id).delete();
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not delete banner.'); }
+});
+
+app.get('/api/admin/faq', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('faqs').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load FAQs.'); }
+});
+
+app.post('/api/admin/faq', adminAuth, async (req, res) => {
+  try {
+    const { question, answer } = req.body;
+    const ref = getDb().collection('faqs').doc();
+    await ref.set({ question: String(question || ''), answer: String(answer || ''), createdAt: new Date().toISOString() });
+    res.json({ success: true, id: ref.id });
+  } catch (error) { sendError(res, error, 'Could not add FAQ.'); }
+});
+
+app.delete('/api/admin/faq/:id', adminAuth, async (req, res) => {
+  try {
+    await getDb().collection('faqs').doc(req.params.id).delete();
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not delete FAQ.'); }
+});
+
+app.get('/api/admin/support/chats', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('supportMessages').orderBy('createdAt', 'desc').get();
+    const usersMap = new Map();
+    snap.forEach(doc => {
+      const data = doc.data();
+      if (!usersMap.has(data.userId)) {
+        usersMap.set(data.userId, { userId: data.userId, firstName: data.firstName || 'User', lastMessage: data.message, lastTime: data.createdAt });
+      }
+    });
+    res.json({ success: true, data: Array.from(usersMap.values()) });
+  } catch (error) { sendError(res, error, 'Could not load chats.'); }
+});
+
+app.get('/api/admin/support/messages/:userId', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('supportMessages')
+      .where('userId', '==', req.params.userId)
+      .orderBy('createdAt', 'asc').get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (error) { sendError(res, error, 'Could not load messages.'); }
+});
+
+app.post('/api/admin/support/reply', adminAuth, async (req, res) => {
+  try {
+    const { userId, message } = req.body;
+    if (!userId || !message) return res.status(400).json({ success: false, error: 'Missing fields' });
+    const ref = getDb().collection('supportMessages').doc();
+    await ref.set({
+      userId, message: String(message), sender: 'admin', createdAt: new Date().toISOString()
+    });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not send reply.'); }
+});
+
+app.get('/api/admin/announcement', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('announcement').get();
+    res.json({ success: true, data: snap.exists ? snap.data() : {} });
+  } catch (error) { sendError(res, error, 'Could not load announcement.'); }
+});
+
+app.post('/api/admin/announcement', adminAuth, async (req, res) => {
+  try {
+    const { title, message, active } = req.body;
+    await getDb().collection('appConfig').doc('announcement').set({
+      title: String(title || ''), message: String(message || ''), active: active === true,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not save announcement.'); }
+});
+
+// --- NEW: HOME CONFIG ADMIN ENDPOINTS ---
+app.get('/api/admin/home-config', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('homeConfig').get();
+    res.json({ success: true, data: { ...DEFAULT_HOME_CONFIG, ...(snap.exists ? snap.data() : {}) } });
+  } catch (e) { sendError(res, e, 'Could not load home config.'); }
+});
+
+app.put('/api/admin/home-config', adminAuth, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const data = {
+      staticBannerUrl: String(b.staticBannerUrl || ''),
+      staticBannerLink: String(b.staticBannerLink || ''),
+      staticBannerTitle: String(b.staticBannerTitle || ''),
+      liveWithdrawalsEnabled: b.liveWithdrawalsEnabled === true,
+      publisherButtonUrl: String(b.publisherButtonUrl || ''),
+      publisherButtonLabel: String(b.publisherButtonLabel || 'Become Publisher'),
+      updatedAt: new Date().toISOString()
+    };
+    await getDb().collection('appConfig').doc('homeConfig').set(data, { merge: true });
+    res.json({ success: true, data });
+  } catch (e) { sendError(res, e, 'Could not save home config.'); }
+});
+
+app.get('/api/admin/withdraw-fees', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('withdrawFees').get();
+    res.json({ success: true, data: snap.exists ? snap.data() : DEFAULT_FEES });
+  } catch (error) { sendError(res, error, 'Could not load fees.'); }
+});
+
+app.put('/api/admin/withdraw-fees', adminAuth, async (req, res) => {
+  try {
+    const { defaultFee, PayPal, USDT } = req.body;
+    const values = [defaultFee, PayPal, USDT].map(Number);
+    if (!values.every(v => Number.isFinite(v) && v >= 0 && v <= 100)) return res.status(400).json({success:false,error:'Fee values must be between 0 and 100.'});
+    await getDb().collection('appConfig').doc('withdrawFees').set({ default: values[0], PayPal: values[1], USDT: values[2], updatedAt: new Date().toISOString() }, { merge: true });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not save fees.'); }
+});
+
+app.get('/api/admin/channels', adminAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('appConfig').doc('channels').get();
+    res.json({ success: true, data: snap.exists ? (snap.data().list || []) : [] });
+  } catch (error) { sendError(res, error, 'Could not load channels.'); }
+});
+
+app.post('/api/admin/channels', adminAuth, async (req, res) => {
+  try {
+    const { channels } = req.body;
+    if (!Array.isArray(channels)) return res.status(400).json({ success: false, error: 'Invalid channels format' });
+    await getDb().collection('appConfig').doc('channels').set({ list: channels }, { merge: true });
+    await getDb().collection('appConfig').doc('settings').set({ channels }, { merge: true });
+    res.json({ success: true });
+  } catch (error) { sendError(res, error, 'Could not save channels.'); }
+});
+
+app.get('/api/admin/settings', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('appConfig').doc('settings').get(); res.json({ success: true, data: { ...DEFAULT_APP_SETTINGS, ...(snap.exists ? snap.data() : {}) } }); }
+  catch (error) { sendError(res, error, 'Could not load settings.'); }
+});
+
+app.put('/api/admin/settings', adminAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const settings = {
+      appName: String(body.appName || 'EarnWallet').trim().slice(0, 60),
+      maintenance: body.maintenance === true,
+      maintenanceMessage: String(body.maintenanceMessage || DEFAULT_APP_SETTINGS.maintenanceMessage).trim().slice(0, 500),
+      supportUrl: Array.isArray(body.supportUrl) ? body.supportUrl : (body.supportUrl ? [body.supportUrl] : []),
+      channels: Array.isArray(body.channels) ? body.channels.map(c => String(c).trim()) : DEFAULT_APP_SETTINGS.channels,
+      minWithdraw: Number(body.minWithdraw),
+      maxWithdraw: Number(body.maxWithdraw ?? 10000000),
+      requiredReferrals: Number(body.requiredReferrals || 0)
+    };
+    if (!Number.isFinite(settings.minWithdraw) || settings.minWithdraw < 1 || !Number.isFinite(settings.maxWithdraw) || settings.maxWithdraw < settings.minWithdraw) return res.status(400).json({ success: false, error: 'Invalid withdrawal limits.' });
+    if (!Number.isFinite(settings.requiredReferrals) || settings.requiredReferrals < 0) return res.status(400).json({ success: false, error: 'Invalid required referrals.' });
+
+    await getDb().collection('appConfig').doc('settings').set({ ...settings, updatedAt: new Date().toISOString() }, { merge: true });
+    res.json({ success: true, data: settings });
+  } catch (error) { sendError(res, error, 'Could not save settings.'); }
+});
+
+app.get('/api/admin/payment-settings', adminAuth, async (req, res) => {
+  try { const snap = await getDb().collection('appConfig').doc('payments').get(); res.json({ success: true, data: { ...DEFAULT_PAYMENT_SETTINGS, ...(snap.exists ? snap.data() : {}) } }); }
+  catch (error) { sendError(res, error, 'Could not load payment settings.'); }
+});
+
+app.put('/api/admin/payment-settings', adminAuth, async (req, res) => {
+  try {
+    const body = req.body || {}; const methods = {};
+    for (const method of ['PayPal', 'USDT']) {
+      methods[method] = { enabled: body[method]?.enabled === true, label: body[method]?.label || method };
+    }
+    await getDb().collection('appConfig').doc('payments').set({ ...methods, updatedAt: new Date().toISOString() }, { merge: true });
+    res.json({ success: true, data: methods });
+  } catch (error) { sendError(res, error, 'Could not save payment settings.'); }
+});
+
+// ==========================================
+// PUBLISHER APP API
+// ==========================================
+app.post('/api/publisher/auth', publisherAuth, async (req, res) => {
+  try {
+    const db = getDb(), u = req.publisherUser, ref = db.collection('publisherAccounts').doc(u.id);
+    const snap = await ref.get(); const now = new Date().toISOString();
+    if (!snap.exists) await ref.create({ telegramId: u.id, username: u.username, firstName: u.firstName, lastName: u.lastName, balance: 0, totalDeposited: 0, totalSpent: 0, status: 'active', createdAt: now, lastLogin: now });
+    else await ref.update({ username: u.username, firstName: u.firstName, lastName: u.lastName, lastLogin: now });
+    const fresh = await ref.get(); res.json({ success: true, data: fresh.data() });
+  } catch (error) { sendError(res, error, 'Publisher sign-in failed.'); }
+});
+app.get('/api/publisher/me', publisherAuth, async (req, res) => {
+  try { const snap = await getDb().collection('publisherAccounts').doc(req.publisherUser.id).get(); if (!snap.exists) return res.status(404).json({ success:false,error:'Publisher account not found.' }); res.json({success:true,data:snap.data()}); }
+  catch (error) { sendError(res,error,'Could not load publisher profile.'); }
+});
+app.get('/api/publisher/tasks', publisherAuth, async (req,res) => {
+  try { const snap = await getDb().collection('tasks').where('publisherId','==',req.publisherUser.id).get(); const data=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))); res.json({success:true,data}); }
+  catch(error){sendError(res,error,'Could not load your campaigns.');}
+});
+app.post('/api/publisher/tasks', publisherAuth, async (req,res) => {
+  try {
+    const db=getDb(), uid=req.publisherUser.id, body=req.body||{};
+    const title=String(body.title||'').trim().slice(0,100), category=String(body.category||'other').trim().toLowerCase();
+    const instruction=String(body.instruction||'').trim().slice(0,5000), url=String(body.url||'').trim().slice(0,1000);
+    const slots=Math.floor(Number(body.slots)), reward=Number(body.reward);
+    if(!title||!instruction||!Number.isInteger(slots)||slots<1||slots>100000||!Number.isFinite(reward)||reward<=0) return res.status(400).json({success:false,error:'Enter a title, instructions, positive reward and valid slot count.'});
+    if(url && !/^https:\/\//i.test(url)) return res.status(400).json({success:false,error:'Task URL must use HTTPS.'});
+    const settingsSnap=await db.collection('appConfig').doc('taskEconomics').get();
+    const cfg=settingsSnap.exists?settingsSnap.data():{};
+    const categoryCfg=(cfg.categories||{})[category]||{};
+    const minReward=Number(categoryCfg.minReward ?? cfg.minReward ?? 0.01);
+    const minBudget=Number(categoryCfg.minBudget ?? cfg.minBudget ?? 0.01);
+    const maxReward=Number(categoryCfg.maxReward ?? cfg.maxReward ?? 1000000);
+    const maxBudget=Number(categoryCfg.maxBudget ?? cfg.maxBudget ?? 1000000);
+    const profitMode=categoryCfg.profitMode||cfg.profitMode||'fixed';
+    const platformProfit=profitMode==='percent' ? reward*Number(categoryCfg.profitPercent ?? cfg.profitPercent ?? 0) / 100 : Number(categoryCfg.platformProfit ?? cfg.platformProfit ?? 0);
+    const rewardCents=Math.round(reward*100); const profitCents=Math.round(platformProfit*100); const perSlotCents=rewardCents+profitCents; const totalBudgetCents=perSlotCents*slots; const perSlot=perSlotCents/100; const totalBudget=totalBudgetCents/100;
+    if(rewardCents<Math.round(minReward*100) || rewardCents>Math.round(maxReward*100) || totalBudgetCents<Math.round(minBudget*100) || totalBudgetCents>Math.round(maxBudget*100) || !Number.isFinite(platformProfit) || profitCents<0) return res.status(400).json({success:false,error:'Budget or reward is below the current Admin minimum.'});
+    const pubRef=db.collection('publisherAccounts').doc(uid), taskRef=db.collection('tasks').doc(); const now=new Date().toISOString();
+    await db.runTransaction(async tx=>{
+      const pub=await tx.get(pubRef); if(!pub.exists||pub.data().status!=='active') throw new Error('PUBLISHER_NOT_ACTIVE');
+      const balanceCents=Math.round(Number(pub.data().balance||0)*100); if(balanceCents<totalBudgetCents) throw new Error('INSUFFICIENT_BALANCE');
+      tx.update(pubRef,{balance:(balanceCents-totalBudgetCents)/100,totalSpent:(Math.round(Number(pub.data().totalSpent||0)*100)+totalBudgetCents)/100});
+      tx.create(taskRef,{title,category,instruction,url,logoUrl:'',reward:rewardCents/100,platformProfit:profitCents/100,publisherId:uid,publisherName:pub.data().firstName||pub.data().username||`Publisher ${uid}`,slots,totalBudget,reservedBudget:totalBudget,completedSlots:0,status:'active',requiresProof:body.requiresProof!==false,createdAt:now,updatedAt:now});
+      tx.create(db.collection('publisherTransactions').doc(),{publisherId:uid,type:'task_reservation',amount:-totalBudgetCents/100,taskId:taskRef.id,status:'completed',createdAt:now});
+    });
+    res.json({success:true,data:{id:taskRef.id,reward,platformProfit:Number(platformProfit.toFixed(2)),totalBudget}});
+  } catch(error){ const map={INSUFFICIENT_BALANCE:[400,'Insufficient publisher balance. Please deposit first.'],PUBLISHER_NOT_ACTIVE:[403,'Publisher account is not active.']}; const [code,msg]=map[error.message]||[500,'Could not publish task.']; res.status(code).json({success:false,error:msg}); }
+});
+app.get('/api/publisher/submissions', publisherAuth, async (req,res)=>{
+  try { const snap=await getDb().collection('taskSubmissions').where('publisherId','==',req.publisherUser.id).get(); const data=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))); res.json({success:true,data}); }
+  catch(error){sendError(res,error,'Could not load submissions.');}
+});
+app.post('/api/publisher/submissions/:id', publisherAuth, async (req,res)=>{
+  try {
+    const status=String(req.body.status||''); if(!['approved','rejected'].includes(status)) return res.status(400).json({success:false,error:'Invalid decision.'});
+    const db=getDb(), subRef=db.collection('taskSubmissions').doc(req.params.id);
+    await db.runTransaction(async tx=>{
+      const subSnap=await tx.get(subRef); if(!subSnap.exists) throw new Error('NOT_FOUND'); const sub=subSnap.data();
+      if(String(sub.publisherId||'')!==req.publisherUser.id) throw new Error('FORBIDDEN'); if(sub.status!=='pending') throw new Error('ALREADY_PROCESSED');
+      const taskRef=db.collection('tasks').doc(sub.taskId), userRefDoc=userRef(db,sub.userId); const [taskSnap,userSnap]=await Promise.all([tx.get(taskRef),tx.get(userRefDoc)]);
+      if(!taskSnap.exists||!userSnap.exists) throw new Error('MISSING_RECORD'); const task=taskSnap.data(), user=userSnap.data(); const publisherRefDoc=task.publisherId?db.collection('publisherAccounts').doc(String(task.publisherId)):null; const publisherSnap=publisherRefDoc?await tx.get(publisherRefDoc):null; const now=new Date().toISOString();
+      tx.update(subRef,{status,updatedAt:now,reviewedByPublisher:req.publisherUser.id});
+      tx.update(userRefDoc,{pendingTasks:Math.max(0,Number(user.pendingTasks||0)-1),...(status==='approved'?{balance:Number((Number(user.balance||0)+Number(sub.reward||task.reward||0)).toFixed(2)),totalEarnings:Number((Number(user.totalEarnings||0)+Number(sub.reward||task.reward||0)).toFixed(2)),completedTasks:Number(user.completedTasks||0)+1}:{})});
+      if(status==='approved') { const slotCost=Number((Number(task.reward||0)+Number(task.platformProfit||0)).toFixed(2)); tx.update(taskRef,{completedSlots:Number(task.completedSlots||0)+1,reservedBudget:Number(Math.max(0,Number(task.reservedBudget||0)-slotCost).toFixed(2)),spentBudget:Number((Number(task.spentBudget||0)+slotCost).toFixed(2)),updatedAt:now,...(Number(task.completedSlots||0)+1>=Number(task.slots||1)?{status:'completed'}:{})}); tx.create(db.collection('transactions').doc(),{userId:sub.userId,type:'task_reward',amount:Number(sub.reward||task.reward||0),status:'completed',note:`Publisher-approved task: ${sub.taskId}`,referenceId:subRef.id,createdAt:now}); if(Number(task.platformProfit||0)>0) tx.create(db.collection('platformTransactions').doc(),{type:'task_profit',amount:Number(task.platformProfit),taskId:sub.taskId,submissionId:subRef.id,publisherId:req.publisherUser.id,createdAt:now}); } else { tx.update(taskRef,{reservedSlots:Math.max(0,Number(task.reservedSlots||0)-1),updatedAt:now}); if(task.status==='cancelled'&&publisherSnap?.exists){const refundCents=Math.round((Number(task.reward||0)+Number(task.platformProfit||0))*100); tx.update(taskRef,{reservedBudget:Number(Math.max(0,Number(task.reservedBudget||0)-refundCents/100).toFixed(2))});const pub=publisherSnap.data();if(refundCents>0){tx.update(publisherRefDoc,{balance:Number(((Number(pub.balance||0)*100+refundCents)/100).toFixed(2)),totalSpent:Number(Math.max(0,(Number(pub.totalSpent||0)*100-refundCents)/100).toFixed(2))});tx.create(db.collection('publisherTransactions').doc(),{publisherId:task.publisherId,type:'task_refund_after_review',amount:refundCents/100,taskId:sub.taskId,submissionId:subRef.id,status:'completed',createdAt:now});}} }
+    }); res.json({success:true,message:`Submission ${status}.`});
+  } catch(error){const map={NOT_FOUND:[404,'Submission not found.'],FORBIDDEN:[403,'This submission does not belong to your campaign.'],ALREADY_PROCESSED:[409,'Submission already processed.'],MISSING_RECORD:[404,'Related user or task not found.']};const [code,msg]=map[error.message]||[500,'Could not review submission.'];res.status(code).json({success:false,error:msg});}
+});
+// ---- Manual deposits (admin-verified) ----
+const DEFAULT_DEPOSIT_SETTINGS = { minDeposit: 1, maxDeposit: 1000000, depositFeePercent: 0, methods: [] };
+async function loadDepositSettings() {
+  const snap = await getDb().collection('appConfig').doc('depositSettings').get();
+  return { ...DEFAULT_DEPOSIT_SETTINGS, ...(snap.exists ? snap.data() : {}) };
+}
+function sanitizeDepositMethods(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 10).map((m, i) => ({
+    id: String(m.id || `m${i + 1}`).replace(/[^a-z0-9_-]/gi, '').slice(0, 20) || `m${i + 1}`,
+    label: String(m.label || '').trim().slice(0, 40),
+    network: String(m.network || '').trim().slice(0, 30),
+    address: String(m.address || '').trim().slice(0, 200),
+    instructions: String(m.instructions || '').trim().slice(0, 500),
+    enabled: m.enabled !== false
+  })).filter(m => m.label && m.address);
+}
+const sortNewest = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+
+app.get('/api/publisher/deposit-info', publisherAuth, async (req, res) => {
+  try {
+    const s = await loadDepositSettings();
+    res.json({ success: true, data: { minDeposit: s.minDeposit, maxDeposit: s.maxDeposit, depositFeePercent: s.depositFeePercent, methods: (s.methods || []).filter(m => m.enabled) } });
+  } catch (error) { sendError(res, error, 'Could not load deposit options.'); }
+});
+
+app.get('/api/publisher/deposits', publisherAuth, async (req, res) => {
+  try {
+    const snap = await getDb().collection('publisherDeposits').where('publisherId', '==', req.publisherUser.id).get();
+    res.json({ success: true, data: snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(sortNewest).slice(0, 30) });
+  } catch (error) { sendError(res, error, 'Could not load deposit requests.'); }
+});
+
+app.post('/api/publisher/deposits', publisherAuth, async (req, res) => {
+  try {
+    const db = getDb(), body = req.body || {}, uid = req.publisherUser.id;
+    const amount = Number(body.amount), txid = String(body.txid || '').trim(), note = String(body.note || '').trim().slice(0, 300);
+    const settings = await loadDepositSettings();
+    const method = (settings.methods || []).find(m => m.enabled && m.id === String(body.methodId || ''));
+    if (!method) return res.status(400).json({ success: false, error: 'Select a payment method.' });
+    if (!Number.isFinite(amount) || amount < Number(settings.minDeposit) || amount > Number(settings.maxDeposit)) {
+      return res.status(400).json({ success: false, error: `Deposit must be between ${settings.minDeposit} and ${settings.maxDeposit} USDT.` });
+    }
+    if (txid.length < 6 || txid.length > 120) return res.status(400).json({ success: false, error: 'Enter a valid transaction ID.' });
+    const pubSnap = await db.collection('publisherAccounts').doc(uid).get();
+    if (!pubSnap.exists || pubSnap.data().status !== 'active') return res.status(403).json({ success: false, error: 'Publisher account is not active.' });
+    const [dup, open] = await Promise.all([
+      db.collection('publisherDeposits').where('txid', '==', txid).limit(1).get(),
+      db.collection('publisherDeposits').where('publisherId', '==', uid).where('status', '==', 'pending').get()
+    ]);
+    if (!dup.empty) return res.status(409).json({ success: false, error: 'This transaction ID has already been submitted.' });
+    if (open.size >= 5) return res.status(429).json({ success: false, error: 'You already have 5 pending requests. Please wait for review.' });
+    const grossCents = Math.round(amount * 100);
+    const feeCents = Math.round(grossCents * Number(settings.depositFeePercent || 0) / 100);
+    const ref = db.collection('publisherDeposits').doc();
+    await ref.create({
+      publisherId: uid, amount: grossCents / 100, feeAmount: feeCents / 100, creditAmount: (grossCents - feeCents) / 100,
+      depositFeePercent: Number(settings.depositFeePercent || 0), currency: 'USDT', provider: 'manual',
+      methodId: method.id, methodLabel: method.label, network: method.network, txid, note,
+      status: 'pending', createdAt: new Date().toISOString()
+    });
+    res.status(201).json({ success: true, data: { id: ref.id, status: 'pending' } });
+  } catch (error) { sendError(res, error, 'Could not submit deposit request.'); }
+});
+
+app.post('/api/admin/publisher-deposits/:id', adminAuth, async (req, res) => {
+  try {
+    const decision = String(req.body.status || ''), reason = String(req.body.reason || '').trim().slice(0, 200);
+    if (!['approved', 'rejected'].includes(decision)) return res.status(400).json({ success: false, error: 'Invalid decision.' });
+    const db = getDb(), depRef = db.collection('publisherDeposits').doc(req.params.id);
+    let publisherId = '', credit = 0;
+    await db.runTransaction(async tx => {
+      const dep = await tx.get(depRef);
+      if (!dep.exists) throw new Error('NOT_FOUND');
+      const d = dep.data();
+      if (d.status !== 'pending') throw new Error('ALREADY_PROCESSED');
+      publisherId = d.publisherId; const now = new Date().toISOString();
+      if (decision === 'rejected') { tx.update(depRef, { status: 'rejected', rejectReason: reason, reviewedAt: now, updatedAt: now }); return; }
+      const pubRef = db.collection('publisherAccounts').doc(d.publisherId), pub = await tx.get(pubRef);
+      if (!pub.exists) throw new Error('PUBLISHER_NOT_FOUND');
+      const gross = Math.round(Number(d.amount) * 100), creditCents = Math.round(Number(d.creditAmount ?? d.amount) * 100);
+      credit = creditCents / 100;
+      tx.update(pubRef, {
+        balance: Number(((Math.round(Number(pub.data().balance || 0) * 100) + creditCents) / 100).toFixed(2)),
+        totalDeposited: Number(((Math.round(Number(pub.data().totalDeposited || 0) * 100) + gross) / 100).toFixed(2))
+      });
+      tx.update(depRef, { status: 'completed', reviewedAt: now, paidAt: now, updatedAt: now });
+      tx.create(db.collection('publisherTransactions').doc(), { publisherId: d.publisherId, type: 'deposit', amount: credit, grossAmount: gross / 100, feeAmount: Number(d.feeAmount || 0), depositId: depRef.id, provider: 'manual', status: 'completed', createdAt: now });
+      if (Number(d.feeAmount || 0) > 0) tx.create(db.collection('platformTransactions').doc(), { type: 'deposit_fee', amount: Number(d.feeAmount), depositId: depRef.id, publisherId: d.publisherId, createdAt: now });
+    });
+    const text = decision === 'approved' ? `Your deposit was approved. $${credit.toFixed(2)} has been added to your balance.` : `Your deposit request was rejected.${reason ? ' Reason: ' + reason : ''}`;
+    publisherTelegramApi('sendMessage', { chat_id: publisherId, text }).catch(() => {});
+    res.json({ success: true, message: `Deposit ${decision}.` });
+  } catch (error) {
+    const map = { NOT_FOUND: [404, 'Deposit not found.'], ALREADY_PROCESSED: [409, 'Deposit already processed.'], PUBLISHER_NOT_FOUND: [404, 'Publisher account not found.'] };
+    const [code, msg] = map[error.message] || [500, 'Could not review deposit.'];
+    res.status(code).json({ success: false, error: msg });
+  }
+});
+
+app.post('/api/publisher/tasks/:id/cancel', publisherAuth, async (req,res)=>{
+  try {
+    const db=getDb(), taskRef=db.collection('tasks').doc(req.params.id), pubRef=db.collection('publisherAccounts').doc(req.publisherUser.id);
+    let refund=0;
+    await db.runTransaction(async tx=>{
+      const [taskSnap,pubSnap]=await Promise.all([tx.get(taskRef),tx.get(pubRef)]); if(!taskSnap.exists) throw new Error('TASK_NOT_FOUND'); if(!pubSnap.exists) throw new Error('PUBLISHER_NOT_FOUND');
+      const task=taskSnap.data(); if(String(task.publisherId)!==req.publisherUser.id) throw new Error('FORBIDDEN'); if(!['active','paused'].includes(task.status)) throw new Error('TASK_NOT_CANCELLABLE');
+      const remaining=Math.max(0,Number(task.slots||0)-Number(task.reservedSlots||0)); const perSlotCents=Math.round((Number(task.reward||0)+Number(task.platformProfit||0))*100); const refundCents=remaining*perSlotCents; refund=refundCents/100; const now=new Date().toISOString();
+      if(refundCents>0){const pub=pubSnap.data();tx.update(pubRef,{balance:Number(((Number(pub.balance||0)*100+refundCents)/100).toFixed(2)),totalSpent:Number(Math.max(0,(Number(pub.totalSpent||0)*100-refundCents)/100).toFixed(2))});tx.create(db.collection('publisherTransactions').doc(),{publisherId:req.publisherUser.id,type:'task_refund',amount:refund,taskId:taskRef.id,status:'completed',createdAt:now});}
+      tx.update(taskRef,{status:'cancelled',refundAmount:refund,reservedBudget:Number(Math.max(0,Number(task.reservedBudget||0)-refund).toFixed(2)),updatedAt:now});
+    }); res.json({success:true,data:{refund}});
+  } catch(e){const map={TASK_NOT_FOUND:[404,'Campaign not found.'],PUBLISHER_NOT_FOUND:[404,'Publisher not found.'],FORBIDDEN:[403,'This campaign does not belong to you.'],TASK_NOT_CANCELLABLE:[409,'This campaign cannot be cancelled.']};const [code,msg]=map[e.message]||[500,'Could not cancel campaign.'];res.status(code).json({success:false,error:msg});}
+});
+app.get('/api/publisher/transactions', publisherAuth, async (req,res)=>{
+  try {const snap=await getDb().collection('publisherTransactions').where('publisherId','==',req.publisherUser.id).get();res.json({success:true,data:snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))});}
+  catch(error){sendError(res,error,'Could not load publisher transactions.');}
+});
+
+// Admin oversight APIs for publisher accounts and deposits
+app.get('/api/admin/deposit-settings', adminAuth, async (req, res) => {
+  try { res.json({ success: true, data: await loadDepositSettings() }); }
+  catch (e) { sendError(res, e, 'Could not load deposit settings.'); }
+});
+app.put('/api/admin/deposit-settings', adminAuth, async (req, res) => {
+  try {
+    const b = req.body || {}, minDeposit = Number(b.minDeposit), maxDeposit = Number(b.maxDeposit), depositFeePercent = Number(b.depositFeePercent);
+    if (![minDeposit, maxDeposit, depositFeePercent].every(Number.isFinite) || minDeposit < 0.01 || maxDeposit < minDeposit || depositFeePercent < 0 || depositFeePercent > 100) {
+      return res.status(400).json({ success: false, error: 'Invalid deposit settings.' });
+    }
+    const data = { minDeposit, maxDeposit, depositFeePercent, updatedAt: new Date().toISOString() };
+    if (Array.isArray(b.methods)) data.methods = sanitizeDepositMethods(b.methods);
+    await getDb().collection('appConfig').doc('depositSettings').set(data, { merge: true });
+    res.json({ success: true, data });
+  } catch (e) { sendError(res, e, 'Could not save deposit settings.'); }
+});
+app.post('/api/admin/publishers/:id/status',adminAuth,async(req,res)=>{try{const status=String(req.body.status||'');if(!['active','blocked'].includes(status))return res.status(400).json({success:false,error:'Invalid publisher status.'});const ref=getDb().collection('publisherAccounts').doc(req.params.id);const snap=await ref.get();if(!snap.exists)return res.status(404).json({success:false,error:'Publisher not found.'});await ref.update({status,updatedAt:new Date().toISOString()});res.json({success:true});}catch(e){sendError(res,e,'Could not update publisher status.');}});
+app.get('/api/admin/publishers',adminAuth,async(req,res)=>{try{const snap=await getDb().collection('publisherAccounts').get();res.json({success:true,data:snap.docs.map(d=>({id:d.id,...d.data()}))});}catch(e){sendError(res,e,'Could not load publishers.');}});
+app.get('/api/admin/financial-summary',adminAuth,async(req,res)=>{try{const db=getDb();const [profits,depSnap]=await Promise.all([db.collection('platformTransactions').get(),db.collection('publisherDeposits').get()]);const platformRevenue=profits.docs.reduce((sum,d)=>sum+Number(d.data().amount||0),0);const pendingDeposits=depSnap.docs.filter(d=>['pending','creating','review'].includes(d.data().status));res.json({success:true,data:{platformRevenue:Number(platformRevenue.toFixed(2)),pendingDeposits:pendingDeposits.length,totalPublisherDeposits:depSnap.docs.filter(d=>d.data().status==='completed').reduce((sum,d)=>sum+Number(d.data().amount||0),0)}});}catch(e){sendError(res,e,'Could not load financial summary.');}});
+app.get('/api/admin/publisher-tasks',adminAuth,async(req,res)=>{try{const snap=await getDb().collection('tasks').get();res.json({success:true,data:snap.docs.filter(d=>d.data().publisherId).map(d=>({id:d.id,...d.data()}))});}catch(e){sendError(res,e,'Could not load publisher campaigns.');}});
+app.post('/api/admin/publisher-tasks/:id/cancel',adminAuth,async(req,res)=>{try{const db=getDb(),taskRef=db.collection('tasks').doc(req.params.id);let refund=0;await db.runTransaction(async tx=>{const taskSnap=await tx.get(taskRef);if(!taskSnap.exists)throw new Error('TASK_NOT_FOUND');const task=taskSnap.data();if(!task.publisherId)throw new Error('NOT_PUBLISHER_TASK');if(!['active','paused'].includes(task.status))throw new Error('NOT_CANCELLABLE');const pubRef=db.collection('publisherAccounts').doc(String(task.publisherId));const pubSnap=await tx.get(pubRef);if(!pubSnap.exists)throw new Error('PUBLISHER_NOT_FOUND');const remaining=Math.max(0,Number(task.slots||0)-Number(task.reservedSlots||0));const cents=remaining*Math.round((Number(task.reward||0)+Number(task.platformProfit||0))*100);refund=cents/100;const now=new Date().toISOString();if(cents>0){const pub=pubSnap.data();tx.update(pubRef,{balance:Number(((Number(pub.balance||0)*100+cents)/100).toFixed(2)),totalSpent:Number(Math.max(0,(Number(pub.totalSpent||0)*100-cents)/100).toFixed(2))});tx.create(db.collection('publisherTransactions').doc(),{publisherId:task.publisherId,type:'task_refund',amount:refund,taskId:taskRef.id,status:'completed',createdAt:now});}tx.update(taskRef,{status:'cancelled',refundAmount:refund,reservedBudget:Number(Math.max(0,Number(task.reservedBudget||0)-refund).toFixed(2)),cancelledByAdmin:true,updatedAt:now});});res.json({success:true,data:{refund}});}catch(e){const map={TASK_NOT_FOUND:[404,'Campaign not found.'],NOT_PUBLISHER_TASK:[400,'This is not a publisher campaign.'],NOT_CANCELLABLE:[409,'Campaign cannot be cancelled.'],PUBLISHER_NOT_FOUND:[404,'Publisher account not found.']};const [code,msg]=map[e.message]||[500,'Could not cancel campaign.'];res.status(code).json({success:false,error:msg});}});
+app.get('/api/admin/publisher-deposits',adminAuth,async(req,res)=>{try{const snap=await getDb().collection('publisherDeposits').get();res.json({success:true,data:snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))});}catch(e){sendError(res,e,'Could not load publisher deposits.');}});
+app.get('/api/admin/task-economics',adminAuth,async(req,res)=>{try{const snap=await getDb().collection('appConfig').doc('taskEconomics').get();res.json({success:true,data:snap.exists?snap.data():{minBudget:0.01,minReward:0.01,profitMode:'fixed',platformProfit:0,categories:{}}});}catch(e){sendError(res,e,'Could not load task economics.');}});
+app.put('/api/admin/task-economics',adminAuth,async(req,res)=>{try{const b=req.body||{};const minBudget=Number(b.minBudget),minReward=Number(b.minReward),maxBudget=Number(b.maxBudget??1000000),maxReward=Number(b.maxReward??1000000),platformProfit=Number(b.platformProfit||0),profitPercent=Number(b.profitPercent||0);if(![minBudget,minReward,maxBudget,maxReward,platformProfit,profitPercent].every(Number.isFinite)||minBudget<0||minReward<0||maxBudget<minBudget||maxReward<minReward||platformProfit<0||profitPercent<0||profitPercent>100||!['fixed','percent'].includes(b.profitMode||'fixed'))return res.status(400).json({success:false,error:'Invalid economics settings.'});const data={minBudget,minReward,maxBudget,maxReward,platformProfit,profitPercent,profitMode:b.profitMode||'fixed',categories:(b.categories&&typeof b.categories==='object'?b.categories:{}),updatedAt:new Date().toISOString()};await getDb().collection('appConfig').doc('taskEconomics').set(data,{merge:true});res.json({success:true,data});}catch(e){sendError(res,e,'Could not save task economics.');}});
+
+// ==========================================
+// FRONTEND SERVING & START
+// ==========================================
+app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
+app.get('/pu
