@@ -1,6 +1,4 @@
-if (tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
-  tg.requestFullscreen();   // Telegram er header o hide hobe
-}
+
 /* =========================================================
    EarnWallet - User App Logic v1.4.0 (AURORA GLASS PREMIUM)
    Features: 1-4, 13-30 + Premium Effects Integration
