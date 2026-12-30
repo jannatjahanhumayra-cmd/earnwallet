@@ -132,8 +132,8 @@ function fmt(n) {
   return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
-function toUSD(coins, digits = 2) {
-  return (Number(coins) / 100).toFixed(digits);
+function toUSD(amount, digits = 2) {
+  return Number(Number(amount || 0).toFixed(digits)).toFixed(digits);
 }
 
 function safeSet(id, text) {
@@ -647,11 +647,9 @@ function updateWalletDisplay(wallet) {
   safeSet('wtPending', toUSD(state.wallet.pending));
 
   const current = state.wallet[state.wallet.activeTab] || 0;
-  const mainPart = Math.floor(current / 100);
-  const subPart = (current % 100).toString().padStart(2, '0').slice(0, 2);
-  safeSet('profWalletBalance', String(mainPart));
+  safeSet('profWalletBalance', Number(current || 0).toFixed(2));
   const unitEl = document.querySelector('.wallet-unit');
-  if (unitEl) unitEl.textContent = `.${subPart} USDT`;
+  if (unitEl) unitEl.textContent = ' USD';
 }
 
 function switchWalletTab(tab, btn) {
@@ -1330,8 +1328,7 @@ async function loadAdsForPage() {
               <div class="title">${h(a.title || 'Ad')}</div>
               <div class="subtitle">${duration}s • ${h(a.category || 'Video')}</div>
               <div class="reward-row">
-                <span class="reward-usdt">💲 +${h(a.usdtReward || '0.04')}</span>
-                <span class="reward-coin">🪙 +${h(a.reward || '0.32')}</span>
+                <span class="reward-usdt">💵 +$${Number(a.reward || 0).toFixed(2)} USD</span>
               </div>
             </div>
           </div>
@@ -1347,10 +1344,8 @@ async function loadAdsForPage() {
     const watchedCount = state.ads.filter(a => a.watched === true || a.status === 'completed').length;
     safeSet('adsWatched', `${watchedCount}/${state.ads.length || 20}`);
 
-    const totalUsdt = state.ads.reduce((sum, a) => sum + (parseFloat(a.usdtReward) || 0), 0);
-    const totalFg = state.ads.reduce((sum, a) => sum + (parseFloat(a.reward) || 0), 0);
-    safeSet('adsEarnedUSDT', totalUsdt.toFixed(2));
-    safeSet('adsEarnedFG', totalFg.toFixed(2));
+    const totalUsd = state.ads.reduce((sum, a) => sum + (Number(a.reward) || 0), 0);
+    safeSet('adsEarnedUSDT', '$' + totalUsd.toFixed(2));
 
   } catch (_) {
     safeHtml('adsListPage', '<p class="muted" style="text-align:center;">Could not load ads.</p>');
@@ -1429,7 +1424,7 @@ async function claimAd() {
       body: JSON.stringify({ sessionId: state.currentAd.sessionId })
     });
 
-    toast(`Success! Earned ${data.reward} coins.`, 'success');
+    toast(`Success! Earned $${Number(data.reward || 0).toFixed(2)} USD.`, 'success');
     haptic('success');
     if (window.burstConfetti) window.burstConfetti(50);
     if (window.playDing) window.playDing();
@@ -1644,7 +1639,7 @@ document.addEventListener('input', (e) => {
 });
 
 async function loadWallet() {
-  safeSet('minW', '$' + toUSD(state.config.minWithdraw || 100));
+  safeSet('minW', '$' + toUSD(state.config.minWithdraw || 1));
   const reqRef = state.config.requiredReferrals !== undefined ? Number(state.config.requiredReferrals) : 10;
   safeSet('wdRuleText', `You need at least ${reqRef} successful referral(s) to enable withdrawal.`);
 
