@@ -1470,10 +1470,140 @@ app.get('/api/admin/publisher-deposits',adminAuth,async(req,res)=>{try{const sna
 app.get('/api/admin/task-economics',adminAuth,async(req,res)=>{try{const snap=await getDb().collection('appConfig').doc('taskEconomics').get();res.json({success:true,data:snap.exists?snap.data():{minBudget:0.01,minReward:0.01,profitMode:'fixed',platformProfit:0,categories:{}}});}catch(e){sendError(res,e,'Could not load task economics.');}});
 app.put('/api/admin/task-economics',adminAuth,async(req,res)=>{try{const b=req.body||{};const minBudget=Number(b.minBudget),minReward=Number(b.minReward),maxBudget=Number(b.maxBudget??1000000),maxReward=Number(b.maxReward??1000000),platformProfit=Number(b.platformProfit||0),profitPercent=Number(b.profitPercent||0);if(![minBudget,minReward,maxBudget,maxReward,platformProfit,profitPercent].every(Number.isFinite)||minBudget<0||minReward<0||maxBudget<minBudget||maxReward<minReward||platformProfit<0||profitPercent<0||profitPercent>100||!['fixed','percent'].includes(b.profitMode||'fixed'))return res.status(400).json({success:false,error:'Invalid economics settings.'});const data={minBudget,minReward,maxBudget,maxReward,platformProfit,profitPercent,profitMode:b.profitMode||'fixed',categories:(b.categories&&typeof b.categories==='object'?b.categories:{}),updatedAt:new Date().toISOString()};await getDb().collection('appConfig').doc('taskEconomics').set(data,{merge:true});res.json({success:true,data});}catch(e){sendError(res,e,'Could not save task economics.');}});
 
+
+// ==========================================
+// MULTI-API MANAGEMENT + PUBLIC PARTNER API
+// ==========================================
+const apiKeyHash = value => crypto.createHash('sha256').update(String(value || '')).digest('hex');
+const providerSecretKey = crypto.createHash('sha256').update(String(ADMIN_SESSION_SECRET || 'change-this-secret')).digest();
+function sealProviderSecret(value) {
+  const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',providerSecretKey,iv);
+  const encrypted=Buffer.concat([cipher.update(String(value),'utf8'),cipher.final()]);
+  return `${iv.toString('hex')}.${cipher.getAuthTag().toString('hex')}.${encrypted.toString('hex')}`;
+}
+function openProviderSecret(value) {
+  const [ivHex,tagHex,dataHex]=String(value||'').split('.');
+  const decipher=crypto.createDecipheriv('aes-256-gcm',providerSecretKey,Buffer.from(ivHex,'hex'));
+  decipher.setAuthTag(Buffer.from(tagHex,'hex'));
+  return Buffer.concat([decipher.update(Buffer.from(dataHex,'hex')),decipher.final()]).toString('utf8');
+}
+const safeApiName = value => String(value || '').trim().slice(0, 60);
+function requirePartnerKey(req, res, next) {
+  const raw = String(req.headers['x-api-key'] || (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || '');
+  if (!raw || raw.length > 200) return res.status(401).json({success:false,error:'API key required.'});
+  getDb().collection('platformApiKeys').where('keyHash','==',apiKeyHash(raw)).limit(1).get().then(snap => {
+    if (snap.empty || snap.docs[0].data().status !== 'active') return res.status(401).json({success:false,error:'Invalid or revoked API key.'});
+    req.partnerKey = {id:snap.docs[0].id,...snap.docs[0].data()};
+    snap.docs[0].ref.update({lastUsedAt:new Date().toISOString(),requestCount:admin.firestore.FieldValue.increment(1)}).catch(()=>{});
+    next();
+  }).catch(()=>res.status(503).json({success:false,error:'API authentication unavailable.'}));
+}
+function validProviderUrl(value) {
+  try { const u = new URL(String(value)); return u.protocol === 'https:' && !u.username && !u.password && !['localhost','127.0.0.1','0.0.0.0','::1'].includes(u.hostname); } catch (_) { return false; }
+}
+app.get('/api/admin/api-hub', adminAuth, async (req,res)=>{
+  try {
+    const db=getDb();
+    const [providers,keys,logs]=await Promise.all([
+      db.collection('externalApiProviders').orderBy('createdAt','desc').get(),
+      db.collection('platformApiKeys').orderBy('createdAt','desc').get(),
+      db.collection('platformApiLogs').orderBy('createdAt','desc').limit(30).get()
+    ]);
+    res.json({success:true,data:{
+      providers:providers.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name,baseUrl:x.baseUrl,enabled:x.enabled===true,authType:x.authType||'bearer',tasksPath:x.tasksPath||'/tasks',completionPath:x.completionPath||'',commissionPercent:Number(x.commissionPercent||0),createdAt:x.createdAt,lastTestAt:x.lastTestAt||null,lastTestStatus:x.lastTestStatus||null,hasSecret:!!x.secretCipher};}),
+      keys:keys.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name,prefix:x.prefix,status:x.status,createdAt:x.createdAt,lastUsedAt:x.lastUsedAt||null,requestCount:Number(x.requestCount||0),scopes:x.scopes||['campaigns:read','tasks:write']};}),
+      logs:logs.docs.map(d=>({id:d.id,...d.data()}))
+    }});
+  }catch(e){sendError(res,e,'Could not load API hub.');}
+});
+app.post('/api/admin/api-hub/providers',adminAuth,async(req,res)=>{
+  try {
+    const b=req.body||{},name=safeApiName(b.name),baseUrl=String(b.baseUrl||'').trim().replace(/\/$/,'');
+    const secret=String(b.secret||'').trim();
+    if(!name||!validProviderUrl(baseUrl)||!secret) return res.status(400).json({success:false,error:'Name, HTTPS base URL and API secret are required.'});
+    if(!['bearer','x-api-key'].includes(b.authType||'bearer')) return res.status(400).json({success:false,error:'Unsupported authentication type.'});
+    const data={name,baseUrl,secretCipher:sealProviderSecret(secret),authType:b.authType||'bearer',tasksPath:String(b.tasksPath||'/tasks').slice(0,180),completionPath:String(b.completionPath||'').slice(0,180),commissionPercent:Math.min(100,Math.max(0,Number(b.commissionPercent||0))),enabled:b.enabled!==false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    if(!Number.isFinite(data.commissionPercent)) return res.status(400).json({success:false,error:'Invalid commission.'});
+    const ref=await getDb().collection('externalApiProviders').add(data);
+    res.json({success:true,data:{id:ref.id,name,enabled:data.enabled}});
+  }catch(e){sendError(res,e,'Could not add provider.');}
+});
+app.patch('/api/admin/api-hub/providers/:id',adminAuth,async(req,res)=>{
+  try {
+    const b=req.body||{},ref=getDb().collection('externalApiProviders').doc(String(req.params.id)),snap=await ref.get();
+    if(!snap.exists)return res.status(404).json({success:false,error:'Provider not found.'});
+    const update={updatedAt:new Date().toISOString()};
+    if(b.name!==undefined)update.name=safeApiName(b.name);
+    if(b.enabled!==undefined)update.enabled=!!b.enabled;
+    if(b.commissionPercent!==undefined){const n=Number(b.commissionPercent);if(!Number.isFinite(n)||n<0||n>100)return res.status(400).json({success:false,error:'Commission must be 0–100.'});update.commissionPercent=n;}
+    if(b.secret)update.secretCipher=sealProviderSecret(String(b.secret).slice(0,500));
+    await ref.update(update);res.json({success:true});
+  }catch(e){sendError(res,e,'Could not update provider.');}
+});
+app.delete('/api/admin/api-hub/providers/:id',adminAuth,async(req,res)=>{
+  try{await getDb().collection('externalApiProviders').doc(String(req.params.id)).delete();res.json({success:true});}catch(e){sendError(res,e,'Could not delete provider.');}
+});
+app.post('/api/admin/api-hub/providers/:id/test',adminAuth,async(req,res)=>{
+  try{
+    const ref=getDb().collection('externalApiProviders').doc(String(req.params.id)),snap=await ref.get();
+    if(!snap.exists)return res.status(404).json({success:false,error:'Provider not found.'});
+    const p=snap.data();if(!validProviderUrl(p.baseUrl))return res.status(400).json({success:false,error:'Provider URL is not allowed.'});
+    const headers={'Accept':'application/json'};const providerSecret=openProviderSecret(p.secretCipher);if(p.authType==='x-api-key')headers['X-API-Key']=providerSecret;else headers.Authorization=`Bearer ${providerSecret}`;
+    const response=await fetch(p.baseUrl+(p.tasksPath||'/tasks'),{headers,signal:AbortSignal.timeout(10000)});
+    const body=(await response.text()).slice(0,1200);
+    await ref.update({lastTestAt:new Date().toISOString(),lastTestStatus:response.ok?'connected':`HTTP ${response.status}`});
+    await getDb().collection('platformApiLogs').add({kind:'provider_test',providerId:ref.id,status:response.status,ok:response.ok,createdAt:new Date().toISOString()});
+    res.json({success:true,data:{ok:response.ok,status:response.status,response:body}});
+  }catch(e){res.status(400).json({success:false,error:`Connection failed: ${String(e.message||e).slice(0,180)}`});}
+});
+app.post('/api/admin/api-hub/keys',adminAuth,async(req,res)=>{
+  try{
+    const name=safeApiName(req.body&&req.body.name);if(!name)return res.status(400).json({success:false,error:'API key name is required.'});
+    const raw='ew_live_'+crypto.randomBytes(30).toString('hex');
+    const ref=await getDb().collection('platformApiKeys').add({name,keyHash:apiKeyHash(raw),prefix:raw.slice(0,15)+'…',status:'active',scopes:['campaigns:read','tasks:write'],requestCount:0,createdAt:new Date().toISOString()});
+    res.json({success:true,data:{id:ref.id,name,key:raw}});
+  }catch(e){sendError(res,e,'Could not create API key.');}
+});
+app.patch('/api/admin/api-hub/keys/:id',adminAuth,async(req,res)=>{
+  try{const status=req.body&&req.body.status;if(!['active','revoked'].includes(status))return res.status(400).json({success:false,error:'Invalid key status.'});await getDb().collection('platformApiKeys').doc(String(req.params.id)).update({status,updatedAt:new Date().toISOString()});res.json({success:true});}catch(e){sendError(res,e,'Could not update API key.');}
+});
+app.delete('/api/admin/api-hub/keys/:id',adminAuth,async(req,res)=>{
+  try{await getDb().collection('platformApiKeys').doc(String(req.params.id)).delete();res.json({success:true});}catch(e){sendError(res,e,'Could not delete API key.');}
+});
+
+// Partner API v1. Keys are sent in X-API-Key or Authorization: Bearer.
+app.get('/api/v1/campaigns',requirePartnerKey,async(req,res)=>{
+  try{
+    const snap=await getDb().collection('tasks').where('status','==','active').limit(100).get();
+    const data=snap.docs.map(d=>{const x=d.data();return{id:d.id,title:x.title||x.name||'Campaign',description:x.description||'',reward:Number(x.reward||0),currency:x.currency||'BDT',category:x.category||'general',availableSlots:Math.max(0,Number(x.slots||0)-Number(x.completedSlots||0)),status:x.status};});
+    await getDb().collection('platformApiLogs').add({kind:'partner_campaign_list',keyId:req.partnerKey.id,count:data.length,createdAt:new Date().toISOString()});
+    res.json({success:true,data});
+  }catch(e){sendError(res,e,'Could not load campaigns.');}
+});
+app.get('/api/v1/campaigns/:id',requirePartnerKey,async(req,res)=>{
+  try{const s=await getDb().collection('tasks').doc(String(req.params.id)).get();if(!s.exists||s.data().status!=='active')return res.status(404).json({success:false,error:'Campaign not found.'});const x=s.data();res.json({success:true,data:{id:s.id,title:x.title||x.name||'Campaign',description:x.description||'',reward:Number(x.reward||0),currency:x.currency||'BDT',category:x.category||'general',availableSlots:Math.max(0,Number(x.slots||0)-Number(x.completedSlots||0))}});}catch(e){sendError(res,e,'Could not load campaign.');}
+});
+app.post('/api/v1/task-completions',requirePartnerKey,async(req,res)=>{
+  try{
+    const b=req.body||{},taskId=String(b.taskId||''),externalUserId=String(b.externalUserId||'').slice(0,100),reference=String(b.reference||'').slice(0,120);
+    if(!taskId||!externalUserId||!reference)return res.status(400).json({success:false,error:'taskId, externalUserId and reference are required.'});
+    const dedupe=apiKeyHash(`${req.partnerKey.id}:${reference}`),ref=getDb().collection('partnerTaskCompletions').doc(dedupe),existing=await ref.get();
+    if(existing.exists)return res.status(409).json({success:false,error:'Duplicate completion.',data:{id:ref.id,status:existing.data().status}});
+    const task=await getDb().collection('tasks').doc(taskId).get();if(!task.exists||task.data().status!=='active')return res.status(404).json({success:false,error:'Active campaign not found.'});
+    const reward=Math.max(0,Number(task.data().reward||0));
+    await ref.create({keyId:req.partnerKey.id,taskId,externalUserId,reference,status:'pending_review',reward,createdAt:new Date().toISOString()});
+    await getDb().collection('platformApiLogs').add({kind:'task_completion_received',keyId:req.partnerKey.id,taskId,completionId:ref.id,createdAt:new Date().toISOString()});
+    res.status(202).json({success:true,data:{completionId:ref.id,status:'pending_review',reward}});
+  }catch(e){sendError(res,e,'Could not submit task completion.');}
+});
+app.get('/api/v1/health',requirePartnerKey,(req,res)=>res.json({success:true,service:'EarnWallet Partner API',version:'1.0.0'}));
+
+
 // ==========================================
 // FRONTEND SERVING & START
 // ==========================================
 app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
+app.get('/api-management', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'api-management.html')));
 app.get('/publisher', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'publisher.html')));
 app.use(express.static(PUBLIC_DIR));
 app.use('/api', (req, res) => res.status(404).json({ success: false, error: 'Endpoint not found.' }));
