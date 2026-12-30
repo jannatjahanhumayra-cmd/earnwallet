@@ -138,3 +138,35 @@ npm test
 ```
 
 এই command Node.js source files-এর syntax check চালায়। এটি live Firebase, Telegram বা real payment end-to-end test করে না।
+
+
+## Multi-API Hub (নতুন)
+
+Admin Panel-এ লগইন করার পর **System → Multi-API Hub** অথবা `/api-management` খুলুন।
+
+### External Provider
+- HTTPS Base URL, provider API secret, auth header, task path ও commission share সংরক্ষণ করা যায়।
+- API secret AES-256-GCM দিয়ে encrypt করে Firestore-এ রাখা হয় (key: `ADMIN_SESSION_SECRET`)।
+- Test বোতাম configured tasks endpoint-এ GET request করে response status দেখায়।
+- সতর্কতা: provider-ভেদে API schema আলাদা। এই release provider credentials/configuration ও connection test দেয়; provider-এর task import, completion callback এবং settlement চালাতে আলাদা provider-specific adapter দরকার। কমিশন শতাংশ সংরক্ষিত হলেও স্বয়ংক্রিয় payout/ledger credit হয় না।
+
+### Your Public Partner API
+Admin Panel থেকে একাধিক API key তৈরি, revoke/reactivate এবং delete করা যায়। Key তৈরি হলে সম্পূর্ণ key একবারই দেখানো হয়। এটি নিরাপদে সংরক্ষণ করুন।
+
+Base URL: `https://YOUR-DOMAIN`
+
+- `GET /api/v1/health`
+- `GET /api/v1/campaigns`
+- `GET /api/v1/campaigns/:id`
+- `POST /api/v1/task-completions`
+
+Authentication header: `X-API-Key: ew_live_...` (অথবা `Authorization: Bearer ew_live_...`).
+
+Completion POST body:
+```json
+{"taskId":"campaign_document_id","externalUserId":"partner-user-123","reference":"unique-reference"}
+```
+Completion `pending_review` হিসেবে সংরক্ষিত হয়; API caller সরাসরি wallet credit করতে পারে না। `reference` দিয়ে duplicate submission আটকানো হয়। Admin review/verification ছাড়া কোনো reward payout হয় না।
+
+### Deployment
+আগের মতোই `npm start` এবং আগের environment variables ব্যবহার করুন। নতুন environment variable নেই। Node.js 20+ আবশ্যক (built-in fetch/AbortSignal.timeout ব্যবহৃত)।
