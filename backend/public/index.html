@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>EarnWallet</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9001">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10001">
 </head>
 <body>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></symbol>
 <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></symbol>
@@ -27,27 +28,45 @@
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
 <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-4 3 0-4-2-7-4-9 0 5-3 7-3 12 0 4 3 8 7 8z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></symbol>
 </svg>
-<div class="ambient"></div>
 
-<div id="loader"><div class="loader-wrap">
-  <div class="loader-ring"><div></div><div></div><div></div><div></div></div>
-  <div class="loader-text">EarnWallet</div><div class="loader-sub">Premium</div>
-  <div class="loader-bar"><div class="loader-progress"></div></div>
-</div></div>
+<canvas id="bgFx"></canvas>
+<div class="ambient"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
 
-<div id="channelGate">
-  <div class="gate-icon"><svg class="i"><use href="#i-mega"/></svg></div>
-  <h2 class="gate-title">Join Our Channels</h2>
-  <p class="gate-desc">Join <b>all</b> channels below to unlock the app.</p>
-  <div id="gateChannelList" class="gate-channel-list"></div>
-  <button class="btn verify-btn" id="verifyBtn" onclick="verifyChannel()">I have joined all, Verify</button>
-  <p id="verifyMsg" class="verify-msg"></p>
+<!-- PREMIUM LOADER (shows on every open) -->
+<div id="loader">
+  <div class="ld-wrap">
+    <div class="ld-logo">
+      <div class="ld-ring"></div>
+      <div class="ld-ring r2"></div>
+      <div class="ld-core">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16 L24 8 L40 16 L40 34 L24 42 L8 34 Z"/><path d="M8 16 L24 24 L40 16"/><path d="M24 24 L24 42"/></svg>
+      </div>
+    </div>
+    <div class="ld-name">EarnWallet</div>
+    <div class="ld-tag">Premium Rewards</div>
+    <div class="ld-bar"><span></span></div>
+  </div>
 </div>
 
+<!-- CHANNEL JOIN POPUP (bottom sheet) -->
+<div id="channelGate">
+  <div class="gate-sheet">
+    <div class="gate-handle"></div>
+    <div class="gate-icon"><svg class="i"><use href="#i-mega"/></svg></div>
+    <h2 class="gate-title">Join to unlock</h2>
+    <p class="gate-desc">Join <b>all</b> channels below to continue.</p>
+    <div id="gateChannelList" class="gate-channel-list"></div>
+    <button class="btn block" id="verifyBtn" onclick="verifyChannel()">I've joined, verify</button>
+    <p id="verifyMsg" class="verify-msg"></p>
+  </div>
+</div>
+
+<!-- TOP (floating, no bar) -->
 <header id="app-header" style="display:none;">
   <div class="header-left" onclick="switchPage('profile', document.querySelector('.nav-item[data-page=\'profile\']'))">
-    <img id="userPic" src="" alt="User" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=U&background=151e40&color=3df5c1'" />
+    <img id="userPic" src="" alt="User" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=U&background=2a1a14&color=ffcf6b'" />
     <div class="header-info"><div class="name" id="userName">User</div><div class="id" id="headerId">ID: 0</div></div>
   </div>
   <div class="header-right">
@@ -59,35 +78,50 @@
 
 <main id="app-main" style="display:none;">
 
+  <!-- HOME -->
   <section id="page-home" class="page active">
+    <div class="hero-card">
+      <div class="hero-top"><span class="hero-label">Total balance</span><span class="hero-chip"><i></i>Live</span></div>
+      <div class="hero-amount" id="homeBalance">$0.00</div>
+      <div class="hero-stats">
+        <div><span>Today</span><b id="todayEarn">$0.00</b></div>
+        <div><span>Total earned</span><b id="totalEarn">$0.00</b></div>
+      </div>
+    </div>
+
     <div class="banner-slider" id="homeBannerSlider">
       <div class="banner-track" id="bannerTrack"><div class="banner-slide skeleton-banner"></div></div>
       <div class="banner-dots" id="bannerDots"></div>
     </div>
     <div id="staticBannerWrap" style="display:none;"></div>
 
+    <h3 class="section-title">Quick actions</h3>
     <div class="bento">
       <div class="tile tile-big" onclick="switchPage('ads', document.querySelector('.nav-item[data-page=\'ads\']'))">
-        <svg class="i"><use href="#i-ads"/></svg><b>Watch Ads</b><small>Watch short videos and earn instantly</small>
+        <svg class="i"><use href="#i-ads"/></svg><b>Watch Ads</b><small>Short videos, instant rewards</small>
       </div>
-      <div class="tile" onclick="switchPage('tasks', document.querySelector('.nav-item[data-page=\'tasks\']'))"><svg class="i"><use href="#i-tasks"/></svg><b>Tasks</b></div>
-      <div class="tile" onclick="switchPage('refer', document.querySelector('.nav-item[data-page=\'refer\']'))"><svg class="i"><use href="#i-refer"/></svg><b>Refer</b></div>
-      <div class="tile tile-wide" onclick="switchPage('wallet', null)"><svg class="i"><use href="#i-wallet"/></svg><b>Withdraw</b><small>Cash out your earnings</small><svg class="i go"><use href="#i-chev"/></svg></div>
+      <div class="tile" onclick="switchPage('tasks', document.querySelector('.nav-item[data-page=\'tasks\']'))"><svg class="i"><use href="#i-tasks"/></svg><b>Tasks</b><small>Complete and earn</small></div>
+      <div class="tile" onclick="switchPage('refer', document.querySelector('.nav-item[data-page=\'refer\']'))"><svg class="i"><use href="#i-refer"/></svg><b>Refer</b><small>Invite and earn</small></div>
+      <div class="tile tile-wide" onclick="switchPage('wallet', null)"><svg class="i"><use href="#i-wallet"/></svg><div><b>Withdraw</b><br><small>Cash out your earnings</small></div><svg class="i go"><use href="#i-chev"/></svg></div>
     </div>
 
+    <h3 class="section-title">Live withdrawals</h3>
     <div class="live-box">
       <div class="live-tag"><span class="live-dot"></span>LIVE</div>
       <div class="live-slot" id="liveFeed"></div>
     </div>
   </section>
 
+  <!-- ADS -->
   <section id="page-ads" class="page">
     <h2 class="page-title">Watch Ads</h2>
     <p class="page-subtitle">Watch ads and earn rewards</p>
     <div class="card daily-task-card">
       <div class="daily-task-header">
-        <div class="daily-task-left"><div class="daily-task-icon"><svg class="i"><use href="#i-flame"/></svg></div>
-          <div><div class="daily-task-title">Daily Task</div><div class="daily-task-subtitle">Watch 2 ads | Daily 1 day</div></div></div>
+        <div class="daily-task-left">
+          <div class="daily-task-icon"><svg class="i"><use href="#i-flame"/></svg></div>
+          <div><div class="daily-task-title">Daily Task</div><div class="daily-task-subtitle">Watch 2 ads, daily</div></div>
+        </div>
         <div class="daily-task-right"><div class="daily-task-coin">$0.00</div><div class="daily-task-check">✓</div></div>
       </div>
       <div class="daily-task-progress-bar"><div class="daily-task-progress-fill" style="width:0%"></div></div>
@@ -100,12 +134,13 @@
     </div>
     <div class="card stats-card"><div class="earn-stats">
       <div class="earn-stat"><div class="earn-stat-num" id="adsWatched">0/20</div><div class="earn-stat-label">Watched</div></div>
-      <div class="earn-stat"><div class="earn-stat-num" id="adsEarnedUSDT">$0.00</div><div class="earn-stat-label">Total USD Reward</div></div>
+      <div class="earn-stat"><div class="earn-stat-num" id="adsEarnedUSDT">$0.00</div><div class="earn-stat-label">Total USD reward</div></div>
     </div></div>
-    <h3 class="section-title">Available Ads</h3>
+    <h3 class="section-title">Available ads</h3>
     <div id="adsListPage"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
   </section>
 
+  <!-- TASKS -->
   <section id="page-tasks" class="page">
     <h2 class="page-title">Tasks</h2>
     <p class="page-subtitle">Complete tasks, collect rewards</p>
@@ -119,43 +154,46 @@
     <div id="tasksList"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
   </section>
 
+  <!-- RANK -->
   <section id="page-rank" class="page">
     <h2 class="page-title">Leaderboard</h2>
     <p class="page-subtitle">Top withdrawers</p>
     <div class="refer-card">
-      <h3 class="refer-card-title">Invite Friends</h3>
+      <h3 class="refer-card-title">Invite friends</h3>
       <div class="refer-stats-row">
         <div class="refer-stat"><div class="refer-stat-value">$0.00</div><div class="refer-stat-label">Commission</div></div>
         <div class="refer-stat"><div class="refer-stat-value" id="refTotalTop">0</div><div class="refer-stat-label">Invited</div></div>
         <div class="refer-stat"><div class="refer-stat-value">10%</div><div class="refer-stat-label">Rate</div></div>
       </div>
       <div class="refer-link-box"><div class="refer-link-text" id="refLinkTop">...</div><button class="btn sm copy-btn" onclick="copyRef()">Copy</button></div>
-      <button class="btn share-btn" onclick="shareRef()"><svg class="i"><use href="#i-send"/></svg>Share on Telegram</button>
+      <button class="btn block share-btn" onclick="shareRef()"><svg class="i"><use href="#i-send"/></svg>Share on Telegram</button>
     </div>
     <div id="leaderboardList"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></div>
   </section>
 
+  <!-- REFER -->
   <section id="page-refer" class="page">
     <h2 class="page-title">Refer &amp; Earn</h2>
     <p class="page-subtitle">Invite friends, earn commission</p>
     <div class="card">
-      <h3 class="card-subtitle">Your Referral Link</h3>
+      <h3 class="card-subtitle">Your referral link</h3>
       <div class="refer-link-box"><div class="refer-link-text" id="refLink">...</div><button class="btn sm copy-btn" onclick="copyRef()">Copy</button></div>
-      <button class="btn share-btn" onclick="shareRef()"><svg class="i"><use href="#i-send"/></svg>Share on Telegram</button>
+      <button class="btn block share-btn" onclick="shareRef()"><svg class="i"><use href="#i-send"/></svg>Share on Telegram</button>
     </div>
     <div class="card stats-card"><div class="earn-stats">
       <div class="earn-stat"><div class="earn-stat-num" id="refCount">0/20</div><div class="earn-stat-label">Invites</div></div>
-      <div class="earn-stat"><div class="earn-stat-num">$0.00</div><div class="earn-stat-label">USD Earned</div></div>
+      <div class="earn-stat"><div class="earn-stat-num">$0.00</div><div class="earn-stat-label">USD earned</div></div>
     </div></div>
-    <h3 class="section-title">Your Referrals</h3>
+    <h3 class="section-title">Your referrals</h3>
     <div id="refList"><div class="skeleton-row"></div></div>
   </section>
 
+  <!-- PROFILE -->
   <section id="page-profile" class="page">
     <div class="profile-card">
       <div class="profile-top">
-        <img id="profPic" src="" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=U&background=151e40&color=3df5c1'" />
-        <div class="profile-info"><h3 class="profile-name" id="profName">User</h3><div class="profile-level">Lv.1 Newbie</div></div>
+        <img id="profPic" src="" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=U&background=2a1a14&color=ffcf6b'" />
+        <div class="profile-info"><h3 class="profile-name" id="profName">User</h3><div class="profile-level">Member</div></div>
         <div class="trust-badge">Trust <span id="profBalanceTop">0</span></div>
       </div>
       <div class="profile-progress"><div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div><div class="progress-text">0/3</div></div>
@@ -170,31 +208,32 @@
       <button class="btn withdraw-btn" onclick="switchPage('wallet', null)"><svg class="i"><use href="#i-wallet"/></svg>Withdraw</button>
     </div>
     <div class="menu-card">
-      <div class="menu-item" onclick="switchPage('wallet', null)"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-wallet"/></svg></span><span>My Wallet &amp; Withdraw</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
+      <div class="menu-item" onclick="switchPage('wallet', null)"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-wallet"/></svg></span><span>My wallet &amp; withdraw</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
       <div class="menu-item" onclick="openNotificationsModal()"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-bell"/></svg></span><span>Notifications</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
-      <div class="menu-item" onclick="openSupportChat()"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-chat"/></svg></span><span>Chat with Support</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
-      <div class="menu-item" onclick="openFaqModal()"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-help"/></svg></span><span>FAQ / Help Center</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
-      <div class="menu-item" onclick="alert('EarnWallet v1.3.0\nDeveloped by Admin')"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-info"/></svg></span><span>About Us</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
+      <div class="menu-item" onclick="openSupportChat()"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-chat"/></svg></span><span>Chat with support</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
+      <div class="menu-item" onclick="openFaqModal()"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-help"/></svg></span><span>FAQ / Help center</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
+      <div class="menu-item" onclick="alert('EarnWallet v1.3.0\nDeveloped by Admin')"><div class="menu-left"><span class="menu-icon"><svg class="i"><use href="#i-info"/></svg></span><span>About us</span></div><svg class="i menu-arrow"><use href="#i-chev"/></svg></div>
     </div>
   </section>
 
+  <!-- WALLET -->
   <section id="page-wallet" class="page">
     <h2 class="page-title">Withdraw</h2>
     <p class="page-subtitle">Request your earnings</p>
     <div class="card withdraw-card">
       <p class="wd-rule" id="wdRuleText"></p>
-      <label>Amount (Min: <span id="minW">$1.00</span>)</label>
+      <label>Amount (min <span id="minW">$1.00</span>)</label>
       <input type="number" id="wdAmount" placeholder="Enter amount in USD" />
       <div class="wd-fee-display" id="wdFeeDisplay">
         <div class="wd-fee-row"><span>Amount</span><span id="wdFeeAmount">$0.00</span></div>
         <div class="wd-fee-row"><span>Fee (<span id="wdFeePercent">0</span>%)</span><span id="wdFeeCharge">$0.00</span></div>
         <div class="wd-fee-row wd-fee-total"><span>You will receive</span><span id="wdFeeReceive">$0.00</span></div>
       </div>
-      <label>Payment Method</label>
+      <label>Payment method</label>
       <select id="wdMethod" onchange="updateWithdrawFee()"></select>
-      <label>Account Number / Wallet Address</label>
+      <label>Account number / wallet address</label>
       <input type="text" id="wdAccount" placeholder="Enter your payment account" />
-      <button class="btn withdraw-btn" onclick="requestWithdraw()">Request Withdraw</button>
+      <button class="btn block withdraw-btn" onclick="requestWithdraw()">Request withdraw</button>
     </div>
     <h3 class="section-title">History</h3>
     <div class="tx-filter-tabs">
@@ -208,6 +247,7 @@
   </section>
 </main>
 
+<!-- BOTTOM NAV -->
 <nav class="bottom-nav" id="app-nav" style="display:none;">
   <div class="nav-item active" data-page="home" onclick="switchPage('home', this)"><svg class="i"><use href="#i-home"/></svg><span>Home</span></div>
   <div class="nav-item" data-page="tasks" onclick="switchPage('tasks', this)"><svg class="i"><use href="#i-tasks"/></svg><span>Tasks</span></div>
@@ -224,6 +264,7 @@
 
 <div class="pull-refresh-indicator" id="pullRefreshIndicator"><div class="pull-refresh-spinner"></div><span class="pull-refresh-text">Pull to refresh</span></div>
 
+<!-- MODALS -->
 <div class="modal" id="notifyModal"><div class="modal-content">
   <h3 class="modal-title">Notifications <span class="modal-close" onclick="closeModal('notifyModal')">&times;</span></h3>
   <div id="modalNotifyList" class="modal-list"><div class="skeleton-row"></div></div>
@@ -233,59 +274,162 @@
   <div class="announcement-icon"><svg class="i"><use href="#i-mega"/></svg></div>
   <h3 class="modal-title-sm" id="annTitle">Announcement</h3>
   <p class="announcement-text" id="annMessage"></p>
-  <button class="btn" onclick="closeModal('announcementModal')">Got it</button>
+  <button class="btn block" onclick="closeModal('announcementModal')">Got it</button>
 </div></div>
 
 <div class="modal" id="taskModal"><div class="modal-content">
-  <h3 id="tmTitle" class="modal-title-sm">Task Title</h3>
+  <h3 id="tmTitle" class="modal-title-sm">Task</h3>
   <div id="tmInst" class="task-inst"></div>
   <div id="tmLinkWrap" class="task-link-wrap"></div>
   <div id="tmProofWrap" class="task-proof-wrap">
-    <label>Upload Screenshot or Enter Code</label>
+    <label>Upload screenshot or enter code</label>
     <div class="upload-box" onclick="document.getElementById('tmImage').click()">
       <input type="file" id="tmImage" accept="image/*" style="display:none;" onchange="handleImageUpload(event)" />
       <div id="uploadPreview" class="upload-preview">Tap to upload screenshot</div>
     </div>
-    <input type="text" id="tmProof" placeholder="Enter Code/Link here (optional)" />
+    <input type="text" id="tmProof" placeholder="Enter code or link (optional)" />
   </div>
-  <button class="btn" style="margin-top:14px" onclick="submitTask()">Submit Task</button>
-  <button class="btn ghost" style="margin-top:8px;" onclick="closeModal('taskModal')">Cancel</button>
+  <button class="btn block" style="margin-top:14px" onclick="submitTask()">Submit task</button>
+  <button class="btn ghost block" style="margin-top:8px;" onclick="closeModal('taskModal')">Cancel</button>
 </div></div>
 
 <div class="modal" id="adModal"><div class="modal-content" style="text-align:center;">
-  <h3 class="modal-title-sm" style="justify-content:center">Watching Ad</h3>
+  <h3 class="modal-title-sm" style="justify-content:center">Watching ad</h3>
   <div class="ad-timer" id="adTimer">20s</div>
   <p class="ad-url-text" id="adUrlText">Please wait...</p>
-  <button class="btn" id="adClaimBtn" style="display:none;" onclick="claimAd()">Claim Reward</button>
-  <button class="btn ghost" style="margin-top:8px;" onclick="closeModal('adModal')">Close</button>
+  <button class="btn block" id="adClaimBtn" style="display:none;" onclick="claimAd()">Claim reward</button>
+  <button class="btn ghost block" style="margin-top:8px;" onclick="closeModal('adModal')">Close</button>
 </div></div>
 
 <div class="modal bottom-sheet-modal" id="supportModal"><div class="bottom-sheet">
   <div class="bottom-sheet-handle"></div>
-  <div class="bottom-sheet-header"><h3 class="bottom-sheet-title">Support Chat</h3><span class="modal-close" onclick="closeModal('supportModal')">&times;</span></div>
+  <div class="bottom-sheet-header"><h3 class="bottom-sheet-title">Support chat</h3><span class="modal-close" onclick="closeModal('supportModal')">&times;</span></div>
   <div class="chat-container">
     <div class="chat-messages" id="chatMessages"><div class="chat-empty"><p>No messages yet</p><p class="chat-empty-sub">Send us a message and we'll reply soon.</p></div></div>
     <div class="chat-input-row"><input type="text" id="chatInput" placeholder="Type your message..." maxlength="500" /><button class="chat-send-btn" onclick="sendSupportMessage()" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button></div>
-    <button class="btn ghost chat-telegram-btn" onclick="openTelegramSupport()">Open Telegram Support</button>
+    <button class="btn ghost block chat-telegram-btn" onclick="openTelegramSupport()">Open Telegram support</button>
   </div>
 </div></div>
 
 <div class="modal bottom-sheet-modal" id="faqModal"><div class="bottom-sheet">
   <div class="bottom-sheet-handle"></div>
-  <div class="bottom-sheet-header"><h3 class="bottom-sheet-title">FAQ / Help Center</h3><span class="modal-close" onclick="closeModal('faqModal')">&times;</span></div>
+  <div class="bottom-sheet-header"><h3 class="bottom-sheet-title">FAQ / Help center</h3><span class="modal-close" onclick="closeModal('faqModal')">&times;</span></div>
   <div class="faq-list" id="faqList"></div>
 </div></div>
 
 <div class="modal bottom-sheet-modal" id="channelsModal"><div class="bottom-sheet">
   <div class="bottom-sheet-handle"></div>
-  <div class="bottom-sheet-header"><h3 class="bottom-sheet-title">Official Channels</h3><span class="modal-close" onclick="closeModal('channelsModal')">&times;</span></div>
+  <div class="bottom-sheet-header"><h3 class="bottom-sheet-title">Official channels</h3><span class="modal-close" onclick="closeModal('channelsModal')">&times;</span></div>
   <div class="channels-list" id="channelsList"></div>
 </div></div>
 
 <div class="toast-container" id="toastContainer"></div>
 <div class="confetti-container" id="confettiContainer"></div>
-<div class="offline-banner" id="offlineBanner"><span class="offline-dot"></span><span>You are offline — check your internet</span></div>
+<div class="offline-banner" id="offlineBanner"><span class="offline-dot"></span><span>You are offline. Check your internet.</span></div>
 <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+<script>
+/* ===== Animated background (ember particles drifting upward) ===== */
+(function(){
+  const c=document.getElementById('bgFx'); if(!c) return;
+  const x=c.getContext('2d'); const dpr=Math.min(window.devicePixelRatio||1,2);
+  let W=0,H=0,P=[];
+  function resize(){
+    W=c.width=innerWidth*dpr; H=c.height=innerHeight*dpr;
+    c.style.width=innerWidth+'px'; c.style.height=innerHeight+'px';
+    const n=Math.min(70,Math.floor(innerWidth*innerHeight/16000));
+    P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.6+.5)*dpr,s:(Math.random()*.35+.15)*dpr,d:(Math.random()-.5)*.25*dpr,a:Math.random()*.6+.2,t:Math.random()*Math.PI*2}));
+  }
+  function frame(){
+    x.clearRect(0,0,W,H);
+    const light=document.documentElement.getAttribute('data-theme')==='light';
+    for(const p of P){
+      p.t+=.01; p.y-=p.s; p.x+=p.d+Math.sin(p.t)*.3*dpr;
+      if(p.y<-10*dpr){ p.y=H+10*dpr; p.x=Math.random()*W; }
+      x.globalAlpha=p.a*(.5+.5*Math.sin(p.t*2));
+      x.fillStyle=light?'#d9772f':'#ffcf6b';
+      x.beginPath(); x.arc(p.x,p.y,p.r,0,Math.PI*2); x.fill();
+    }
+    x.globalAlpha=1;
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize',resize); resize(); frame();
+})();
+
+/* ===== Fullscreen: hides Telegram's top bar (Bot API 8.0+) ===== */
+(function(){
+  const tg=window.Telegram&&window.Telegram.WebApp; if(!tg) return;
+  let done=false;
+  const can=()=>{ try{ return typeof tg.requestFullscreen==='function' && tg.isVersionAtLeast('8.0'); }catch(e){ return false; } };
+  const go=()=>{
+    if(done||!can()) return;
+    try{ if(!tg.isFullscreen) tg.requestFullscreen(); done=true; }catch(e){}
+  };
+  try{ tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){}
+  window.addEventListener('load',()=>setTimeout(go,400));
+  document.addEventListener('pointerdown',go,{once:true});
+})();
+
+/* ===== Premium toast (used by app.js toast()) ===== */
+window.showToast=function(msg,type){
+  const box=document.getElementById('toastContainer'); if(!box) return;
+  const t=type||'info';
+  const d=document.createElement('div');
+  d.className='toast-item '+t;
+  const icon={success:'✅',error:'⚠️',warning:'⚡',info:'✨'}[t]||'✨';
+  const s1=document.createElement('span'); s1.textContent=icon;
+  const s2=document.createElement('span'); s2.textContent=String(msg);
+  d.appendChild(s1); d.appendChild(s2);
+  box.appendChild(d);
+  setTimeout(()=>{ d.style.transition='opacity .4s,transform .4s'; d.style.opacity='0'; d.style.transform='translateY(-8px)'; setTimeout(()=>d.remove(),400); },2600);
+};
+
+/* ===== Confetti burst (used on task/ad/withdraw success) ===== */
+window.burstConfetti=function(n){
+  const box=document.getElementById('confettiContainer'); if(!box) return;
+  const cols=['#ffcf6b','#ff7a45','#b59bff','#5fe3a1','#fff5ec'];
+  const count=n||40;
+  for(let i=0;i<count;i++){
+    const b=document.createElement('div');
+    b.className='confetti-bit';
+    b.style.left=(Math.random()*100)+'%';
+    b.style.background=cols[i%cols.length];
+    box.appendChild(b);
+    const dx=(Math.random()-.5)*160, dy=window.innerHeight*(.5+Math.random()*.4), rot=(Math.random()-.5)*720;
+    const a=b.animate([
+      {transform:'translate(0,0) rotate(0deg)',opacity:1},
+      {transform:'translate('+dx+'px,'+dy+'px) rotate('+rot+'deg)',opacity:0}
+    ],{duration:1400+Math.random()*700,easing:'cubic-bezier(.2,.7,.3,1)'});
+    a.onfinish=()=>b.remove();
+  }
+};
+
+/* ===== Soft success sound ===== */
+window.playDing=function(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    window._ewAC=window._ewAC||new AC();
+    const ac=window._ewAC, now=ac.currentTime;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(880,now);
+    o.frequency.exponentialRampToValueAtTime(1320,now+.12);
+    g.gain.setValueAtTime(.0001,now);
+    g.gain.exponentialRampToValueAtTime(.18,now+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,now+.5);
+    o.connect(g); g.connect(ac.destination);
+    o.start(now); o.stop(now+.5);
+  }catch(e){}
+};
+
+/* ===== Empty state (used by app.js lists) ===== */
+window.showEmptyState=function(container,title,sub){
+  if(!container) return;
+  container.innerHTML='<div class="empty"><div class="empty-orb"><svg class="i"><use href="#i-spark"/></svg></div><b></b><span></span></div>';
+  container.querySelector('b').textContent=title;
+  container.querySelector('span').textContent=sub;
+};
+</script>
 
 <script src="translate.js?v=1"></script>
 <script src="app.js?v=6001"></script>
