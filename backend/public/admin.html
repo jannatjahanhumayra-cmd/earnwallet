@@ -7,245 +7,248 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <style>
-        :root {
-            --bg: #05070d; --bg-2: #0a0f1a; --bg-sidebar: rgba(10, 15, 26, 0.85);
-            --bg-card: rgba(18, 26, 42, 0.72); --bg-card-solid: #121a2a;
-            --bg-hover: rgba(28, 38, 60, 0.85); --bg-input: rgba(255, 255, 255, 0.04);
-            --border: rgba(120, 160, 255, 0.10); --border-light: rgba(120, 160, 255, 0.20);
-            --text: #eef2ff; --text-secondary: #a8b6d4; --text-muted: #6b7a9c;
-            --accent: #7c5cff; --accent-2: #22d3ee; --accent-3: #f472b6;
-            --accent-light: #a78bfa; --accent-glow: rgba(124, 92, 255, 0.25);
-            --accent-glow-strong: rgba(124, 92, 255, 0.45);
-            --danger: #fb7185; --warning: #fbbf24; --info: #38bdf8; --success: #34d399;
-            --radius: 16px; --radius-sm: 10px; --radius-xl: 22px;
-            --sidebar-width: 260px;
-            --grad-brand: linear-gradient(135deg, #7c5cff 0%, #22d3ee 100%);
-            --grad-pink: linear-gradient(135deg, #f472b6 0%, #7c5cff 100%);
-            --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
-            --glass-blur: 20px;
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        html, body { background: var(--bg); color: var(--text); min-height: 100vh; scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
-        body {
-            display: flex;
-            background:
-                radial-gradient(1200px 600px at -10% -10%, rgba(124, 92, 255, 0.18), transparent 60%),
-                radial-gradient(900px 500px at 110% 0%, rgba(34, 211, 238, 0.14), transparent 55%),
-                radial-gradient(800px 600px at 50% 120%, rgba(244, 114, 182, 0.12), transparent 60%),
-                var(--bg);
-            background-attachment: fixed;
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--accent), var(--accent-2)); border-radius: 10px; }
-        .sidebar {
-            width: var(--sidebar-width); background: var(--bg-sidebar);
-            backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
-            border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; bottom: 0;
-            overflow-y: auto; z-index: 100; padding: 20px 0; transition: transform 0.3s ease;
-        }
-        .brand { display: flex; align-items: center; gap: 12px; padding: 0 22px 28px; font-size: 19px; font-weight: 800; letter-spacing: -0.4px; }
-        .brand i { font-size: 24px; background: var(--grad-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 8px var(--accent-glow-strong)); }
-        .brand div { background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .menu-label { padding: 18px 22px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 700; }
-        .nav-item {
-            display: flex; align-items: center; gap: 14px; padding: 11px 22px; margin: 2px 12px;
-            color: var(--text-secondary); cursor: pointer; transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-            border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; position: relative;
-        }
-        .nav-item:hover { background: var(--bg-hover); color: var(--text); transform: translateX(2px); }
-        .nav-item.active { background: rgba(124, 92, 255, 0.12); color: var(--accent-light); font-weight: 600; }
-        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 22px; background: var(--grad-brand); border-radius: 0 3px 3px 0; box-shadow: 0 0 12px var(--accent-glow-strong); }
-        .nav-item i { width: 22px; text-align: center; font-size: 15px; }
-        .logout-btn { margin: 20px 12px 0; padding: 11px 22px; color: var(--danger); cursor: pointer; display: flex; align-items: center; gap: 14px; transition: 0.28s; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; }
-        .logout-btn:hover { background: rgba(251, 113, 133, 0.1); transform: translateX(2px); }
-        .main-wrap { margin-left: var(--sidebar-width); flex: 1; min-width: 0; }
-        .top-header {
-            height: 68px; background: rgba(10, 15, 26, 0.7);
-            backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
-            border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
-            padding: 0 28px; position: sticky; top: 0; z-index: 50;
-        }
-        .search-box { display: flex; align-items: center; gap: 10px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 16px; width: 320px; transition: all 0.28s ease; }
-        .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
-        .search-box i { color: var(--text-muted); font-size: 13px; }
-        .search-box input { background: transparent; border: none; outline: none; color: var(--text); font-size: 13px; width: 100%; }
-        .search-box input::placeholder { color: var(--text-muted); }
-        .header-actions { display: flex; align-items: center; gap: 12px; }
-        .header-actions button { width: 38px; height: 38px; border-radius: var(--radius-sm); background: var(--bg-card); border: 1px solid var(--border); backdrop-filter: blur(var(--glass-blur)); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.28s ease; font-size: 13px; }
-        .header-actions button:hover { background: var(--bg-hover); border-color: var(--accent); color: var(--accent-light); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--accent), 0 6px 20px var(--accent-glow); }
-        .user-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--grad-brand); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 4px 16px var(--accent-glow-strong); }
-        .main-content { padding: 26px 28px; }
-        .page { display: none; animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        .page.active { display: block; }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-        .dash-stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 20px; }
-        .dash-stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); transition: all 0.32s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
-        .dash-stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--grad-brand); opacity: 0.6; }
-        .dash-stat-card:hover { border-color: var(--border-light); transform: translateY(-3px); box-shadow: 0 10px 30px var(--accent-glow); }
-        .dash-stat-title { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-bottom: 3px; }
-        .dash-stat-period { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; }
-        .dash-stat-value { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 10px; letter-spacing: -0.5px; background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .dash-stat-change { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 4px; margin-top: 4px; }
-        .dash-stat-change.up { color: var(--success); }
-        .dash-stat-change.down { color: var(--danger); }
-        .mini-bars { display: flex; align-items: flex-end; gap: 3px; height: 32px; margin-top: 8px; }
-        .mini-bar { flex: 1; border-radius: 2px; background: var(--border); transition: all 0.3s; }
-        .mini-bar.fill { background: linear-gradient(to top, var(--accent), var(--accent-2)); box-shadow: 0 0 8px var(--accent-glow); }
-        .dash-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 18px; margin-bottom: 18px; }
-        .dash-grid-bottom { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
-        @media (max-width: 1200px) { .dash-stats-row { grid-template-columns: repeat(3, 1fr); } .dash-grid { grid-template-columns: 1fr; } .dash-grid-bottom { grid-template-columns: 1fr; } }
-        @media (max-width: 768px) { .dash-stats-row { grid-template-columns: 1fr; } .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-wrap { margin-left: 0; } .search-box { display: none; } }
-        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); transition: all 0.3s ease; }
-        .card:hover { border-color: var(--border-light); box-shadow: 0 8px 26px var(--accent-glow); }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .card-title { font-size: 14px; font-weight: 700; }
-        .card-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
-        .card-menu { width: 30px; height: 30px; border-radius: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all 0.2s; }
-        .card-menu:hover { background: var(--bg-hover); color: var(--accent-light); }
-        .big-chart { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; height: 150px; margin-top: 14px; }
-        .big-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-        .big-bar { width: 100%; border-radius: 6px; background: var(--border); position: relative; transition: all 0.3s; }
-        .big-bar.fill { background: linear-gradient(to top, var(--accent), var(--accent-2)); box-shadow: 0 0 12px var(--accent-glow); }
-        .big-bar-val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--text-secondary); }
-        .big-bar-label { font-size: 10px; color: var(--text-muted); font-weight: 500; }
-        .report-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-sm); margin-bottom: 10px; transition: all 0.25s; border: 1px solid transparent; }
-        .report-item:hover { background: var(--bg-hover); border-color: var(--border-light); }
-        .report-icon { width: 42px; height: 42px; border-radius: 10px; background: var(--bg-card-solid); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--accent-light); box-shadow: 0 0 12px var(--accent-glow); }
-        .report-info { flex: 1; }
-        .report-label { font-size: 12px; color: var(--text-secondary); }
-        .report-value { font-size: 16px; font-weight: 700; margin-top: 2px; }
-        .line-chart { height: 80px; margin-top: 14px; }
-        .line-chart svg { width: 100%; height: 100%; }
-        .upgrade-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; backdrop-filter: blur(var(--glass-blur)); transition: all 0.3s; }
-        .upgrade-card:hover { border-color: var(--border-light); }
-        .upgrade-text { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin: 10px 0; }
-        .upgrade-plan { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 14px; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-sm); border: 1px solid var(--border); transition: all 0.28s; }
-        .upgrade-plan:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 24px var(--accent-glow); }
-        .upgrade-plan-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--grad-brand); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; box-shadow: 0 4px 16px var(--accent-glow-strong); }
-        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 10px; transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
-        .list-item:hover { border-color: var(--accent); background: rgba(124, 92, 255, 0.05); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--accent), 0 8px 24px var(--accent-glow); }
-        .badge { padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; letter-spacing: 0.2px; }
-        .badge-pending { background: rgba(251, 191, 36, 0.12); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.3); }
-        .badge-active, .badge-approved, .badge-completed { background: rgba(52, 211, 153, 0.12); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
-        .badge-banned, .badge-rejected { background: rgba(251, 113, 133, 0.12); color: var(--danger); border: 1px solid rgba(251, 113, 133, 0.3); }
-        .form-group { margin-bottom: 16px; }
-        .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; letter-spacing: 0.2px; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 11px 15px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-input); color: var(--text); font-size: 13px; outline: none; transition: all 0.28s ease; font-family: inherit; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); background: rgba(255, 255, 255, 0.06); }
-        .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); }
-        .btn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px; border: none; border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1); font-size: 12px; letter-spacing: 0.2px; position: relative; overflow: hidden; }
-        .btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.25) 50%, transparent 70%); transform: translateX(-100%); transition: transform 0.6s ease; }
-        .btn:hover::after { transform: translateX(100%); }
-        .btn-primary { background: var(--grad-brand); color: #fff; box-shadow: 0 4px 16px var(--accent-glow-strong); }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--accent-glow-strong); }
-        .btn-success { background: linear-gradient(135deg, #34d399, #059669); color: #fff; box-shadow: 0 4px 16px rgba(52, 211, 153, 0.3); }
-        .btn-success:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(52, 211, 153, 0.4); }
-        .btn-danger { background: linear-gradient(135deg, #fb7185, #dc2626); color: #fff; box-shadow: 0 4px 16px rgba(251, 113, 133, 0.3); }
-        .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(251, 113, 133, 0.4); }
-        .btn-warning { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1a2e; box-shadow: 0 4px 16px rgba(251, 191, 36, 0.3); }
-        .btn-warning:hover { transform: translateY(-2px); }
-        .btn-outline { border: 1px solid var(--border-light); background: transparent; color: var(--text-secondary); }
-        .btn-outline:hover { border-color: var(--accent); color: var(--accent-light); box-shadow: 0 0 0 1px var(--accent), 0 4px 16px var(--accent-glow); }
-        .btn-sm { padding: 6px 14px; font-size: 11px; }
-        .btn:active { transform: scale(0.97); }
-        .chat-container { display: flex; height: 500px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-card); backdrop-filter: blur(var(--glass-blur)); }
-        .chat-sidebar { width: 30%; border-right: 1px solid var(--border); overflow-y: auto; background: rgba(255, 255, 255, 0.02); }
-        .chat-user-item { padding: 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: all 0.25s; font-size: 13px; }
-        .chat-user-item:hover, .chat-user-item.active { background: var(--bg-hover); border-left: 3px solid var(--accent); padding-left: 17px; }
-        .chat-main { width: 70%; display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.02); }
-        .chat-messages { flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-        .chat-bubble { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 12px; line-height: 1.5; animation: messagePop 0.3s ease; }
-        @keyframes messagePop { from { opacity: 0; transform: scale(0.92) translateY(4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-        .chat-bubble.user { align-self: flex-start; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
-        .chat-bubble.admin { align-self: flex-end; background: var(--grad-brand); color: #fff; border-bottom-right-radius: 4px; box-shadow: 0 4px 16px var(--accent-glow); }
-        .chat-input-area { display: flex; padding: 14px; border-top: 1px solid var(--border); gap: 10px; background: rgba(255, 255, 255, 0.02); }
-        .chat-input-area input { flex: 1; padding: 11px 15px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text); outline: none; font-size: 13px; transition: all 0.28s; }
-        .chat-input-area input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
-        #loginContainer { position: fixed; inset: 0; background: radial-gradient(1200px 600px at -10% -10%, rgba(124, 92, 255, 0.25), transparent 60%), radial-gradient(900px 500px at 110% 0%, rgba(34, 211, 238, 0.18), transparent 55%), var(--bg); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        .login-box { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-xl); padding: 44px 36px; max-width: 420px; width: 100%; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: var(--shadow-lg); position: relative; overflow: hidden; }
-        .login-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--grad-brand); }
-        .login-box h2 { text-align: center; margin-bottom: 8px; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-        .login-box h2 i { background: var(--grad-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 10px var(--accent-glow-strong)); }
-        .login-box p { text-align: center; color: var(--text-muted); margin-bottom: 28px; font-size: 13px; letter-spacing: 0.3px; }
-        .toast { position: fixed; top: 24px; right: 24px; background: var(--bg-card-solid); border: 1px solid var(--border-light); padding: 14px 22px; border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); z-index: 99999; display: none; animation: slideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); font-size: 13px; font-weight: 600; backdrop-filter: blur(20px); border-left: 3px solid var(--accent); }
-        .toast.show { display: block; }
-        @keyframes slideIn { from { opacity: 0; transform: translateX(40px) scale(0.9); } to { opacity: 1; transform: translateX(0) scale(1); } }
-        .loader { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .hidden { display: none !important; }
-        .mobile-toggle { display: none; position: fixed; top: 14px; left: 14px; z-index: 1100; background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; cursor: pointer; color: var(--text); font-size: 14px; backdrop-filter: blur(var(--glass-blur)); transition: all 0.28s; }
-        .mobile-toggle:hover { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
-        @media (max-width: 768px) { .mobile-toggle { display: block; } .login-box { padding: 32px 24px; } }
-        .dash-stat-card, .card, .nav-item, .btn, .list-item { position: relative; overflow: hidden; }
-        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
-    
-/* ===== EarnWallet Admin — Professional Theme v2 (overrides) ===== */
 :root{
-  --bg:#0b1020; --bg-2:#0f172a; --bg-sidebar:#0f172a; --bg-card:#111a2e; --bg-card-solid:#111a2e;
-  --bg-hover:#18233b; --bg-input:#0b1220; --border:#1e293b; --border-light:#2b3a55;
-  --text:#e5ebf5; --text-secondary:#a3b1c9; --text-muted:#74829c;
-  --accent:#6366f1; --accent-2:#38bdf8; --accent-3:#a78bfa; --accent-light:#818cf8;
-  --accent-glow:rgba(99,102,241,.18); --accent-glow-strong:rgba(99,102,241,.35);
-  --danger:#f87171; --warning:#fbbf24; --info:#38bdf8; --success:#34d399;
-  --radius:12px; --radius-sm:8px; --radius-xl:16px; --sidebar-width:248px;
-  --grad-brand:linear-gradient(135deg,#6366f1,#4f46e5); --grad-pink:linear-gradient(135deg,#6366f1,#4f46e5);
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.18); --shadow-lg:0 24px 64px rgba(0,0,0,.5); --glass-blur:0px;
+  --bg:#070912; --surface:rgba(17,22,38,.72); --surface-solid:#111626; --surface-hover:rgba(30,37,62,.85);
+  --input:rgba(255,255,255,.035); --border:rgba(148,163,255,.10); --border-strong:rgba(148,163,255,.22);
+  --text:#f1f4ff; --text-2:#aab4d6; --text-3:#6f7b9e;
+  --accent:#8b7bff; --accent-2:#38d9f5; --accent-3:#ff7ab6; --accent-soft:rgba(139,123,255,.14);
+  --grad:linear-gradient(135deg,#8b7bff 0%,#38d9f5 100%);
+  --grad-warm:linear-gradient(135deg,#ff7ab6 0%,#8b7bff 100%);
+  --success:#34d399; --danger:#fb7185; --warning:#fbbf24;
+  --glow:0 12px 40px -12px rgba(139,123,255,.45);
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -16px rgba(0,0,0,.6);
+  --radius:18px; --radius-sm:12px; --sidebar:272px;
+  --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:dark;
 }
 [data-theme="light"]{
-  --bg:#f3f5fa; --bg-2:#ffffff; --bg-sidebar:#ffffff; --bg-card:#ffffff; --bg-card-solid:#ffffff;
-  --bg-hover:#eef1f8; --bg-input:#f7f9fc; --border:#e3e8f1; --border-light:#cfd7e6;
-  --text:#0f172a; --text-secondary:#475569; --text-muted:#64748b;
-  --accent-glow:rgba(99,102,241,.12); --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+  --bg:#f4f6fc; --surface:rgba(255,255,255,.88); --surface-solid:#ffffff; --surface-hover:#f0f3fb;
+  --input:#f6f8fd; --border:rgba(30,41,99,.08); --border-strong:rgba(30,41,99,.16);
+  --text:#0f1730; --text-2:#4a5678; --text-3:#8490ad; --accent-soft:rgba(139,123,255,.10);
+  --glow:0 12px 40px -14px rgba(99,102,241,.35);
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 14px 34px -18px rgba(15,23,42,.18);
+  color-scheme:light;
 }
-html,body{background:var(--bg)!important;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
-body::before,body::after{display:none!important}
-.sidebar{background:var(--bg-sidebar)!important;border-right:1px solid var(--border)!important;backdrop-filter:none!important}
-.brand{padding:20px 22px!important;font-weight:800;letter-spacing:-.01em}
-.brand i{background:var(--grad-brand);-webkit-background-clip:text;background-clip:text;color:transparent}
-.menu-label{font-size:10.5px!important;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted)!important}
-.nav-item{border-radius:8px!important;margin:2px 10px!important;padding:10px 12px!important;font-size:13.5px;font-weight:500;color:var(--text-secondary)!important;transition:background .15s,color .15s}
-.nav-item i{width:18px;text-align:center;opacity:.85}
-.nav-item:hover{background:var(--bg-hover)!important;color:var(--text)!important}
-.nav-item.active{background:var(--accent-glow)!important;color:var(--accent-light)!important;box-shadow:none!important}
-.top-header{background:color-mix(in srgb,var(--bg) 88%,transparent)!important;border-bottom:1px solid var(--border)!important;backdrop-filter:blur(10px)}
-.header-actions button,.mobile-toggle{background:var(--bg-card)!important;border:1px solid var(--border)!important;color:var(--text-secondary)!important;border-radius:8px!important}
-.header-actions button:hover,.mobile-toggle:hover{background:var(--bg-hover)!important;color:var(--text)!important}
-.card,.dash-stat-card,.report-item,.upgrade-card{background:var(--bg-card)!important;border:1px solid var(--border)!important;border-radius:var(--radius)!important;box-shadow:var(--shadow)!important;backdrop-filter:none!important}
-.card:hover,.dash-stat-card:hover{transform:none!important;border-color:var(--border-light)!important}
-.dash-stat-card::before{display:none!important}
-.dash-stat-title{font-size:12px!important;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)!important}
-.dash-stat-value{font-weight:800!important;letter-spacing:-.02em}
-.card-title{font-size:15px!important;font-weight:700!important;letter-spacing:-.005em}
-.btn{border-radius:8px!important;font-weight:600;font-size:13px;box-shadow:none!important;transition:background .15s,border-color .15s,opacity .15s}
-.btn::after{display:none!important}
-.btn-primary{background:var(--accent)!important;color:#fff!important;border:1px solid var(--accent)!important}
-.btn-primary:hover{background:#4f46e5!important}
-.btn-outline{background:transparent!important;border:1px solid var(--border-light)!important;color:var(--text)!important}
-.btn-success{background:rgba(52,211,153,.14)!important;color:var(--success)!important;border:1px solid rgba(52,211,153,.35)!important}
-.btn-danger{background:rgba(248,113,113,.12)!important;color:var(--danger)!important;border:1px solid rgba(248,113,113,.35)!important}
-.btn-warning{background:rgba(251,191,36,.12)!important;color:var(--warning)!important;border:1px solid rgba(251,191,36,.35)!important}
-.btn-success:hover,.btn-danger:hover,.btn-warning:hover{filter:brightness(1.15)}
-.form-group label{font-size:12px!important;font-weight:600;color:var(--text-secondary)!important}
-.form-group input,.form-group select,.form-group textarea,.search-box,.chat-input-area input{background:var(--bg-input)!important;border:1px solid var(--border)!important;border-radius:8px!important;color:var(--text)!important}
-.form-group input:focus,.form-group select:focus,.form-group textarea:focus,.search-box:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-glow)!important;outline:none}
-.list-item{background:transparent!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;padding:14px 4px!important}
-.list-item:last-child{border-bottom:0!important}
-.list-item:hover{background:var(--bg-hover)!important}
-.badge{border-radius:999px!important;font-size:11px!important;font-weight:600;padding:3px 10px!important;letter-spacing:.02em}
-.badge-active,.badge-approved,.badge-completed{background:rgba(52,211,153,.14)!important;color:var(--success)!important}
-.badge-pending{background:rgba(251,191,36,.14)!important;color:var(--warning)!important}
-.badge-banned,.badge-rejected{background:rgba(248,113,113,.14)!important;color:var(--danger)!important}
-.login-box{background:var(--bg-card)!important;border:1px solid var(--border)!important;border-radius:16px!important;box-shadow:var(--shadow-lg)!important;backdrop-filter:none!important}
-.login-box::before{display:none!important}
-#loginContainer{background:radial-gradient(900px 500px at 50% -10%,rgba(99,102,241,.18),transparent 60%),var(--bg)!important}
-.toast{border-radius:10px!important;background:var(--bg-card)!important;border:1px solid var(--border-light)!important;color:var(--text)!important;box-shadow:var(--shadow-lg)!important}
-.chat-bubble.admin{background:var(--accent)!important;color:#fff!important}
-.chat-bubble.user{background:var(--bg-hover)!important;color:var(--text)!important}
-::-webkit-scrollbar-thumb{background:var(--border-light)!important;border-radius:8px}
-@media(max-width:900px){.main-content{padding:14px!important}.dash-stats-row{grid-template-columns:repeat(2,1fr)!important}}
-</style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',system-ui,sans-serif}
+html,body{background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+body{display:flex;background:
+  radial-gradient(1000px 520px at -6% -12%,rgba(139,123,255,.16),transparent 60%),
+  radial-gradient(820px 480px at 108% 0%,rgba(56,217,245,.10),transparent 55%),
+  var(--bg);background-attachment:fixed;font-feature-settings:"cv11","ss01"}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+
+/* ---------- Sidebar ---------- */
+.sidebar{width:var(--sidebar);position:fixed;left:0;top:0;bottom:0;z-index:100;overflow-y:auto;padding:22px 0;
+  background:var(--surface);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  border-right:1px solid var(--border);transition:transform .45s var(--ease)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 22px 26px;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.brand i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px;color:#fff;background:var(--grad);box-shadow:var(--glow);
+  animation:floaty 5s ease-in-out infinite}
+.brand div{background:linear-gradient(135deg,var(--text) 0%,var(--accent) 140%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.menu-label{padding:18px 24px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-3);font-weight:700}
+.nav-item{position:relative;display:flex;align-items:center;gap:13px;margin:2px 12px;padding:10px 14px;border-radius:var(--radius-sm);
+  color:var(--text-2);font-size:13.5px;font-weight:500;cursor:pointer;text-decoration:none;transition:background .3s,color .3s,transform .35s var(--ease)}
+.nav-item i{width:18px;text-align:center;font-size:14px;opacity:.8;transition:transform .35s var(--ease)}
+.nav-item:hover{background:var(--surface-hover);color:var(--text);transform:translateX(4px)}
+.nav-item:hover i{transform:scale(1.15);opacity:1}
+.nav-item.active{background:var(--accent-soft);color:var(--text);font-weight:600}
+.nav-item.active i{color:var(--accent);opacity:1}
+.nav-item.active::before{content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:20px;border-radius:0 4px 4px 0;background:var(--grad);box-shadow:0 0 14px var(--accent)}
+.logout-btn{margin:22px 12px 0;padding:10px 14px;display:flex;align-items:center;gap:13px;border-radius:var(--radius-sm);color:var(--danger);font-size:13.5px;font-weight:500;cursor:pointer;transition:.3s var(--ease)}
+.logout-btn:hover{background:rgba(251,113,133,.1);transform:translateX(4px)}
+
+/* ---------- Layout ---------- */
+.main-wrap{margin-left:var(--sidebar);flex:1;min-width:0}
+.top-header{position:sticky;top:0;z-index:50;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;
+  background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
+  border-bottom:1px solid var(--border)}
+.search-box{display:flex;align-items:center;gap:10px;width:340px;padding:10px 16px;border-radius:999px;background:var(--input);border:1px solid var(--border);transition:.35s var(--ease)}
+.search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);width:380px}
+.search-box i{color:var(--text-3);font-size:13px}
+.search-box input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13px}
+.search-box input::placeholder{color:var(--text-3)}
+.header-actions{display:flex;align-items:center;gap:10px}
+.header-actions button{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--text-2);cursor:pointer;transition:.3s var(--ease)}
+.header-actions button:hover{color:var(--accent);border-color:var(--accent);transform:translateY(-2px) rotate(-6deg);box-shadow:var(--glow)}
+.user-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;background:var(--grad);box-shadow:0 6px 18px -6px var(--accent);position:relative;flex-shrink:0}
+.user-avatar::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:1px solid var(--accent);opacity:.35;animation:pulse 2.6s ease-out infinite}
+.main-content{padding:30px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .7s var(--ease) both}
+.page h2{font-size:24px!important;font-weight:800!important;letter-spacing:-.025em!important;margin-bottom:22px!important}
+
+/* ---------- Dashboard ---------- */
+.dash-stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:20px}
+.dash-stat-card{position:relative;overflow:hidden;padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
+  transition:transform .5s var(--ease),border-color .4s,box-shadow .5s var(--ease);animation:rise .8s var(--ease) both}
+.dash-stat-card::after{content:'';position:absolute;inset:auto -30% -60% -30%;height:120px;background:radial-gradient(closest-side,rgba(139,123,255,.25),transparent);opacity:0;transition:opacity .5s}
+.dash-stat-card:hover{transform:translateY(-4px);border-color:var(--border-strong);box-shadow:var(--glow)}
+.dash-stat-card:hover::after{opacity:1}
+.dash-stat-card:nth-child(1){animation-delay:.05s}.dash-stat-card:nth-child(2){animation-delay:.12s}.dash-stat-card:nth-child(3){animation-delay:.19s}.dash-stat-card:nth-child(4){animation-delay:.26s}.dash-stat-card:nth-child(5){animation-delay:.33s}
+.dash-stat-title{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.dash-stat-period{font-size:11px;color:var(--text-3);margin:3px 0 12px;opacity:.8}
+.dash-stat-value{font-size:26px;font-weight:800;letter-spacing:-.03em;margin-bottom:8px;background:linear-gradient(135deg,var(--text) 0%,var(--accent) 160%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.dash-stat-change{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.dash-stat-change.up{color:var(--success);background:rgba(52,211,153,.12)}
+.dash-stat-change.down{color:var(--danger);background:rgba(251,113,133,.12)}
+.mini-bars{display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px}
+.mini-bar{flex:1;height:100%;border-radius:3px;background:var(--border-strong);transform-origin:bottom;animation:growY .9s var(--ease) both}
+.mini-bar.fill{background:var(--grad);box-shadow:0 0 10px -2px var(--accent)}
+.dash-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.dash-grid-bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:1280px){.dash-stats-row{grid-template-columns:repeat(3,1fr)}.dash-grid{grid-template-columns:1fr}.dash-grid-bottom{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.dash-grid-bottom{grid-template-columns:1fr}}
+
+/* ---------- Cards ---------- */
+.card,.upgrade-card{position:relative;padding:24px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:border-color .4s,box-shadow .5s var(--ease),transform .5s var(--ease);animation:rise .8s var(--ease) both}
+.card:hover,.upgrade-card:hover{border-color:var(--border-strong);box-shadow:var(--glow)}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.card-title{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.card-subtitle{font-size:11.5px;color:var(--text-3);margin-top:3px}
+.card-menu{width:32px;height:32px;border-radius:10px;border:none;background:transparent;color:var(--text-3);cursor:pointer;display:grid;place-items:center;transition:.3s}
+.card-menu:hover{background:var(--surface-hover);color:var(--accent)}
+.big-chart{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;height:170px;margin-top:18px}
+.big-bar-wrap{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px}
+.big-bar{position:relative;width:100%;border-radius:10px;background:linear-gradient(to top,var(--border-strong),transparent);transform-origin:bottom;animation:growY 1s var(--ease) both;transition:filter .3s}
+.big-bar:hover{filter:brightness(1.25)}
+.big-bar.fill{background:linear-gradient(to top,var(--accent),var(--accent-2));box-shadow:0 0 18px -4px var(--accent)}
+.big-bar-val{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:var(--text-2);white-space:nowrap}
+.big-bar-label{font-size:10.5px;color:var(--text-3);font-weight:500}
+.report-item{display:flex;align-items:center;gap:14px;padding:13px;margin-bottom:10px;border-radius:var(--radius-sm);background:var(--input);border:1px solid transparent;transition:.35s var(--ease)}
+.report-item:hover{border-color:var(--border-strong);transform:translateX(4px)}
+.report-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:15px;color:var(--accent);background:var(--accent-soft)}
+.report-info{flex:1}
+.report-label{font-size:11.5px;color:var(--text-3)}
+.report-value{font-size:17px;font-weight:800;margin-top:2px}
+.line-chart{height:86px;margin-top:16px}
+.line-chart svg{width:100%;height:100%}
+.line-chart path[stroke]{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 2s var(--ease) .4s forwards}
+.upgrade-text{font-size:12.5px;color:var(--text-2);line-height:1.65;margin:8px 0}
+.upgrade-plan{display:flex;align-items:center;gap:14px;margin-top:16px;padding:14px;border-radius:var(--radius-sm);background:var(--input);border:1px solid var(--border);transition:.35s var(--ease)}
+.upgrade-plan:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--glow)}
+.upgrade-plan-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--grad-warm)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.stat-card{padding:16px;border-radius:var(--radius-sm);background:var(--input);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.stat-card span{font-size:11.5px;color:var(--text-3)}
+.stat-card strong{font-size:20px;font-weight:800;letter-spacing:-.02em}
+
+/* ---------- Lists ---------- */
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;margin-bottom:10px;border-radius:var(--radius-sm);background:var(--input);border:1px solid var(--border);transition:.35s var(--ease);animation:rise .6s var(--ease) both}
+.list-item:hover{border-color:var(--border-strong);background:var(--surface-hover);transform:translateX(3px)}
+.list-item strong{font-weight:700;font-size:13.5px}
+.list-item .btn{margin-left:auto}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.badge-pending{background:rgba(251,191,36,.14);color:var(--warning)}
+.badge-active,.badge-approved,.badge-completed{background:rgba(52,211,153,.14);color:var(--success)}
+.badge-banned,.badge-rejected{background:rgba(251,113,133,.14);color:var(--danger)}
+.card>div>p,.card p{color:var(--text-3)}
+
+/* ---------- Forms ---------- */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:7px;letter-spacing:.01em}
+.form-group input:not([type=checkbox]):not([type=radio]),.form-group select,.form-group textarea,.form-group input[type=checkbox]+span{font-size:13px}
+.form-group input:not([type=checkbox]),.form-group select,.form-group textarea{width:100%;padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--input);color:var(--text);outline:none;transition:.35s var(--ease)}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus,#userSearch:focus,#submissionStatusFilter:focus,.chat-input-area input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);background:var(--surface-solid)}
+.form-group input::placeholder,.form-group textarea::placeholder,.chat-input-area input::placeholder{color:var(--text-3)}
+.form-group input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.form-group select option{background:var(--surface-solid);color:var(--text)}
+#userSearch,#submissionStatusFilter{padding:11px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--input);color:var(--text);outline:none;font-size:13px;transition:.35s var(--ease)}
+#userSearch{min-width:280px}
+
+/* ---------- Buttons ---------- */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border:1px solid transparent;border-radius:var(--radius-sm);font-size:12.5px;font-weight:600;letter-spacing:.01em;cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s var(--ease),filter .3s,background .3s}
+.btn::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:left .7s var(--ease)}
+.btn:hover::after{left:130%}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 8px 22px -8px var(--accent)}
+.btn-primary:hover{box-shadow:0 14px 30px -10px var(--accent)}
+.btn-success{background:rgba(52,211,153,.14);color:var(--success);border-color:rgba(52,211,153,.35)}
+.btn-success:hover{background:rgba(52,211,153,.24);box-shadow:0 8px 20px -10px var(--success)}
+.btn-danger{background:rgba(251,113,133,.12);color:var(--danger);border-color:rgba(251,113,133,.35)}
+.btn-danger:hover{background:rgba(251,113,133,.22);box-shadow:0 8px 20px -10px var(--danger)}
+.btn-warning{background:rgba(251,191,36,.12);color:var(--warning);border-color:rgba(251,191,36,.35)}
+.btn-warning:hover{background:rgba(251,191,36,.22)}
+.btn-outline{background:transparent;color:var(--text);border-color:var(--border-strong)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 8px 20px -10px var(--accent)}
+.btn-sm{padding:7px 14px;font-size:11.5px}
+.btn-block{width:100%;padding:14px}
+.btn .loader{margin:0}
+
+/* ---------- Support chat ---------- */
+.chat-container{display:flex;height:540px;overflow:hidden;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
+.chat-sidebar{width:32%;overflow-y:auto;border-right:1px solid var(--border);background:var(--input)}
+.chat-user-item{padding:15px 16px;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;transition:.3s var(--ease)}
+.chat-user-item:hover{background:var(--surface-hover)}
+.chat-user-item.active{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.chat-main{flex:1;display:flex;flex-direction:column}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+.chat-bubble{max-width:78%;padding:10px 15px;border-radius:16px;font-size:12.5px;line-height:1.55;animation:bubble .45s var(--ease) both}
+.chat-bubble.user{align-self:flex-start;background:var(--input);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px}
+.chat-bubble.admin{align-self:flex-end;background:var(--grad);color:#fff;border-bottom-right-radius:4px;box-shadow:0 8px 20px -10px var(--accent)}
+.chat-input-area{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border);background:var(--input)}
+.chat-input-area input{flex:1;padding:11px 15px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-solid);color:var(--text);outline:none;font-size:13px;transition:.35s var(--ease)}
+
+/* ---------- Login ---------- */
+#loginContainer{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;background:var(--bg)}
+#loginContainer::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(700px 500px at 20% 10%,rgba(139,123,255,.28),transparent 60%),
+  radial-gradient(600px 480px at 85% 90%,rgba(56,217,245,.18),transparent 60%),
+  radial-gradient(500px 400px at 60% 40%,rgba(255,122,182,.10),transparent 60%);animation:drift 14s ease-in-out infinite alternate}
+#loginContainer::after{content:'';position:absolute;inset:0;opacity:.35;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+.login-orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;pointer-events:none;animation:floatOrb 12s ease-in-out infinite}
+.orb-1{width:320px;height:320px;background:#8b7bff;top:-80px;left:-60px}
+.orb-2{width:260px;height:260px;background:#38d9f5;bottom:-70px;right:-40px;animation-delay:-5s}
+.login-box{position:relative;z-index:1;width:100%;max-width:420px;padding:44px 38px;border-radius:24px;background:var(--surface);
+  backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);border:1px solid var(--border-strong);box-shadow:0 30px 80px -20px rgba(0,0,0,.6);animation:rise 1s var(--ease) both}
+.login-box::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--angle,0deg),transparent 0deg,var(--accent) 60deg,var(--accent-2) 120deg,transparent 180deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.6;animation:spinBorder 7s linear infinite}
+.login-logo{width:64px;height:64px;margin:0 auto 18px;border-radius:20px;display:grid;place-items:center;font-size:26px;color:#fff;background:var(--grad);box-shadow:0 14px 34px -10px var(--accent);animation:floaty 4s ease-in-out infinite}
+.login-box h2{text-align:center;font-size:28px;font-weight:800;letter-spacing:-.03em;margin-bottom:6px;background:linear-gradient(135deg,var(--text),var(--accent) 150%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.login-box>p{text-align:center;font-size:13px;color:var(--text-3);margin-bottom:30px;letter-spacing:.02em}
+.login-box .form-group input{padding:13px 16px}
+.login-box .btn-primary{margin-top:8px;padding:14px;font-size:14px}
+#loginErr{font-size:12px;text-align:center;color:var(--danger);background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:9px;animation:shake .5s ease}
+
+/* ---------- Toast & mobile ---------- */
+.toast{position:fixed;top:24px;right:24px;z-index:99999;display:none;padding:14px 20px;border-radius:14px;background:var(--surface-solid);border:1px solid var(--border-strong);border-left:3px solid var(--accent);color:var(--text);font-size:13px;font-weight:600;box-shadow:0 20px 50px -15px rgba(0,0,0,.6);backdrop-filter:blur(20px);animation:toastIn .6s var(--ease) both}
+.toast.show{display:block}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.hidden{display:none!important}
+.mobile-toggle{display:none;position:fixed;top:14px;left:14px;z-index:1100;padding:10px 14px;border-radius:12px;background:var(--surface-solid);border:1px solid var(--border-strong);color:var(--text);cursor:pointer}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0);box-shadow:30px 0 60px -20px rgba(0,0,0,.6)}
+  .main-wrap{margin-left:0}
+  .mobile-toggle{display:block}
+  .search-box{display:none}
+  .top-header{padding-left:68px}
+  .main-content{padding:18px}
+  .dash-stats-row{grid-template-columns:repeat(2,1fr)}
+  #userSearch{min-width:0;width:100%}
+}
+@media(max-width:560px){.dash-stats-row{grid-template-columns:1fr}.login-box{padding:34px 24px}}
+
+/* ---------- Keyframes ---------- */
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes bubble{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes floatOrb{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-20px) scale(1.08)}}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-3%,2%) scale(1.05)}}
+@keyframes spinBorder{to{--angle:360deg}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.5);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@property --angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+    </style>
 </head>
 <body>
 
@@ -254,14 +257,17 @@ body::before,body::after{display:none!important}
 
 <!-- LOGIN -->
 <div id="loginContainer">
+    <div class="login-orb orb-1"></div>
+    <div class="login-orb orb-2"></div>
     <div class="login-box">
-        <h2><i class="fas fa-crown"></i> EarnWallet</h2>
+        <div class="login-logo"><i class="fas fa-crown"></i></div>
+        <h2>EarnWallet</h2>
         <p>Admin Control Panel</p>
         <form id="loginForm">
             <div class="form-group"><label>Email Address</label><input type="email" id="loginEmail" placeholder="admin@example.com" required /></div>
             <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" required minlength="6" /></div>
-            <div class="form-group" id="loginErr" style="color:var(--danger);font-size:12px;text-align:center;display:none;"></div>
-            <button class="btn btn-primary" type="submit" id="loginBtn" style="width:100%;justify-content:center;padding:13px;">
+            <div class="form-group" id="loginErr" style="display:none;"></div>
+            <button class="btn btn-primary btn-block" type="submit" id="loginBtn">
                 <span id="loginBtnText">Login</span>
                 <span class="loader" id="loginLoader" style="display:none;"></span>
             </button>
@@ -342,38 +348,38 @@ body::before,body::after{display:none!important}
                 <div class="card">
                     <div class="card-header"><div><div class="card-title">Report</div><div class="card-subtitle">Last month transactions</div></div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
                     <div class="report-item"><div class="report-icon"><i class="fas fa-dollar-sign"></i></div><div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--success);">+82.46%</div></div></div>
-                    <div class="report-item"><div class="report-icon" style="color:var(--danger);"><i class="fas fa-chart-line"></i></div><div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--danger);">-24.8%</div></div></div>
-                    <div style="margin-top:14px;"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Performance</div><div style="font-size:20px;font-weight:800;background:var(--grad-brand);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">+94.13%</div></div>
+                    <div class="report-item"><div class="report-icon" style="color:var(--danger);background:rgba(251,113,133,.12);"><i class="fas fa-chart-line"></i></div><div class="report-info"><div class="report-label">This week</div><div class="report-value" style="color:var(--danger);">-24.8%</div></div></div>
+                    <div style="margin-top:14px;"><div style="font-size:12px;color:var(--text-2);margin-bottom:4px;">Performance</div><div style="font-size:22px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">+94.13%</div></div>
                 </div>
                 <div class="card">
                     <div class="card-header"><div><div class="card-title">Total Sales</div><div class="card-subtitle">Weekly overview</div></div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div>
-                    <div style="font-size:26px;font-weight:800;margin-bottom:4px;letter-spacing:-0.5px;">$2,150.00</div>
+                    <div style="font-size:28px;font-weight:800;margin-bottom:4px;letter-spacing:-0.03em;">$2,150.00</div>
                     <div style="font-size:11px;color:var(--success);font-weight:700;margin-bottom:12px;">+5%</div>
-                    <div class="line-chart"><svg viewBox="0 0 280 70" preserveAspectRatio="none"><defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c5cff" stop-opacity="0.35"/><stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/></linearGradient></defs><path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12" fill="none" stroke="url(#lineGrad)" stroke-width="2.5"/><path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12 L280,70 L0,70 Z" fill="url(#areaGrad)"/><circle cx="120" cy="32" r="3.5" fill="#7c5cff"/><circle cx="200" cy="22" r="3.5" fill="#7c5cff"/><circle cx="280" cy="12" r="3.5" fill="#22d3ee"/></svg></div>
-                    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--text-muted);"><span>11:00</span><span>14:00</span><span>17:00</span><span>20:00</span></div>
+                    <div class="line-chart"><svg viewBox="0 0 280 70" preserveAspectRatio="none"><defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b7bff" stop-opacity="0.35"/><stop offset="100%" stop-color="#8b7bff" stop-opacity="0"/></linearGradient><linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8b7bff"/><stop offset="100%" stop-color="#38d9f5"/></linearGradient></defs><path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12 L280,70 L0,70 Z" fill="url(#areaGrad)"/><path d="M0,55 L40,48 L80,52 L120,32 L160,38 L200,22 L240,18 L280,12" fill="none" stroke="url(#lineGrad)" stroke-width="2.5"/><circle cx="120" cy="32" r="3.5" fill="#8b7bff"/><circle cx="200" cy="22" r="3.5" fill="#8b7bff"/><circle cx="280" cy="12" r="3.5" fill="#38d9f5"/></svg></div>
+                    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--text-3);"><span>11:00</span><span>14:00</span><span>17:00</span><span>20:00</span></div>
                 </div>
             </div>
 
             <div class="dash-grid-bottom">
-                <div class="upgrade-card"><div class="card-header"><div class="card-title">Upgrade your plan</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div><div class="upgrade-text">To fully enjoy all the amazing features and benefits of our premium plan.</div><div class="upgrade-plan"><div class="upgrade-plan-icon"><i class="fas fa-crown"></i></div><div style="flex:1;"><div style="font-size:13px;font-weight:700;">Platinum</div><div style="font-size:11px;color:var(--text-muted);">Last 9 months</div></div><div style="font-size:14px;font-weight:800;">$5,550/Year</div></div></div>
+                <div class="upgrade-card"><div class="card-header"><div class="card-title">Upgrade your plan</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div><div class="upgrade-text">To fully enjoy all the amazing features and benefits of our premium plan.</div><div class="upgrade-plan"><div class="upgrade-plan-icon"><i class="fas fa-crown"></i></div><div style="flex:1;"><div style="font-size:13px;font-weight:700;">Platinum</div><div style="font-size:11px;color:var(--text-3);">Last 9 months</div></div><div style="font-size:14px;font-weight:800;">$5,550/Year</div></div></div>
                 <div class="card"><div class="card-header"><div class="card-title">Earning Report</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div><div class="report-item" style="background:transparent;border:none;padding:8px 0;"><div class="report-icon" style="width:38px;height:38px;font-size:14px;"><i class="fas fa-wallet"></i></div><div class="report-info"><div class="report-label">Net profit</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:800;">$1,623</span><span style="font-size:11px;color:var(--success);font-weight:700;">+20.3%</span></div></div></div><div class="report-item" style="background:transparent;border:none;padding:8px 0;"><div class="report-icon" style="width:38px;height:38px;font-size:14px;"><i class="fas fa-chart-bar"></i></div><div class="report-info"><div class="report-label">Total income</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:800;">$5,600</span><span style="font-size:11px;color:var(--success);font-weight:700;">+16.2%</span></div></div></div></div>
-                <div class="card"><div class="card-header"><div class="card-title">Design strategy master class</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:38px;height:38px;border-radius:50%;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;box-shadow:0 4px 14px var(--accent-glow-strong);"><i class="fas fa-user"></i></div><div><div style="font-size:12px;font-weight:700;">Admin User</div><div style="font-size:11px;color:var(--text-muted);">07 Jun 2025 at 10:00 PM</div></div></div><div style="height:90px;background:linear-gradient(135deg,var(--bg-hover),var(--bg-input));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;border:1px solid var(--border);"><i class="fas fa-image" style="margin-right:8px;"></i> Banner Preview</div></div>
+                <div class="card"><div class="card-header"><div class="card-title">Design strategy master class</div><button class="card-menu"><i class="fas fa-ellipsis-v"></i></button></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="width:38px;height:38px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;box-shadow:0 4px 14px var(--accent-soft);"><i class="fas fa-user"></i></div><div><div style="font-size:12px;font-weight:700;">Admin User</div><div style="font-size:11px;color:var(--text-3);">07 Jun 2025 at 10:00 PM</div></div></div><div style="height:100px;background:linear-gradient(135deg,var(--surface-hover),var(--input));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12px;border:1px solid var(--border);"><i class="fas fa-image" style="margin-right:8px;"></i> Banner Preview</div></div>
             </div>
         </div>
 
         <!-- ==================== OTHER PAGES ==================== -->
         <div class="page" id="pageUsers">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px;flex-wrap:wrap;">
-                <h2 style="font-size:20px;font-weight:800;letter-spacing:-0.4px;">User Management</h2>
-                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" style="padding:11px 15px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-input);color:var(--text);outline:none;font-size:13px;min-width:260px;font-family:inherit;" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:16px;flex-wrap:wrap;">
+                <h2 style="margin-bottom:0!important;">User Management</h2>
+                <input type="text" id="userSearch" placeholder="Search by name/ID..." oninput="renderUsers()" />
             </div>
-            <div id="usersList"></div>
+            <div class="card"><div id="usersList"></div></div>
         </div>
 
         <div class="page" id="pageTasks">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Task Management</h2>
+            <h2>Task Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title" id="taskFormTitle">Create New Task</div>
-                <form id="taskForm" style="margin-top:14px;">
+                <form id="taskForm" style="margin-top:16px;">
                     <input type="hidden" id="tEditId" />
                     <div class="form-group"><label>Task Title</label><input type="text" id="tTitle" required /></div>
                     <div class="form-group"><label>Instruction / Description</label><textarea id="tInstr" rows="2"></textarea></div>
@@ -385,13 +391,13 @@ body::before,body::after{display:none!important}
                     <button type="button" class="btn btn-danger hidden" id="taskCancelBtn" onclick="resetTaskForm()" style="margin-left:8px;">Cancel Edit</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">All Tasks</div><div id="tasksList" style="margin-top:14px;"></div></div>
+            <div class="card"><div class="card-title">All Tasks</div><div id="tasksList" style="margin-top:16px;"></div></div>
         </div>
 
         <div class="page" id="pageSubmissions">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
-                <h2 style="font-size:20px;font-weight:800;letter-spacing:-0.4px;">Task Submissions</h2>
-                <select id="submissionStatusFilter" onchange="loadSubmissions()" style="padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-card-solid);color:var(--text);font-size:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px;">
+                <h2 style="margin-bottom:0!important;">Task Submissions</h2>
+                <select id="submissionStatusFilter" onchange="loadSubmissions()">
                     <option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All submissions</option>
                 </select>
             </div>
@@ -399,14 +405,14 @@ body::before,body::after{display:none!important}
         </div>
 
         <div class="page" id="pageWithdraw">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Withdrawal Management</h2>
-            <div class="card"><div class="card-title">Pending Requests</div><div id="withdrawList" style="margin-top:14px;"></div></div>
+            <h2>Withdrawal Management</h2>
+            <div class="card"><div class="card-title">Pending Requests</div><div id="withdrawList" style="margin-top:16px;"></div></div>
         </div>
 
         <div class="page" id="pageAds">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Ad Management</h2>
+            <h2>Ad Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Create New Ad</div>
-                <form id="adForm" style="margin-top:14px;">
+                <form id="adForm" style="margin-top:16px;">
                     <div class="form-group"><label>Ad Title</label><input type="text" id="aTitle" required /></div>
                     <div class="form-group"><label>Target URL</label><input type="url" id="aUrl" required /></div>
                     <div class="form-group"><label>Banner Image URL (Optional)</label><input type="url" id="aBanner" /></div>
@@ -415,31 +421,31 @@ body::before,body::after{display:none!important}
                     <button type="submit" class="btn btn-primary">Create Ad</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Active Ads</div><div id="adsList" style="margin-top:14px;"></div></div>
+            <div class="card"><div class="card-title">Active Ads</div><div id="adsList" style="margin-top:16px;"></div></div>
         </div>
 
         <div class="page" id="pagePlacements">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Ad Placements (HTML/Script)</h2>
+            <h2>Ad Placements (HTML/Script)</h2>
             <div id="placementsContainer">Loading...</div>
         </div>
 
         <div class="page" id="pageLiveW">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Live Withdrawals Feed</h2>
+            <h2>Live Withdrawals Feed</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New Entry</div>
-                <form id="liveWForm" style="margin-top:14px;">
+                <form id="liveWForm" style="margin-top:16px;">
                     <div class="form-group"><label>User Name</label><input type="text" id="lwName" required /></div>
                     <div class="form-group"><label>Amount</label><input type="number" id="lwAmt" required /></div>
                     <div class="form-group"><label>Method</label><select id="lwM"><option>PayPal</option><option>USDT</option></select></div>
                     <button type="submit" class="btn btn-primary">Add to Feed</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Recent Entries</div><div id="liveWList" style="margin-top:14px;"></div></div>
+            <div class="card"><div class="card-title">Recent Entries</div><div id="liveWList" style="margin-top:16px;"></div></div>
         </div>
 
         <div class="page" id="pageBanners">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Banner Slider Management</h2>
+            <h2>Banner Slider Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New Banner</div>
-                <form id="bannerForm" style="margin-top:14px;">
+                <form id="bannerForm" style="margin-top:16px;">
                     <div class="form-group"><label>Title (Optional)</label><input type="text" id="bTitle" placeholder="e.g. Special Offer!" /></div>
                     <div class="form-group"><label>Description (Optional)</label><input type="text" id="bDesc" placeholder="e.g. Get 50% bonus today" /></div>
                     <div class="form-group"><label>Image URL (Required)</label><input type="url" id="bImg" placeholder="https://example.com/banner.jpg" required /></div>
@@ -447,22 +453,21 @@ body::before,body::after{display:none!important}
                     <button type="submit" class="btn btn-primary">Add Banner</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Active Banners</div><div id="bannersList" style="margin-top:14px;"></div></div>
+            <div class="card"><div class="card-title">Active Banners</div><div id="bannersList" style="margin-top:16px;"></div></div>
         </div>
 
-        <!-- NEW: HOME CONFIG PAGE -->
         <div class="page" id="pageHomeConfig">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Home Page Config</h2>
+            <h2>Home Page Config</h2>
             <div class="card" style="margin-bottom:18px;">
                 <div class="card-title">Static Banner (Non-Scrolling Post)</div>
-                <p style="font-size:11px;color:var(--text-muted);margin:6px 0 12px;">This banner will stay fixed on the Home page and open a link when clicked.</p>
+                <p style="font-size:11.5px;margin:6px 0 14px;">This banner will stay fixed on the Home page and open a link when clicked.</p>
                 <div class="form-group"><label>Banner Image URL</label><input type="url" id="hcStaticUrl" placeholder="https://example.com/image.jpg" /></div>
                 <div class="form-group"><label>Direct Link (Click goes here)</label><input type="url" id="hcStaticLink" placeholder="https://example.com" /></div>
                 <div class="form-group"><label>Banner Title (optional)</label><input type="text" id="hcStaticTitle" placeholder="Special Offer!" /></div>
             </div>
             <div class="card" style="margin-bottom:18px;">
                 <div class="card-title">Live Withdrawals Toggle</div>
-                <div class="form-group" style="margin-top:12px;">
+                <div class="form-group" style="margin-top:14px;">
                     <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
                         <input type="checkbox" id="hcLiveEnabled" style="width:auto;margin:0;" />
                         <span>Show Live Withdrawals feed on Home page</span>
@@ -471,39 +476,39 @@ body::before,body::after{display:none!important}
             </div>
             <div class="card" style="margin-bottom:18px;">
                 <div class="card-title">Publisher Button</div>
-                <div class="form-group"><label>Publisher Button URL</label><input type="url" id="hcPubUrl" placeholder="https://t.me/YourPublisherBot" /></div>
+                <div class="form-group" style="margin-top:14px;"><label>Publisher Button URL</label><input type="url" id="hcPubUrl" placeholder="https://t.me/YourPublisherBot" /></div>
                 <div class="form-group"><label>Button Label</label><input type="text" id="hcPubLabel" placeholder="Become Publisher" /></div>
             </div>
             <button class="btn btn-primary" onclick="saveHomeConfig()">Save Home Config</button>
         </div>
 
         <div class="page" id="pageFaq">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">FAQ / Help Center Management</h2>
+            <h2>FAQ / Help Center Management</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Add New FAQ</div>
-                <form id="faqForm" style="margin-top:14px;">
+                <form id="faqForm" style="margin-top:16px;">
                     <div class="form-group"><label>Question</label><input type="text" id="faqQ" required /></div>
                     <div class="form-group"><label>Answer</label><textarea id="faqA" rows="3" required></textarea></div>
                     <button type="submit" class="btn btn-primary">Add FAQ</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Existing FAQs</div><div id="faqAdminList" style="margin-top:14px;"></div></div>
+            <div class="card"><div class="card-title">Existing FAQs</div><div id="faqAdminList" style="margin-top:16px;"></div></div>
         </div>
 
         <div class="page" id="pageSupport">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Support Chat</h2>
+            <h2>Support Chat</h2>
             <div class="chat-container">
-                <div class="chat-sidebar" id="chatUserList"><p style="text-align:center;color:var(--text-muted);margin-top:20px;font-size:13px;">Loading chats...</p></div>
+                <div class="chat-sidebar" id="chatUserList"><p style="text-align:center;color:var(--text-3);margin-top:20px;font-size:13px;">Loading chats...</p></div>
                 <div class="chat-main">
-                    <div class="chat-messages" id="chatBox"><div style="text-align:center;color:var(--text-muted);margin-top:20px;width:100%;font-size:13px;">Select a user to start chatting</div></div>
+                    <div class="chat-messages" id="chatBox"><div style="text-align:center;color:var(--text-3);margin-top:20px;width:100%;font-size:13px;">Select a user to start chatting</div></div>
                     <div class="chat-input-area"><input type="text" id="adminReplyInput" placeholder="Type a message..." /><button class="btn btn-primary" onclick="sendAdminReply()"><i class="fas fa-paper-plane"></i></button></div>
                 </div>
             </div>
         </div>
 
         <div class="page" id="pageAnnouncement">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Announcement Popup</h2>
+            <h2>Announcement Popup</h2>
             <div class="card"><div class="card-title">Configure Popup</div>
-                <form id="announcementForm" style="margin-top:14px;">
+                <form id="announcementForm" style="margin-top:16px;">
                     <div class="form-group"><label>Title</label><input type="text" id="annTitle" placeholder="e.g. Big News!" /></div>
                     <div class="form-group"><label>Message</label><textarea id="annMsg" rows="4" placeholder="Write announcement details..." required></textarea></div>
                     <div class="form-group"><label><input type="checkbox" id="annActive" style="margin-right:8px;" /> Show this popup to users on app open</label></div>
@@ -513,9 +518,9 @@ body::before,body::after{display:none!important}
         </div>
 
         <div class="page" id="pageFees">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Withdraw Fees (%)</h2>
+            <h2>Withdraw Fees (%)</h2>
             <div class="card"><div class="card-title">Configure Fees</div>
-                <form id="feesForm" style="margin-top:14px;">
+                <form id="feesForm" style="margin-top:16px;">
                     <div class="form-group"><label>Default Fee (%)</label><input type="number" id="feeDefault" step="0.1" value="2" required /></div>
                     <div class="form-group"><label>PayPal Fee (%)</label><input type="number" id="feePayPal" step="0.1" value="1" /></div>
                     <div class="form-group"><label>USDT / Crypto Fee (%)</label><input type="number" id="feeUSDT" step="0.1" value="1" /></div>
@@ -525,31 +530,31 @@ body::before,body::after{display:none!important}
         </div>
 
         <div class="page" id="pageAudit">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;">Audit Log</h2>
-            <div class="card"><div class="card-title">Recent Admin Actions</div><div id="auditList" style="margin-top:14px;">Loading...</div></div>
+            <h2>Audit Log</h2>
+            <div class="card"><div class="card-title">Recent Admin Actions</div><div id="auditList" style="margin-top:16px;">Loading...</div></div>
         </div>
 
         <div class="page" id="pageDeposits">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;">Publisher Deposits</h2>
+            <h2>Publisher Deposits</h2>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Deposit Rules</div>
-                <form id="depRulesForm" style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+                <form id="depRulesForm" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
                     <div class="form-group"><label>Minimum Deposit (USDT)</label><input id="dpMin" type="number" min="0.01" step="0.01" required></div>
                     <div class="form-group"><label>Maximum Deposit (USDT)</label><input id="dpMax" type="number" min="0.01" step="0.01" required></div>
                     <div class="form-group"><label>Deposit Fee (%)</label><input id="dpFee" type="number" min="0" max="100" step="0.1" required></div>
-                    <div style="display:flex;align-items:end;"><button class="btn btn-primary" type="submit">Save Rules</button></div>
+                    <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit">Save Rules</button></div>
                 </form></div>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Payment Methods &amp; Addresses</div>
-                <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Enabled methods appear instantly in every publisher account. Add as many crypto networks and addresses as you need.</p>
-                <div id="dpMethods" style="margin-top:14px;"></div>
-                <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;"><button class="btn btn-sm" type="button" onclick="addDepositMethod()">+ Add Method</button><button class="btn btn-primary btn-sm" type="button" onclick="saveDepositMethods()">Save Methods</button></div></div>
-            <div class="card"><div class="card-title">Deposit Requests</div><div id="dpRequests" style="margin-top:14px;">Loading...</div></div>
+                <p style="font-size:12px;margin-top:8px;">Enabled methods appear instantly in every publisher account. Add as many crypto networks and addresses as you need.</p>
+                <div id="dpMethods" style="margin-top:16px;"></div>
+                <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" type="button" onclick="addDepositMethod()">+ Add Method</button><button class="btn btn-primary btn-sm" type="button" onclick="saveDepositMethods()">Save Methods</button></div></div>
+            <div class="card"><div class="card-title">Deposit Requests</div><div id="dpRequests" style="margin-top:16px;">Loading...</div></div>
         </div>
 
         <div class="page" id="pagePublisher">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;">Publisher Marketplace</h2>
+            <h2>Publisher Marketplace</h2>
             <div class="card" style="margin-bottom:18px;">
                 <div class="card-title">Task Economics — Global Defaults</div>
-                <form id="economicsForm" style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+                <form id="economicsForm" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
                     <div class="form-group"><label>Minimum Total Budget ($)</label><input id="econMinBudget" type="number" min="0" step="0.01" required></div>
                     <div class="form-group"><label>Minimum Worker Reward ($)</label><input id="econMinReward" type="number" min="0" step="0.01" required></div>
                     <div class="form-group"><label>Maximum Total Budget ($)</label><input id="econMaxBudget" type="number" min="0" step="0.01" required></div>
@@ -558,19 +563,19 @@ body::before,body::after{display:none!important}
                     <div class="form-group"><label>Platform Profit ($)</label><input id="econPlatformProfit" type="number" min="0" step="0.01"></div>
                     <div class="form-group"><label>Profit Percentage (%)</label><input id="econProfitPercent" type="number" min="0" max="100" step="0.1"></div>
                     <div class="form-group"><label>Category Overrides (JSON)</label><textarea id="econCategories" rows="3" placeholder="{&quot;youtube&quot;:{&quot;minBudget&quot;:0.5,&quot;minReward&quot;:0.25,&quot;platformProfit&quot;:0.25}}"></textarea></div>
-                    <div style="display:flex;align-items:end;"><button class="btn btn-primary" type="submit">Save Economics</button></div>
+                    <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit">Save Economics</button></div>
                 </form>
-                <p style="font-size:11px;color:var(--text-muted);margin-top:12px;">Per-category overrides can be stored in Firestore appConfig/taskEconomics.categories.</p>
+                <p style="font-size:11.5px;margin-top:12px;">Per-category overrides can be stored in Firestore appConfig/taskEconomics.categories.</p>
             </div>
             <div class="card" style="margin-bottom:18px;"><div class="card-title">Marketplace Financial Summary</div><div id="publisherFinancialSummary" style="margin-top:12px;">Loading...</div></div>
-            <div class="card"><div class="card-title">Publisher Campaigns</div><div id="publisherTasksList" style="margin-top:14px;">Loading...</div></div>
-            <div class="card" style="margin-top:18px;"><div class="card-title">Publisher Accounts</div><div id="publisherAccountsList" style="margin-top:14px;">Loading...</div></div>
+            <div class="card"><div class="card-title">Publisher Campaigns</div><div id="publisherTasksList" style="margin-top:16px;">Loading...</div></div>
+            <div class="card" style="margin-top:18px;"><div class="card-title">Publisher Accounts</div><div id="publisherAccountsList" style="margin-top:16px;">Loading...</div></div>
         </div>
 
         <div class="page" id="pageNotifications">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Send Notification</h2>
+            <h2>Send Notification</h2>
             <div class="card" style="margin-bottom:18px;">
-                <form id="notifForm" style="margin-top:14px;">
+                <form id="notifForm" style="margin-top:4px;">
                     <div class="form-group"><label>Title</label><input type="text" id="nTitle" required /></div>
                     <div class="form-group"><label>Message</label><textarea id="nMsg" rows="3" required></textarea></div>
                     <div class="form-group"><label>Target</label><select id="nTarget" onchange="toggleNotifTarget()"><option value="all">All Users</option><option value="user">Specific User ID</option></select></div>
@@ -578,16 +583,16 @@ body::before,body::after{display:none!important}
                     <button type="submit" class="btn btn-primary">Send Notification</button>
                 </form>
             </div>
-            <div class="card"><div class="card-title">Recent Notifications</div><div id="notificationsHistory" style="margin-top:14px;">Loading...</div></div>
+            <div class="card"><div class="card-title">Recent Notifications</div><div id="notificationsHistory" style="margin-top:16px;">Loading...</div></div>
         </div>
 
         <div class="page" id="pagePayments">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">Payment Methods</h2>
+            <h2>Payment Methods</h2>
             <div class="card" id="paymentSettingsContainer">Loading...</div>
         </div>
 
         <div class="page" id="pageSettings">
-            <h2 style="font-size:20px;font-weight:800;margin-bottom:18px;letter-spacing:-0.4px;">App Settings</h2>
+            <h2>App Settings</h2>
             <div class="card" id="settingsFormContainer">Loading...</div>
         </div>
     </div>
@@ -601,7 +606,7 @@ const toast=$('toast');
 function showToast(msg,isError=false){ toast.textContent=msg; toast.style.color=isError?'var(--danger)':'var(--text)'; toast.style.borderLeftColor=isError?'var(--danger)':'var(--accent)'; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),3000); }
 async function api(path,options={}){ if(!currentToken) throw new Error("Not authenticated"); const res=await fetch(path,{...options,headers:{"Content-Type":"application/json","Authorization":`Bearer ${currentToken}`,...(options.headers||{})}}); const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.error||`HTTP ${res.status}`); return data; }
 
-$('loginForm').addEventListener('submit',async(e)=>{ e.preventDefault(); $('loginErr').style.display='none'; $('loginBtnText').style.display='none'; $('loginLoader').style.display='inline-block'; $('loginBtn').disabled=true; try{ const res=await fetch("/api/auth/basic-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$('loginEmail').value.trim(),password:$('loginPassword').value})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Invalid credentials"); currentToken=data.token; localStorage.setItem('adminToken',currentToken); $('loginContainer').style.display='none'; $('appContainer').style.display='block'; initAdmin(); }catch(err){ $('loginErr').textContent=err.message; $('loginErr').style.display='block'; }finally{ $('loginBtnText').style.display='inline'; $('loginLoader').style.display='none'; $('loginBtn').disabled=false; } });
+$('loginForm').addEventListener('submit',async(e)=>{ e.preventDefault(); $('loginErr').style.display='none'; $('loginBtnText').style.display='none'; $('loginLoader').style.display='inline-block'; $('loginBtn').disabled=true; try{ const res=await fetch("/api/auth/basic-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$('loginEmail').value.trim(),password:$('loginPassword').value})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Invalid credentials"); currentToken=data.token; localStorage.setItem('adminToken',currentToken); $('loginContainer').style.display='none'; $('appContainer').style.display='block'; initAdmin(); }catch(err){ $('loginErr').textContent=err.message; $('loginErr').style.display='block'; $('loginErr').style.animation='none'; void $('loginErr').offsetWidth; $('loginErr').style.animation=''; }finally{ $('loginBtnText').style.display='inline'; $('loginLoader').style.display='none'; $('loginBtn').disabled=false; } });
 function handleLogout(){ currentToken=null; localStorage.removeItem('adminToken'); $('loginContainer').style.display='flex'; $('appContainer').style.display='none'; showToast('Logged out'); }
 window.addEventListener('DOMContentLoaded',()=>{ const saved=localStorage.getItem('adminToken'); if(saved){ currentToken=saved; $('loginContainer').style.display='none'; $('appContainer').style.display='block'; initAdmin(); } });
 
@@ -642,21 +647,21 @@ async function loadPageData(pageId){
 async function loadPublisherAdmin(){
     const [pubs,econ,tasks,finance]=await Promise.all([api('/api/admin/publishers'),api('/api/admin/task-economics'),api('/api/admin/publisher-tasks'),api('/api/admin/financial-summary')]);
     $('publisherFinancialSummary').innerHTML=`<div class="stats-grid"><div class="stat-card"><span>Platform Revenue</span><strong>$${Number(finance.data.platformRevenue||0).toFixed(2)}</strong></div><div class="stat-card"><span>Verified Deposits</span><strong>$${Number(finance.data.totalPublisherDeposits||0).toFixed(2)}</strong></div><div class="stat-card"><span>Pending / Review Deposits</span><strong>${Number(finance.data.pendingDeposits||0)}</strong></div></div>`;
-    $('publisherTasksList').innerHTML=(tasks.data||[]).map(t=>`<div class="list-item"><div><strong>${escapeAdminHtml(t.title||'Campaign')}</strong><br><span style="font-size:11px;color:var(--text-muted)">Publisher: ${escapeAdminHtml(t.publisherId||'')} · ${Number(t.completedSlots||0)}/${Number(t.slots||0)} approved · ${escapeAdminHtml(t.status||'')}</span></div>${['active','paused'].includes(t.status)?`<button class="btn btn-danger btn-sm" onclick="cancelPublisherTask('${escapeAdminHtml(t.id)}')">Cancel + Refund</button>`:''}</div>`).join('')||'<p>No publisher campaigns yet.</p>';
-    $('publisherAccountsList').innerHTML=(pubs.data||[]).map(p=>`<div class="list-item"><div><strong>${escapeAdminHtml(p.firstName||p.username||'Publisher')}</strong><br><span style="font-size:11px;color:var(--text-muted)">Telegram ID: ${escapeAdminHtml(p.telegramId||'')} · Balance: $${Number(p.balance||0).toFixed(2)} · Spent: $${Number(p.totalSpent||0).toFixed(2)}</span></div><button class="btn ${p.status==='blocked'?'btn-success':'btn-danger'} btn-sm" onclick="setPublisherStatus('${escapeAdminHtml(p.id)}','${p.status==='blocked'?'active':'blocked'}')">${p.status==='blocked'?'Unblock':'Block'}</button></div>`).join('')||'<p>No publisher accounts yet.</p>';
+    $('publisherTasksList').innerHTML=(tasks.data||[]).map(t=>`<div class="list-item"><div><strong>${escapeAdminHtml(t.title||'Campaign')}</strong><br><span style="font-size:11px;color:var(--text-3)">Publisher: ${escapeAdminHtml(t.publisherId||'')} · ${Number(t.completedSlots||0)}/${Number(t.slots||0)} approved · ${escapeAdminHtml(t.status||'')}</span></div>${['active','paused'].includes(t.status)?`<button class="btn btn-danger btn-sm" onclick="cancelPublisherTask('${escapeAdminHtml(t.id)}')">Cancel + Refund</button>`:''}</div>`).join('')||'<p>No publisher campaigns yet.</p>';
+    $('publisherAccountsList').innerHTML=(pubs.data||[]).map(p=>`<div class="list-item"><div><strong>${escapeAdminHtml(p.firstName||p.username||'Publisher')}</strong><br><span style="font-size:11px;color:var(--text-3)">Telegram ID: ${escapeAdminHtml(p.telegramId||'')} · Balance: $${Number(p.balance||0).toFixed(2)} · Spent: $${Number(p.totalSpent||0).toFixed(2)}</span></div><button class="btn ${p.status==='blocked'?'btn-success':'btn-danger'} btn-sm" onclick="setPublisherStatus('${escapeAdminHtml(p.id)}','${p.status==='blocked'?'active':'blocked'}')">${p.status==='blocked'?'Unblock':'Block'}</button></div>`).join('')||'<p>No publisher accounts yet.</p>';
     $('econMinBudget').value=Number(econ.data.minBudget??0.01);$('econMinReward').value=Number(econ.data.minReward??0.01);$('econMaxBudget').value=Number(econ.data.maxBudget??1000000);$('econMaxReward').value=Number(econ.data.maxReward??1000000);$('econProfitMode').value=econ.data.profitMode||'fixed';$('econPlatformProfit').value=Number(econ.data.platformProfit||0);$('econProfitPercent').value=Number(econ.data.profitPercent||0);$('econCategories').value=JSON.stringify(econ.data.categories||{},null,2);
 }
 
-async function loadAuditLog(){const r=await api('/api/admin/audit-log');$('auditList').innerHTML=(r.data||[]).map(a=>`<div class="list-item"><div><strong>${escapeAdminHtml(a.method)} ${escapeAdminHtml(a.path)}</strong><br><span style="font-size:11px;color:var(--text-muted)">${escapeAdminHtml(a.email)} · ${escapeAdminHtml(a.ip)} · ${escapeAdminHtml(a.createdAt)}</span></div></div>`).join('')||'<p>No actions recorded yet.</p>'}
+async function loadAuditLog(){const r=await api('/api/admin/audit-log');$('auditList').innerHTML=(r.data||[]).map(a=>`<div class="list-item"><div><strong>${escapeAdminHtml(a.method)} ${escapeAdminHtml(a.path)}</strong><br><span style="font-size:11px;color:var(--text-3)">${escapeAdminHtml(a.email)} · ${escapeAdminHtml(a.ip)} · ${escapeAdminHtml(a.createdAt)}</span></div></div>`).join('')||'<p>No actions recorded yet.</p>'}
 let depMethods=[];
 async function loadDepositsAdmin(){
     const [rules,reqs]=await Promise.all([api('/api/admin/deposit-settings'),api('/api/admin/publisher-deposits')]);
     $('dpMin').value=Number(rules.data.minDeposit??1);$('dpMax').value=Number(rules.data.maxDeposit??1000000);$('dpFee').value=Number(rules.data.depositFeePercent??0);
     depMethods=(rules.data.methods||[]).map(m=>({...m}));renderDepMethods();
-    $('dpRequests').innerHTML=(reqs.data||[]).map(d=>`<div class="list-item"><div><strong>$${Number(d.amount||0).toFixed(2)} · ${escapeAdminHtml(d.methodLabel||d.provider||'Deposit')}</strong><br><span style="font-size:11px;color:var(--text-muted);word-break:break-all">Publisher: ${escapeAdminHtml(d.publisherId||'')} · TXID: ${escapeAdminHtml(d.txid||'-')} · ${escapeAdminHtml(d.createdAt||'')}${d.note?' · '+escapeAdminHtml(d.note):''}${d.rejectReason?' · Reason: '+escapeAdminHtml(d.rejectReason):''}</span></div>${d.status==='pending'?`<div style="display:flex;gap:6px"><button class="btn btn-success btn-sm" onclick="reviewDeposit('${escapeAdminHtml(d.id)}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="reviewDeposit('${escapeAdminHtml(d.id)}','rejected')">Reject</button></div>`:`<span class="badge badge-${d.status==='completed'?'active':'pending'}">${escapeAdminHtml(d.status)}</span>`}</div>`).join('')||'<p>No deposit requests yet.</p>';
+    $('dpRequests').innerHTML=(reqs.data||[]).map(d=>`<div class="list-item"><div><strong>$${Number(d.amount||0).toFixed(2)} · ${escapeAdminHtml(d.methodLabel||d.provider||'Deposit')}</strong><br><span style="font-size:11px;color:var(--text-3);word-break:break-all">Publisher: ${escapeAdminHtml(d.publisherId||'')} · TXID: ${escapeAdminHtml(d.txid||'-')} · ${escapeAdminHtml(d.createdAt||'')}${d.note?' · '+escapeAdminHtml(d.note):''}${d.rejectReason?' · Reason: '+escapeAdminHtml(d.rejectReason):''}</span></div>${d.status==='pending'?`<div style="display:flex;gap:6px"><button class="btn btn-success btn-sm" onclick="reviewDeposit('${escapeAdminHtml(d.id)}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="reviewDeposit('${escapeAdminHtml(d.id)}','rejected')">Reject</button></div>`:`<span class="badge badge-${d.status==='completed'?'active':'pending'}">${escapeAdminHtml(d.status)}</span>`}</div>`).join('')||'<p>No deposit requests yet.</p>';
 }
 function renderDepMethods(){
-    $('dpMethods').innerHTML=depMethods.map((m,i)=>`<div class="list-item" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end"><div class="form-group"><label>Label</label><input value="${escapeAdminHtml(m.label)}" oninput="depMethods[${i}].label=this.value" placeholder="USDT"></div><div class="form-group"><label>Network</label><input value="${escapeAdminHtml(m.network)}" oninput="depMethods[${i}].network=this.value" placeholder="TRC20"></div><div class="form-group" style="grid-column:span 2"><label>Address / Pay ID</label><input value="${escapeAdminHtml(m.address)}" oninput="depMethods[${i}].address=this.value"></div><div class="form-group" style="grid-column:span 2"><label>Instructions (optional)</label><input value="${escapeAdminHtml(m.instructions)}" oninput="depMethods[${i}].instructions=this.value"></div><label style="font-size:12px"><input type="checkbox" ${m.enabled!==false?'checked':''} onchange="depMethods[${i}].enabled=this.checked"> Enabled</label><button class="btn btn-danger btn-sm" type="button" onclick="depMethods.splice(${i},1);renderDepMethods()">Remove</button></div>`).join('')||'<p>No payment methods yet.</p>';
+    $('dpMethods').innerHTML=depMethods.map((m,i)=>`<div class="list-item" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end"><div class="form-group" style="margin:0"><label>Label</label><input value="${escapeAdminHtml(m.label)}" oninput="depMethods[${i}].label=this.value" placeholder="USDT"></div><div class="form-group" style="margin:0"><label>Network</label><input value="${escapeAdminHtml(m.network)}" oninput="depMethods[${i}].network=this.value" placeholder="TRC20"></div><div class="form-group" style="grid-column:span 2;margin:0"><label>Address / Pay ID</label><input value="${escapeAdminHtml(m.address)}" oninput="depMethods[${i}].address=this.value"></div><div class="form-group" style="grid-column:span 2;margin:0"><label>Instructions (optional)</label><input value="${escapeAdminHtml(m.instructions)}" oninput="depMethods[${i}].instructions=this.value"></div><label style="font-size:12px"><input type="checkbox" ${m.enabled!==false?'checked':''} onchange="depMethods[${i}].enabled=this.checked"> Enabled</label><button class="btn btn-danger btn-sm" type="button" onclick="depMethods.splice(${i},1);renderDepMethods()">Remove</button></div>`).join('')||'<p>No payment methods yet.</p>';
 }
 function addDepositMethod(){depMethods.push({id:'m'+Date.now().toString(36),label:'',network:'',address:'',instructions:'',enabled:true});renderDepMethods()}
 async function saveDepositMethods(){try{await api('/api/admin/deposit-settings',{method:'PUT',body:JSON.stringify({minDeposit:Number($('dpMin').value),maxDeposit:Number($('dpMax').value),depositFeePercent:Number($('dpFee').value),methods:depMethods})});showToast('Payment methods saved.');await loadDepositsAdmin()}catch(e){showToast(e.message,true)}}
@@ -686,11 +691,11 @@ function renderUsers(){
         return `<div class="list-item"><div style="display:flex;align-items:center;gap:12px;min-width:0;">
             ${photo?`<img src="${photo}" alt="Profile" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid var(--border);">`:`<div class="user-avatar">${escapeAdminHtml((u.firstName||'U').charAt(0))}</div>`}
             <div><strong>${name}</strong> <span class="badge badge-${u.status==='banned'?'banned':'active'}">${escapeAdminHtml(u.status||'active')}</span><br>
-            <span style="font-size:11px;color:var(--text-muted);">ID: ${id} | Balance: $${Number(u.balance||0).toFixed(2)}</span></div></div>
+            <span style="font-size:11px;color:var(--text-3);">ID: ${id} | Balance: $${Number(u.balance||0).toFixed(2)}</span></div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="showUserProfile('${id}')">Profile</button>
             <button class="btn btn-primary btn-sm" onclick="editBalance('${id}')">Balance</button>
             <button class="btn ${u.status==='banned'?'btn-success':'btn-danger'} btn-sm" onclick="toggleBan('${id}','${u.status==='banned'?'active':'banned'}')">${u.status==='banned'?'Unban':'Ban'}</button></div></div>`;
-    }).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No users found.</p>';
+    }).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No users found.</p>';
 }
 async function showUserProfile(id){
     let u=cachedUsers.find(x=>String(x.telegramId||x.id)===String(id));
@@ -704,15 +709,15 @@ async function showUserProfile(id){
       ['Joined',u.createdAt],['Last login',u.lastLogin],['Referred by',u.referredBy]];
     $('userProfileContent').innerHTML=`<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
       ${photo?`<img src="${photo}" alt="User profile photo" style="width:86px;height:86px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);">`:`<div class="user-avatar" style="width:86px;height:86px;font-size:28px;">${escapeAdminHtml((u.firstName||'U').charAt(0))}</div>`}
-      <div><h2 style="font-size:20px;">${escapeAdminHtml((u.firstName||'User')+' '+(u.lastName||''))}</h2><div style="color:var(--text-muted);font-size:12px;">${escapeAdminHtml(u.username?'@'+u.username:'Telegram user')}</div></div></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">${fields.map(([k,v])=>`<div style="padding:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px;"><div style="font-size:10px;color:var(--text-muted);margin-bottom:5px;">${escapeAdminHtml(k)}</div><div style="font-size:13px;overflow-wrap:anywhere;">${escapeAdminHtml(v||'—')}</div></div>`).join('')}</div>`;
+      <div><h2 style="font-size:20px;margin-bottom:4px!important;">${escapeAdminHtml((u.firstName||'User')+' '+(u.lastName||''))}</h2><div style="color:var(--text-3);font-size:12px;">${escapeAdminHtml(u.username?'@'+u.username:'Telegram user')}</div></div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">${fields.map(([k,v])=>`<div class="stat-card"><span>${escapeAdminHtml(k)}</span><div style="font-size:13px;overflow-wrap:anywhere;font-weight:600;">${escapeAdminHtml(v||'—')}</div></div>`).join('')}</div>`;
     $('userProfileModal').style.display='block';
 }
 function closeUserProfile(){ $('userProfileModal').style.display='none'; }
 async function toggleBan(id,status){ if(!confirm(`Change status to ${status}?`)) return; try{ await api("/api/admin/ban",{method:"POST",body:JSON.stringify({telegramId:id,status})}); showToast("Updated"); loadUsers(); }catch(e){ showToast(e.message,true); } }
 async function editBalance(id){ const amt=prompt("Enter USD amount (+ to add, - to deduct):"); if(!amt) return; try{ await api("/api/admin/update-balance",{method:"POST",body:JSON.stringify({telegramId:id,amount:Number(amt)})}); showToast("Updated"); loadUsers(); }catch(e){ showToast(e.message,true); } }
 
-async function loadTasks(){ const {data}=await api("/api/admin/tasks"); cachedTasks=data; $('tasksList').innerHTML=data.map(t=>`<div class="list-item"><div><strong>${escapeAdminHtml(t.title)}</strong> <span class="badge badge-completed">$${Number(t.reward||0).toFixed(2)}</span><br><span style="font-size:11px;color:var(--text-muted);">Status: ${escapeAdminHtml(t.status)} | Proof: ${t.requiresProof?'Yes':'No'}${t.publisherId?' | Publisher campaign':''}</span></div><div style="display:flex;gap:8px;">${t.publisherId?'<span class="badge badge-pending">Managed in Publishers</span>':`<button class="btn btn-warning btn-sm" onclick="editTask('${t.id}')"><i class="fas fa-edit"></i> Edit</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')"><i class="fas fa-trash"></i> Delete</button>`}</div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No tasks available.</p>'; }
+async function loadTasks(){ const {data}=await api("/api/admin/tasks"); cachedTasks=data; $('tasksList').innerHTML=data.map(t=>`<div class="list-item"><div><strong>${escapeAdminHtml(t.title)}</strong> <span class="badge badge-completed">$${Number(t.reward||0).toFixed(2)}</span><br><span style="font-size:11px;color:var(--text-3);">Status: ${escapeAdminHtml(t.status)} | Proof: ${t.requiresProof?'Yes':'No'}${t.publisherId?' | Publisher campaign':''}</span></div><div style="display:flex;gap:8px;">${t.publisherId?'<span class="badge badge-pending">Managed in Publishers</span>':`<button class="btn btn-warning btn-sm" onclick="editTask('${t.id}')"><i class="fas fa-edit"></i> Edit</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')"><i class="fas fa-trash"></i> Delete</button>`}</div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No tasks available.</p>'; }
 $('taskForm').addEventListener('submit',async(e)=>{ e.preventDefault(); const editId=$('tEditId').value; const payload={title:$('tTitle').value,instruction:$('tInstr').value,url:$('tUrl').value,logoUrl:$('tLogo').value,reward:Number($('tReward').value),requiresProof:$('tProof').checked}; try{ if(editId){ await api(`/api/admin/tasks/${editId}`,{method:"PATCH",body:JSON.stringify(payload)}); showToast("Task updated"); } else { await api("/api/admin/tasks",{method:"POST",body:JSON.stringify(payload)}); showToast("Task created"); } resetTaskForm(); loadTasks(); }catch(err){ showToast(err.message,true); } });
 function editTask(id){ const task=cachedTasks.find(t=>t.id===id); if(!task) return; $('tEditId').value=task.id; $('tTitle').value=task.title||''; $('tInstr').value=task.instruction||''; $('tUrl').value=task.url||''; $('tLogo').value=task.logoUrl||''; $('tReward').value=task.reward||''; $('tProof').checked=task.requiresProof||false; $('taskFormTitle').textContent="Edit Task"; $('taskSubmitBtn').textContent="Update Task"; $('taskCancelBtn').classList.remove('hidden'); $('taskForm').scrollIntoView({behavior:'smooth'}); }
 function resetTaskForm(){ $('taskForm').reset(); $('tEditId').value=''; $('taskFormTitle').textContent="Create New Task"; $('taskSubmitBtn').textContent="Create Task"; $('taskCancelBtn').classList.add('hidden'); }
@@ -723,18 +728,18 @@ async function loadSubmissions(){
     const {data}=await api("/api/admin/task-submissions"+(status==='all'?'':`?status=${encodeURIComponent(status)}`));
     $('submissionsList').innerHTML=data.map(s=>{
         const proof=String(s.proof||'').trim(), image=safeAdminImageUrl(proof);
-        const proofHtml=image?`<a href="${image}" target="_blank" rel="noopener"><img src="${image}" alt="Submitted proof" style="display:block;max-width:min(100%,360px);max-height:360px;object-fit:contain;border:1px solid var(--border);border-radius:10px;margin-top:10px;background:#fff;"></a>`:
-          (proof?`<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;padding:10px;background:var(--bg-input);border-radius:8px;font-size:12px;">${escapeAdminHtml(proof)}</div>`:'<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">No proof attached.</div>');
+        const proofHtml=image?`<a href="${image}" target="_blank" rel="noopener"><img src="${image}" alt="Submitted proof" style="display:block;max-width:min(100%,360px);max-height:360px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin-top:10px;background:#fff;"></a>`:
+          (proof?`<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;padding:10px;background:var(--input);border-radius:10px;font-size:12px;">${escapeAdminHtml(proof)}</div>`:'<div style="font-size:12px;color:var(--text-3);margin-top:8px;">No proof attached.</div>');
         const photo=safeAdminImageUrl(s.userPhotoUrl), userId=escapeAdminHtml(s.userTelegramId||s.userId);
         const buttons=s.status==='pending'?`<button class="btn btn-success btn-sm" onclick="processSubmission('${escapeAdminHtml(s.id)}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="processSubmission('${escapeAdminHtml(s.id)}','rejected')">Reject</button>`:'';
         return `<div class="list-item" style="align-items:flex-start;gap:14px;flex-wrap:wrap;"><div style="flex:1;min-width:230px;">
           <div style="display:flex;align-items:center;gap:10px;">${photo?`<img src="${photo}" alt="User profile" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`:`<div class="user-avatar">${escapeAdminHtml((s.userName||'U').charAt(0))}</div>`}
-          <div><strong>${escapeAdminHtml(s.userName||'Unknown User')}</strong><br><span style="font-size:11px;color:var(--text-muted);">Telegram ID: ${userId}</span></div></div>
+          <div><strong>${escapeAdminHtml(s.userName||'Unknown User')}</strong><br><span style="font-size:11px;color:var(--text-3);">Telegram ID: ${userId}</span></div></div>
           <div style="font-size:12px;margin-top:10px;">Task: <strong>${escapeAdminHtml(s.taskTitle||'Deleted Task')}</strong> | Reward: $${Number(s.taskReward||0).toFixed(2)}</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Submitted: ${escapeAdminHtml(s.createdAt||'—')} · Status: ${escapeAdminHtml(s.status||'pending')}</div>${proofHtml}
+          <div style="font-size:11px;color:var(--text-3);margin-top:4px;">Submitted: ${escapeAdminHtml(s.createdAt||'—')} · Status: ${escapeAdminHtml(s.status||'pending')}</div>${proofHtml}
           <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="showUserProfile('${userId}')">View User Profile</button></div>
           <div style="display:flex;gap:8px;align-items:flex-start;">${buttons}</div></div>`;
-    }).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No submissions found.</p>';
+    }).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No submissions found.</p>';
 }
 async function processSubmission(id,status){
     if(!confirm(`Mark as ${status}?`)) return;
@@ -742,10 +747,10 @@ async function processSubmission(id,status){
     catch(e){ showToast(e.message,true); }
 }
 
-async function loadWithdrawals(){ const {data}=await api("/api/admin/withdrawals"); cachedWithdrawals=data; const pending=data.filter(w=>w.status==='pending'); $('withdrawList').innerHTML=pending.map(w=>`<div class="list-item"><div><strong>User: ${w.userId}</strong> - $${w.amount}<br><span style="font-size:11px;color:var(--text-muted);">Method: ${w.method} | Acc: ${w.account}</span></div><div style="display:flex;gap:8px;"><button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}','rejected')">Reject</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No pending withdrawals.</p>'; }
+async function loadWithdrawals(){ const {data}=await api("/api/admin/withdrawals"); cachedWithdrawals=data; const pending=data.filter(w=>w.status==='pending'); $('withdrawList').innerHTML=pending.map(w=>`<div class="list-item"><div><strong>User: ${w.userId}</strong> - $${w.amount}<br><span style="font-size:11px;color:var(--text-3);">Method: ${w.method} | Acc: ${w.account}</span></div><div style="display:flex;gap:8px;"><button class="btn btn-success btn-sm" onclick="processWithdraw('${w.id}','approved')">Approve</button><button class="btn btn-danger btn-sm" onclick="processWithdraw('${w.id}','rejected')">Reject</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No pending withdrawals.</p>'; }
 async function processWithdraw(id,status){ if(!confirm(`Mark as ${status}?`)) return; try{ await api(`/api/admin/withdrawals/${id}`,{method:"POST",body:JSON.stringify({status})}); showToast("Withdrawal "+status); loadWithdrawals(); }catch(e){ showToast(e.message,true); } }
 
-async function loadAds(){ const {data}=await api("/api/admin/ads"); cachedAds=data; $('adsList').innerHTML=data.map(a=>`<div class="list-item"><div><strong>${a.title}</strong> - $${a.reward}<br><span style="font-size:11px;color:var(--text-muted);">Duration: ${a.duration}s</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No ads found.</p>'; }
+async function loadAds(){ const {data}=await api("/api/admin/ads"); cachedAds=data; $('adsList').innerHTML=data.map(a=>`<div class="list-item"><div><strong>${a.title}</strong> - $${a.reward}<br><span style="font-size:11px;color:var(--text-3);">Duration: ${a.duration}s</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No ads found.</p>'; }
 $('adForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/ads",{method:"POST",body:JSON.stringify({title:$('aTitle').value,url:$('aUrl').value,bannerUrl:$('aBanner').value,reward:Number($('aReward').value),duration:Number($('aDur').value)})}); showToast("Ad created"); e.target.reset(); loadAds(); }catch(err){ showToast(err.message,true); } });
 async function deleteAd(id){ if(!confirm("Delete ad?")) return; try{ await api(`/api/admin/ads/${id}`,{method:"DELETE"}); showToast("Deleted"); loadAds(); }catch(e){ showToast(e.message,true); } }
 
@@ -753,11 +758,11 @@ async function loadPlacements(){ const {data}=await api("/api/admin/ad-placement
 async function savePlacement(e,slot){ e.preventDefault(); const form=e.target; try{ await api(`/api/admin/ad-placements/${slot}`,{method:"PUT",body:JSON.stringify({label:form.label.value,html:form.html.value,enabled:form.enabled.checked})}); showToast("Saved"); loadPlacements(); }catch(err){ showToast(err.message,true); } }
 async function clearPlacement(slot){ if(!confirm("Clear this slot?")) return; try{ await api(`/api/admin/ad-placements/${slot}`,{method:"DELETE"}); showToast("Cleared"); loadPlacements(); }catch(e){ showToast(e.message,true); } }
 
-async function loadLiveW(){ try{ const {data}=await api("/api/admin/live-withdrawals"); $('liveWList').innerHTML=data.map(w=>`<div class="list-item"><div><strong>${w.name}</strong> - $${w.amount}<br><span style="font-size:11px;color:var(--text-muted);">${w.method} | ${new Date(w.createdAt).toLocaleString()}</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteLiveW('${w.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No entries found.</p>'; }catch(e){ showToast(e.message,true); } }
+async function loadLiveW(){ try{ const {data}=await api("/api/admin/live-withdrawals"); $('liveWList').innerHTML=data.map(w=>`<div class="list-item"><div><strong>${w.name}</strong> - $${w.amount}<br><span style="font-size:11px;color:var(--text-3);">${w.method} | ${new Date(w.createdAt).toLocaleString()}</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteLiveW('${w.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No entries found.</p>'; }catch(e){ showToast(e.message,true); } }
 async function deleteLiveW(id){ if(!confirm("Delete this entry?")) return; try{ await api(`/api/admin/live-withdrawals/${id}`,{method:"DELETE"}); showToast("Deleted"); loadLiveW(); }catch(e){ showToast(e.message,true); } }
 $('liveWForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/live-withdrawals",{method:"POST",body:JSON.stringify({name:$('lwName').value,amount:Number($('lwAmt').value),method:$('lwM').value})}); showToast("Entry added"); e.target.reset(); loadLiveW(); }catch(err){ showToast(err.message,true); } });
 
-async function loadBanners(){ const {data}=await api("/api/admin/banners"); cachedBanners=data; $('bannersList').innerHTML=data.map(b=>`<div class="list-item"><div style="display:flex;align-items:center;gap:12px;"><img src="${b.imageUrl}" style="height:40px;border-radius:6px;border:1px solid var(--border);" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/><div><strong>${b.title||'No Title'}</strong><br><span style="font-size:11px;color:var(--text-muted);">${b.linkUrl||'No Link'}</span></div></div><div><button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No banners added.</p>'; }
+async function loadBanners(){ const {data}=await api("/api/admin/banners"); cachedBanners=data; $('bannersList').innerHTML=data.map(b=>`<div class="list-item"><div style="display:flex;align-items:center;gap:12px;"><img src="${b.imageUrl}" style="height:40px;border-radius:8px;border:1px solid var(--border);" onerror="this.src='https://via.placeholder.com/60x40?text=IMG'"/><div><strong>${b.title||'No Title'}</strong><br><span style="font-size:11px;color:var(--text-3);">${b.linkUrl||'No Link'}</span></div></div><div><button class="btn btn-danger btn-sm" onclick="deleteBanner('${b.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No banners added.</p>'; }
 $('bannerForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/banners",{method:"POST",body:JSON.stringify({title:$('bTitle').value,description:$('bDesc').value,imageUrl:$('bImg').value,linkUrl:$('bLink').value})}); showToast("Banner Added"); e.target.reset(); loadBanners(); }catch(err){ showToast(err.message,true); } });
 async function deleteBanner(id){ if(!confirm("Delete banner?")) return; try{ await api(`/api/admin/banners/${id}`,{method:"DELETE"}); showToast("Deleted"); loadBanners(); }catch(e){ showToast(e.message,true); } }
 
@@ -788,11 +793,11 @@ async function saveHomeConfig() {
     } catch (e) { showToast(e.message, true); }
 }
 
-async function loadFaqs(){ const {data}=await api("/api/admin/faq"); cachedFaqs=data; $('faqAdminList').innerHTML=data.map(f=>`<div class="list-item"><div><strong>Q: ${f.question}</strong><br><span style="font-size:11px;color:var(--text-muted);">A: ${f.answer}</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteFaq('${f.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No FAQs added.</p>'; }
+async function loadFaqs(){ const {data}=await api("/api/admin/faq"); cachedFaqs=data; $('faqAdminList').innerHTML=data.map(f=>`<div class="list-item"><div><strong>Q: ${f.question}</strong><br><span style="font-size:11px;color:var(--text-3);">A: ${f.answer}</span></div><div><button class="btn btn-danger btn-sm" onclick="deleteFaq('${f.id}')">Delete</button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No FAQs added.</p>'; }
 $('faqForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/faq",{method:"POST",body:JSON.stringify({question:$('faqQ').value,answer:$('faqA').value})}); showToast("FAQ Added"); e.target.reset(); loadFaqs(); }catch(err){ showToast(err.message,true); } });
 async function deleteFaq(id){ if(!confirm("Delete FAQ?")) return; try{ await api(`/api/admin/faq/${id}`,{method:"DELETE"}); showToast("Deleted"); loadFaqs(); }catch(e){ showToast(e.message,true); } }
 
-async function loadSupportChats(){ const {data}=await api("/api/admin/support/chats"); $('chatUserList').innerHTML=data.map(u=>`<div class="chat-user-item" id="chat-user-${u.userId}" onclick="openChat('${u.userId}','${u.firstName}')"><strong>${u.firstName}</strong><br><small style="color:var(--text-muted);">${u.lastMessage.substring(0,20)}...</small></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);margin-top:20px;font-size:13px;">No chats found.</p>'; }
+async function loadSupportChats(){ const {data}=await api("/api/admin/support/chats"); $('chatUserList').innerHTML=data.map(u=>`<div class="chat-user-item" id="chat-user-${u.userId}" onclick="openChat('${u.userId}','${u.firstName}')"><strong>${u.firstName}</strong><br><small style="color:var(--text-3);">${u.lastMessage.substring(0,20)}...</small></div>`).join('')||'<p style="text-align:center;color:var(--text-3);margin-top:20px;font-size:13px;">No chats found.</p>'; }
 async function openChat(userId,name){ currentChatUserId=userId; document.querySelectorAll('.chat-user-item').forEach(el=>el.classList.remove('active')); if($(`chat-user-${userId}`)) $(`chat-user-${userId}`).classList.add('active'); const {data}=await api(`/api/admin/support/messages/${userId}`); $('chatBox').innerHTML=data.map(m=>`<div class="chat-bubble ${m.sender==='admin'?'admin':'user'}">${m.message}</div>`).join(''); $('chatBox').scrollTop=$('chatBox').scrollHeight; }
 async function sendAdminReply(){ if(!currentChatUserId) return showToast("Select a user first",true); const msg=$('adminReplyInput').value; if(!msg) return; try{ await api('/api/admin/support/reply',{method:'POST',body:JSON.stringify({userId:currentChatUserId,message:msg})}); $('adminReplyInput').value=''; openChat(currentChatUserId); }catch(err){ showToast(err.message,true); } }
 
@@ -802,7 +807,7 @@ $('announcementForm').addEventListener('submit',async(e)=>{ e.preventDefault(); 
 async function loadFees(){ const {data}=await api("/api/admin/withdraw-fees"); $('feeDefault').value=data.default??1; $('feePayPal').value=data.PayPal??1; $('feeUSDT').value=data.USDT??1; }
 $('feesForm').addEventListener('submit',async(e)=>{ e.preventDefault(); try{ await api("/api/admin/withdraw-fees",{method:"PUT",body:JSON.stringify({defaultFee:$('feeDefault').value,PayPal:$('feePayPal').value,USDT:$('feeUSDT').value})}); showToast("Fees Saved"); }catch(err){ showToast(err.message,true); } });
 
-async function loadNotifications(){ const {data}=await api("/api/admin/notifications"); $('notificationsHistory').innerHTML=data.map(n=>`<div class="list-item"><div><strong>${n.title}</strong> (To: ${n.target})<br><span style="font-size:11px;color:var(--text-muted);">${n.message}</span><br><small style="color:var(--text-muted);">${new Date(n.createdAt).toLocaleString()}</small></div><div><button class="btn btn-danger btn-sm" onclick="deleteNotification('${n.id}')"><i class="fas fa-trash"></i></button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-muted);font-size:13px;">No notifications sent yet.</p>'; }
+async function loadNotifications(){ const {data}=await api("/api/admin/notifications"); $('notificationsHistory').innerHTML=data.map(n=>`<div class="list-item"><div><strong>${n.title}</strong> (To: ${n.target})<br><span style="font-size:11px;color:var(--text-3);">${n.message}</span><br><small style="color:var(--text-3);">${new Date(n.createdAt).toLocaleString()}</small></div><div><button class="btn btn-danger btn-sm" onclick="deleteNotification('${n.id}')"><i class="fas fa-trash"></i></button></div></div>`).join('')||'<p style="text-align:center;color:var(--text-3);font-size:13px;">No notifications sent yet.</p>'; }
 async function deleteNotification(id){ if(!confirm("Delete this notification?")) return; try{ await api(`/api/admin/notifications/${id}`,{method:"DELETE"}); showToast("Deleted"); loadNotifications(); }catch(e){ showToast(e.message,true); } }
 function toggleNotifTarget(){ $('targetIdRow').style.display=$('nTarget').value==='user'?'block':'none'; }
 $('notifForm').addEventListener('submit',async(e)=>{ e.preventDefault(); const target=$('nTarget').value==='user'?$('nTargetId').value:'all'; if(!target) return showToast("Enter a valid user ID",true); try{ await api("/api/admin/notifications",{method:"POST",body:JSON.stringify({title:$('nTitle').value,message:$('nMsg').value,target:target})}); showToast("Notification sent"); e.target.reset(); toggleNotifTarget(); loadNotifications(); }catch(err){ showToast(err.message,true); } });
@@ -823,11 +828,13 @@ function removeChannelField(index){ channelsList.splice(index,1); renderChannelF
 async function saveSettings(){ try{ const cleanSupport=supportLinks.map(l=>l.trim()).filter(Boolean); const cleanChannels=channelsList.map(c=>c.trim()).filter(Boolean); await api("/api/admin/settings",{method:"PUT",body:JSON.stringify({appName:$('setAppName').value,maintenance:$('setMaintenance').value==='true',maintenanceMessage:$('setMaintMsg').value,supportUrl:cleanSupport,channels:cleanChannels,minWithdraw:Number($('setMinWithdraw').value),maxWithdraw:Number($('setMaxWithdraw').value),requiredReferrals:Number($('setReqRefs').value)})}); showToast("Settings Saved!"); }catch(e){ showToast(e.message,true); } }
 </script>
 
-<div id="userProfileModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);padding:18px;overflow:auto;" onclick="if(event.target===this) closeUserProfile()">
-    <div class="card" style="max-width:680px;margin:35px auto;background:var(--bg-card-solid);position:relative;">
+<div id="userProfileModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(3,5,12,.7);backdrop-filter:blur(6px);padding:18px;overflow:auto;" onclick="if(event.target===this) closeUserProfile()">
+    <div class="card" style="max-width:680px;margin:35px auto;background:var(--surface-solid);position:relative;">
         <button class="btn btn-outline btn-sm" onclick="closeUserProfile()" style="position:absolute;right:16px;top:16px;">Close</button>
         <div id="userProfileContent" style="padding-top:12px;"></div>
     </div>
 </div>
 </body>
 </html>
+</file_text>
+</invoke>
