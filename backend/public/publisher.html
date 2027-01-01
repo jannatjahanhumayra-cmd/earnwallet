@@ -1,123 +1,176 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#07130e">
+<meta name="theme-color" content="#060b14">
 <title>Earn Wallet Publisher</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="publisher.css?v=9001">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="publisher.css?v=10001">
+<style>
+/* Separate screens: only the active page is shown */
+.page{display:none}
+.page.active{display:block;animation:pageIn .6s cubic-bezier(.22,1,.36,1) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.screen-title{font-family:'Sora',system-ui,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:6px 0 4px}
+.screen-sub{font-size:12px;color:#8fa0c4;margin-bottom:14px}
+</style>
 </head>
 <body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="p-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
+  <symbol id="p-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="p-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="p-wallet" viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 010-4h13v4zm0 0v13H5a2 2 0 01-2-2V5M16 13h2"/></symbol>
+  <symbol id="p-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></symbol>
+  <symbol id="p-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></symbol>
+  <symbol id="p-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.3M21 4v5h-5"/></symbol>
+</svg>
+
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="orb o3"></div>
+<div class="grid-bg"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-wrap">
+    <div class="ld-logo">
+      <span class="ld-ring"></span>
+      <span class="ld-ring r2"></span>
+      <div class="ld-core"><svg class="i"><use href="#p-spark"/></svg></div>
+    </div>
+    <div class="ld-name">Publisher Studio</div>
+    <div class="ld-tag">Earn Wallet</div>
+    <div class="ld-bar"><span></span></div>
+  </div>
+</div>
+
 <div class="app-shell">
   <main>
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero-top">
-        <div class="avatar" id="publisherAvatar">P</div>
-        <div class="hero-user">
-          <span class="eyebrow">Publisher Studio</span>
-          <span class="greet">Hi, <b id="publisherName">Publisher</b> 👋</span>
+
+    <!-- ===== SCREEN 1: HOME ===== -->
+    <section class="page active" id="pageHome">
+      <section class="hero glass">
+        <div class="hero-top">
+          <div class="avatar" id="publisherAvatar">P</div>
+          <div class="hero-user">
+            <span class="eyebrow">Publisher Studio</span>
+            <span class="greet">Hi, <b id="publisherName">Publisher</b></span>
+          </div>
+        </div>
+        <h1>Reach real people.<br><em>Get things done.</em></h1>
+        <p class="hero-copy">Launch tasks, review submissions and track every dollar in one place.</p>
+        <button class="primary-btn" onclick="openCreate()"><svg class="i"><use href="#p-plus"/></svg>Create campaign</button>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat-card accent">
+          <span>Available balance</span>
+          <strong id="balanceValue">$0.00</strong>
+          <small>Ready to spend</small>
+        </article>
+        <article class="stat-card">
+          <span>Total deposited</span>
+          <strong id="depositedValue">$0.00</strong>
+          <small>Verified</small>
+        </article>
+        <article class="stat-card">
+          <span>Campaign spend</span>
+          <strong id="spentValue">$0.00</strong>
+          <small>Reserved budgets</small>
+        </article>
+        <article class="stat-card">
+          <span>Campaigns</span>
+          <strong id="campaignCount">0</strong>
+          <small>All campaigns</small>
+        </article>
+      </section>
+    </section>
+
+    <!-- ===== SCREEN 2: CAMPAIGNS ===== -->
+    <section class="page" id="pageCampaigns">
+      <h2 class="screen-title">Campaigns</h2>
+      <p class="screen-sub">Every task you have published</p>
+      <section class="section-head">
+        <div>
+          <p class="eyebrow">Workspace</p>
+          <h2>Your campaigns</h2>
+        </div>
+        <button class="soft-btn" onclick="loadAll()" aria-label="Refresh"><svg class="i"><use href="#p-refresh"/></svg></button>
+      </section>
+      <div id="campaignList" class="campaign-list">
+        <div class="empty-state">Loading campaigns…</div>
+      </div>
+    </section>
+
+    <!-- ===== SCREEN 3: REVIEWS ===== -->
+    <section class="page" id="pageReviews">
+      <h2 class="screen-title">Reviews</h2>
+      <p class="screen-sub">Approve or reject worker submissions</p>
+      <section class="section-head">
+        <div>
+          <p class="eyebrow">Quality control</p>
+          <h2>Worker submissions</h2>
+        </div>
+        <span class="count-pill" id="pendingCount">0 pending</span>
+      </section>
+      <div id="submissionList" class="submission-list">
+        <div class="empty-state">Loading submissions…</div>
+      </div>
+    </section>
+
+    <!-- ===== SCREEN 4: WALLET ===== -->
+    <section class="page" id="pageWallet">
+      <h2 class="screen-title">Wallet</h2>
+      <p class="screen-sub">Fund your balance and track activity</p>
+
+      <section class="section-head">
+        <div>
+          <p class="eyebrow">Funding</p>
+          <h2>Deposit balance</h2>
+        </div>
+      </section>
+      <div class="deposit-card">
+        <p class="hint">Send USDT to the address below, then submit your transaction ID. Your balance is credited after admin verification.</p>
+        <div class="deposit-form">
+          <label for="depositMethod">Payment method</label>
+          <select id="depositMethod" onchange="renderMethod()"></select>
+          <div id="methodBox" class="method-box"></div>
+          <label for="depositAmount">Amount sent (USDT)</label>
+          <div class="amount-row"><span>$</span><input id="depositAmount" type="number" min="1" step="0.01" placeholder="25.00"></div>
+          <label for="depositTxid">Transaction ID / hash</label>
+          <input id="depositTxid" type="text" maxlength="120" placeholder="Paste your transaction ID">
+          <label for="depositNote">Note (optional)</label>
+          <input id="depositNote" type="text" maxlength="300" placeholder="Sender name or wallet">
+          <button class="primary-btn full-btn" onclick="requestDeposit()">Submit deposit request</button>
         </div>
       </div>
-      <h1>Reach real people.<br><em>Get things done.</em></h1>
-      <p class="hero-copy">Launch tasks, manage submissions and track every dollar.</p>
-      <button class="primary-btn" onclick="openCreate()">＋ Create a campaign</button>
-    </section>
+      <div id="depositList" class="transaction-list"></div>
 
-    <!-- STATS -->
-    <section class="stats-grid">
-      <article class="stat-card accent">
-        <span>Available balance</span>
-        <strong id="balanceValue">$0.00</strong>
-        <small>Ready to spend</small>
-      </article>
-      <article class="stat-card">
-        <span>Total deposited</span>
-        <strong id="depositedValue">$0.00</strong>
-        <small>Verified</small>
-      </article>
-      <article class="stat-card">
-        <span>Campaign spend</span>
-        <strong id="spentValue">$0.00</strong>
-        <small>Reserved budgets</small>
-      </article>
-      <article class="stat-card">
-        <span>Campaigns</span>
-        <strong id="campaignCount">0</strong>
-        <small>All campaigns</small>
-      </article>
-    </section>
-
-    <!-- CAMPAIGNS -->
-    <section class="section-head">
-      <div>
-        <p class="eyebrow">Workspace</p>
-        <h2>Your campaigns</h2>
-      </div>
-      <button class="soft-btn" onclick="loadAll()">↻</button>
-    </section>
-    <div id="campaignList" class="campaign-list">
-      <div class="empty-state">Loading campaigns…</div>
-    </div>
-
-    <!-- SUBMISSIONS -->
-    <section class="section-head">
-      <div>
-        <p class="eyebrow">Quality control</p>
-        <h2>Worker submissions</h2>
-      </div>
-      <span class="count-pill" id="pendingCount">0 pending</span>
-    </section>
-    <div id="submissionList" class="submission-list">
-      <div class="empty-state">Loading submissions…</div>
-    </div>
-
-    <!-- DEPOSIT -->
-    <section class="section-head">
-      <div>
-        <p class="eyebrow">Funding</p>
-        <h2>Deposit balance</h2>
+      <section class="section-head">
+        <div>
+          <p class="eyebrow">Account activity</p>
+          <h2>Recent transactions</h2>
+        </div>
+      </section>
+      <div id="transactionList" class="transaction-list">
+        <div class="empty-state">Loading transactions…</div>
       </div>
     </section>
-    <div class="deposit-card">
-      <p class="hint">Send USDT to the address below, then submit your transaction ID. Balance is credited after admin verification.</p>
-      <div class="deposit-form">
-        <label for="depositMethod">Payment method</label>
-        <select id="depositMethod" onchange="renderMethod()"></select>
-        <div id="methodBox" class="method-box"></div>
-        <label for="depositAmount">Amount sent (USDT)</label>
-        <div class="amount-row"><span>$</span><input id="depositAmount" type="number" min="1" step="0.01" placeholder="25.00"></div>
-        <label for="depositTxid">Transaction ID / hash</label>
-        <input id="depositTxid" type="text" maxlength="120" placeholder="Paste your transaction ID">
-        <label for="depositNote">Note (optional)</label>
-        <input id="depositNote" type="text" maxlength="300" placeholder="Sender name or wallet">
-        <button class="primary-btn full-btn" onclick="requestDeposit()">Submit deposit request</button>
-      </div>
-    </div>
-    <div id="depositList" class="transaction-list"></div>
 
-    <!-- TRANSACTIONS -->
-    <section class="section-head">
-      <div>
-        <p class="eyebrow">Account activity</p>
-        <h2>Recent transactions</h2>
-      </div>
-    </section>
-    <div id="transactionList" class="transaction-list">
-      <div class="empty-state">Loading transactions…</div>
-    </div>
   </main>
 
-  <!-- BOTTOM NAV -->
+  <!-- FLOATING NAV: switches screens -->
   <nav class="mobile-nav">
-    <a href="#" class="active"><span>⌂</span><small>Home</small></a>
-    <a href="#campaignList"><span>▤</span><small>Campaigns</small></a>
-    <a href="#submissionList"><span>✓</span><small>Reviews</small></a>
-    <a href="#depositAmount"><span>＋</span><small>Deposit</small></a>
+    <a href="#" class="active" onclick="showPage('pageHome',this);return false;"><svg class="i"><use href="#p-home"/></svg><small>Home</small></a>
+    <a href="#" onclick="showPage('pageCampaigns',this);return false;"><svg class="i"><use href="#p-grid"/></svg><small>Campaigns</small></a>
+    <a href="#" onclick="showPage('pageReviews',this);return false;"><svg class="i"><use href="#p-check"/></svg><small>Reviews</small></a>
+    <a href="#" onclick="showPage('pageWallet',this);return false;"><svg class="i"><use href="#p-wallet"/></svg><small>Wallet</small></a>
   </nav>
 </div>
 
@@ -179,6 +232,22 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<script>
+/* Hide loader after a short premium intro */
+(function(){
+  const hide=()=>setTimeout(()=>{ const l=document.getElementById('loader'); if(l) l.classList.add('hide'); },1400);
+  if(document.readyState==='complete') hide(); else window.addEventListener('load',hide);
+})();
+
+/* Switch between separate screens from the bottom nav */
+function showPage(id, navEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active', p.id===id));
+  document.querySelectorAll('.mobile-nav a').forEach(a=>a.classList.toggle('active', a===navEl));
+  window.scrollTo({top:0,behavior:'smooth'});
+  try{ window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); }catch(e){}
+}
+</script>
 <script src="translate.js?v=1"></script>
 <script src="publisher.js?v=8001"></script>
 </body>
