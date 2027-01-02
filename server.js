@@ -658,8 +658,20 @@ app.get('/api/tasks', telegramAuth, async (req, res) => {
     const db = getDb(); const uid = req.telegramUser.id;
     await requireActiveUser(db, uid);
     const [tasks, submissions] = await Promise.all([db.collection('tasks').where('status', '==', 'active').get(), db.collection('taskSubmissions').where('userId', '==', uid).get()]);
-    const submitted = new Map(submissions.docs.map(d => [d.data().taskId, d.data().status]));
-    res.json({ success: true, data: tasks.docs.filter(d => {const x=d.data();return !(x.publisherId && Number(x.slots||0)>0 && Number(x.reservedSlots||0)>=Number(x.slots));}).map(d => { const x = d.data(); return { id: d.id, ...x, instruction: String(x.instruction || ''), logoUrl: String(x.logoUrl || ''), submissionStatus: submitted.get(d.id) || null }; }) });
+    // Hide every task this user has submitted, regardless of review status.
+    // A rejected submission is also hidden because the user has already submitted it once.
+    const submittedTaskIds = new Set(submissions.docs.map(d => String(d.data().taskId || '')));
+    res.json({ success: true, data: tasks.docs
+      .filter(d => !submittedTaskIds.has(d.id))
+      .filter(d => {
+        const x = d.data();
+        return !(x.publisherId && Number(x.slots || 0) > 0 && Number(x.reservedSlots || 0) >= Number(x.slots));
+      })
+      .map(d => {
+        const x = d.data();
+        return { id: d.id, ...x, instruction: String(x.instruction || ''), logoUrl: String(x.logoUrl || '') };
+      })
+    });
   } catch (error) { sendError(res, error, 'Could not load tasks.'); }
 });
 
@@ -743,7 +755,7 @@ app.post('/api/withdraw', telegramAuth, async (req, res) => {
       if (Number(data.balance || 0) < amount) throw new Error('INSUFFICIENT_BALANCE');
       const now = new Date().toISOString();
       tx.update(uRef, { balance: Number(data.balance || 0) - amount });
-      tx.create(wRef, { id: wRef.id, userId: uid, telegramId: uid, amount, method, account, status: 'pending', createdAt: now });
+      tx.create(wRef, { id: wRef.id, userId: uid, telegramId: uid, amount, method, account, status: 'pending', balanceDeducted: true, createdAt: now });
       tx.create(tRef, { userId: uid, type: 'withdrawal', amount: -amount, status: 'pending', note: `Withdrawal request (${method})`, createdAt: now, referenceId: wRef.id });
     });
     res.json({ success: true, message: 'Withdrawal request submitted.' });
@@ -949,12 +961,20 @@ app.post('/api/admin/withdrawals/:id', adminAuth, async (req, res) => {
       const data = withdrawal.data(); if (data.status !== 'pending') throw new Error('ALREADY_PROCESSED');
       const uRef = userRef(db, data.userId); const user = await tx.get(uRef);
       if (!user.exists) throw new Error('USER_NOT_FOUND');
+      // Detect whether the request-time debit already happened, including legacy requests.
+      const ledgerSnap = await tx.get(db.collection('transactions').where('referenceId', '==', wRef.id));
+      const wasDeducted = data.balanceDeducted === true || ledgerSnap.docs.some(d => d.data().type === 'withdrawal' && d.data().status === 'pending' && Number(d.data().amount || 0) < 0);
+      const amount = Number(data.amount || 0);
       const now = new Date().toISOString();
-      tx.update(wRef, { status, updatedAt: now });
-      if (status === 'rejected') tx.update(uRef, { balance: Number(user.data().balance || 0) + Number(data.amount || 0) });
-      else tx.update(uRef, { withdrawnAmount: Number(user.data().withdrawnAmount || 0) + Number(data.amount || 0) });
+      tx.update(wRef, { status, balanceDeducted: wasDeducted, updatedAt: now });
+      if (status === 'rejected') {
+        if (wasDeducted) tx.update(uRef, { balance: Number(user.data().balance || 0) + amount });
+      } else {
+        // Reconcile legacy requests without charging twice.
+        tx.update(uRef, { ...(wasDeducted ? {} : { balance: Number(user.data().balance || 0) - amount }), withdrawnAmount: Number(user.data().withdrawnAmount || 0) + amount });
+      }
       const transaction = db.collection('transactions').doc();
-      tx.create(transaction, { userId: data.userId, type: 'withdrawal', amount: status === 'rejected' ? Number(data.amount) : -Number(data.amount), status, note: `Withdrawal ${status}`, referenceId: wRef.id, createdAt: now });
+      tx.create(transaction, { userId: data.userId, type: 'withdrawal', amount: status === 'rejected' ? (wasDeducted ? amount : 0) : -amount, status, note: `Withdrawal ${status}`, referenceId: wRef.id, createdAt: now });
     });
     res.json({ success: true });
   } catch (error) {
